@@ -367,3 +367,17 @@ body[data-suite] #panel .suite-inspector-tab-label{overflow:hidden;text-overflow
 body[data-suite] #panel #tlmot{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,76px),1fr));gap:4px}
 body[data-suite] #panel #tlmot button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:42px;width:100%;max-width:110px;font-size:10px;white-space:normal}
 body[data-suite] #panel #tlmot button[hidden],body[data-suite] #panel .tlcols > [hidden],body[data-suite] #panel .suite-motion-grid button[hidden]{display:none!important}
+
+body[data-suite] #panel .suite-old-transform{display:none!important}
+body[data-suite] #panel .suite-precise-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,95px),1fr));gap:7px;margin:8px 0}
+body[data-suite] #panel .suite-precise-field{display:flex;flex-direction:column;gap:3px;min-width:0;margin:0;font-size:11px;color:var(--sub)}
+body[data-suite] #panel .suite-precise-field :is(input,select){min-width:0;width:100%;min-height:32px;padding:5px 6px;border:1px solid var(--steel);background:var(--bg);color:var(--fg);font:inherit;font-variant-numeric:tabular-nums}
+body[data-suite] #panel .suite-precise-field :is(input,select):disabled{opacity:.45}
+body[data-suite] #panel .suite-precise-effect{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;padding:8px 0;border-bottom:1px solid var(--line)}
+body[data-suite] #panel .suite-precise-effect[hidden]{display:none!important}
+body[data-suite] #panel .suite-precise-effect .note{grid-column:1/-1;margin:0}
+body[data-suite] #panel .suite-precise-effect strong{overflow-wrap:anywhere;font-size:13px}
+body[data-suite] #panel .suite-precise-keyframe{padding:9px 0;border-bottom:1px solid var(--line)}
+body[data-suite] #panel .suite-precise-keyframe h3{font-size:12px;margin:0 0 5px}
+body[data-suite] #panel .suite-precise-keyframe button[aria-pressed=true]{border-color:var(--suite-accent);color:var(--fg)}
+@media(max-width:900px){body[data-suite] #panel .suite-precise-field :is(input,select){min-height:40px}}
