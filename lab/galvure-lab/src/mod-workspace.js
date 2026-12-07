@@ -21,7 +21,7 @@ function hsnap(){
   const sn={s:{},ly:null,tl:{dur:TL.dur,tin:TL.tin,tout:TL.tout},ratio:EX.ratio,loop:LOOP,pname:PRJ.name};
   if(LY.on){
     Object.keys(S).forEach(k=>{if(SHAREDK.has(k))sn.s[k]=hclone(S[k])});
-    sn.ly={sel:LY.sel,list:LY.list.map((L,i)=>({id:L.id,name:L.name,auto:L.auto,vis:L.vis,op:L.op,bl:L.bl,a:L.a,b:L.b,s:hclone(i===LY.sel?pickL():L.s),kf:hclone(i===LY.sel?TL.kf:L.kf),media:L.media||null}))}}
+    sn.ly={sel:LY.sel,list:LY.list.map((L,i)=>({id:L.id,name:L.name,auto:L.auto,vis:L.vis,locked:!!L.locked,group:L.group||null,op:L.op,bl:L.bl,a:L.a,b:L.b,s:hclone(i===LY.sel?pickL():L.s),kf:hclone(i===LY.sel?TL.kf:L.kf),media:L.media||null}))}}
   else{Object.keys(S).forEach(k=>{if(k[0]!=='_')sn.s[k]=hclone(S[k])});sn.kf=hclone(TL.kf)}
   return sn}
 function hdelp(o,path){const a=path.split('.'),l=a.pop();let t=o;for(const p of a){if(t==null||typeof t!=='object')return;t=t[p]}if(t&&typeof t==='object')delete t[l]}
@@ -29,7 +29,7 @@ function hdelp(o,path){const a=path.split('.'),l=a.pop();let t=o;for(const p of 
 function hsig(sn){
   const sel=sn.ly?sn.ly.list[sn.ly.sel]:null,kf=sel?sel.kf:sn.kf,derived=kf&&kf.length&&POSE.length;let s=sn.s,ss=sel&&sel.s;
   if(derived){if(sel){ss=hclone(ss);POSE.forEach(k=>hdelp(ss,k))}else{s=hclone(s);POSE.forEach(k=>hdelp(s,k))}}
-  return JSON.stringify([s,sn.tl,sn.ratio,sn.pname,sn.ly&&sn.ly.list.map((x,i)=>[x.id,x.name,x.vis,x.op,x.bl,x.a,x.b,hmid(x.media),x===sel?ss:x.s,x.kf])||sn.kf])}
+  return JSON.stringify([s,sn.tl,sn.ratio,sn.pname,sn.ly&&sn.ly.list.map((x,i)=>[x.id,x.name,x.vis,!!x.locked,x.group||null,x.op,x.bl,x.a,x.b,hmid(x.media),x===sel?ss:x.s,x.kf])||sn.kf])}
 function hflat(o,pre,out,d){if(o&&typeof o==='object'&&!Array.isArray(o)&&d<4){Object.keys(o).forEach(k=>hflat(o[k],pre?pre+'.'+k:k,out,d+1))}else out[pre]=JSON.stringify(o);return out}
 function hdiff(a,b){const x=hflat(a||{},'',{},0),y=hflat(b||{},'',{},0),ks=[];new Set(Object.keys(x).concat(Object.keys(y))).forEach(k=>{if(x[k]!==y[k])ks.push(k)});return ks}
 const hhuman=k=>{const t=String(k).split('.').pop().replace(/([a-z])([A-Z])/g,'$1 $2').replace(/_/g,' ');return t.charAt(0).toUpperCase()+t.slice(1)};
@@ -43,7 +43,7 @@ function hlabel(a,b){
     if(lb.length<la.length){const n=la.find(x=>!lb.some(y=>y.id===x.id));return 'Delete '+(n?n.name:'layer')}
     if(lb.some((x,i)=>x.id!==la[i].id))return 'Reorder layers';
     for(let i=0;i<lb.length;i++){const x=la[i],y=lb[i];
-      if(x.name!==y.name)return 'Rename layer';if(x.vis!==y.vis)return (y.vis?'Show ':'Hide ')+y.name;if(x.op!==y.op)return 'Layer opacity';if(x.bl!==y.bl)return 'Blend mode';
+      if(x.name!==y.name)return 'Rename layer';if(x.locked!==y.locked)return y.locked?'Lock layer':'Unlock layer';if(x.group!==y.group)return y.group?'Group layers':'Ungroup layers';if(x.vis!==y.vis)return (y.vis?'Show ':'Hide ')+y.name;if(x.op!==y.op)return 'Layer opacity';if(x.bl!==y.bl)return 'Blend mode';
       if(x.a!==y.a||x.b!==y.b)return 'Layer timing';if(hmid(x.media)!==hmid(y.media))return 'Replace '+y.name;
       const ks=hdiff(x.s,y.s);if(ks.length)return hlabelKeys(ks);
       if(JSON.stringify(x.kf)!==JSON.stringify(y.kf))return 'Edit keyframes'}}
@@ -69,8 +69,8 @@ function histApply(sn){
     if(RATIOS[sn.ratio])EX.ratio=sn.ratio;
     PRJ.name=sn.pname;const pn=$('pname');if(pn)pn.value=PRJ.name;
     if(sn.ly){const proj=LY.proj;
-      LY.list=sn.ly.list.map(x=>({id:x.id,name:x.name,auto:x.auto,vis:x.vis,op:x.op,bl:x.bl,a:x.a,b:x.b,s:hclone(x.s),kf:hclone(x.kf),media:x.media}));
-      LY.sel=Math.min(sn.ly.sel,LY.list.length-1);LY.ver++;lyLoad(LY.list[LY.sel]);lyAfter();if(proj)lyProject()}
+      LY.list=sn.ly.list.map(x=>({id:x.id,name:x.name,auto:x.auto,vis:x.vis,locked:!!x.locked,group:x.group||null,op:x.op,bl:x.bl,a:x.a,b:x.b,s:hclone(x.s),kf:hclone(x.kf),media:x.media}));
+      LY.uid=Math.max(LY.uid,...LY.list.map(x=>x.id));LY.sel=Math.min(sn.ly.sel,LY.list.length-1);LY.ver++;lyLoad(LY.list[LY.sel]);lyAfter();if(proj)lyProject()}
     else{TL.kf=hclone(sn.kf)||[];TL.sel=-1;TL.dirty=true;if(TOOL.onChange)TOOL.onChange(null,S);renderTL();refresh()}
     renderTL();syncExport();fitView();if(typeof libAuto==='function')libAuto();TL.dirty=true;
   }finally{HIST.applying=false}

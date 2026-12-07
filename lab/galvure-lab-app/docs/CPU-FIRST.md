@@ -19,3 +19,5 @@
 
 ## Verification
 Source integration checks: {"shell":true,"bundle":true,"html":true,"build":true,"suite":true}. JavaScript syntax compiler: passed. No live browser or hardware benchmarking performed.
+
+Batch 2: shared editing — see [editing checklist](EDITING.md).

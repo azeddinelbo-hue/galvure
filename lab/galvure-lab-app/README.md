@@ -61,3 +61,6 @@ All four studios use shared control sizes, fixed-range tile density, compact ico
 
 ## CPU-first stabilization
 See [CPU checklist](docs/CPU-FIRST.md). Economy is default; complex simulation and advanced 3D deferred. No paid dependencies.
+
+## Shared editing batch
+See [editing checklist](docs/EDITING.md) for lightweight canvas and layer tools, limitations and smoke tests.

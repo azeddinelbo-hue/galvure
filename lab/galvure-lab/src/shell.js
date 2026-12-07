@@ -137,19 +137,18 @@ function frame(now){
       const key=[LY.ver,cv.width,cv.height,t,LY.sel,LY.proj,LY.solo,paused,LY.list.map(L=>[L.id,L.vis,L.op,L.bl,L.a,L.b,L.media?.name].join(':')).join('|')].join(';');
       // Legacy engines may update internal media/detection state without calling refresh.
       // Poll those conservatively; pure treatments and static elements render only on changes.
-      if(moving||key!==frame.paintKey||drag||mdrag||(unknown&&now-(frame.painted||0)>750)){
-        drawTo(cv,cv.width,cv.height,t);frame.paintKey=key;frame.painted=now;
+      if(moving||key!==frame.paintKey||drag||mdrag||frame.maskShown!==maskTabOn()||(unknown&&now-(frame.painted||0)>750)){
+        drawTo(cv,cv.width,cv.height,t);maskOverlay();frame.maskShown=maskTabOn();frame.paintKey=key;frame.painted=now;
       }
-      maskOverlay();
     }else{drawTo(cv,cv.width,cv.height,t);maskOverlay()}}
   requestAnimationFrame(frame)}
 let mdrag=null;
-cv.addEventListener('pointerdown',e=>{if(maskTabOn()&&S[API.mask].type!=='none'){stopPlay();cv.setPointerCapture(e.pointerId);mdrag=maskPoint(e);if(S[API.mask].type==='paint')maskPaintAt(mdrag);return}if(!TOOL.drag&&!elSel())return;stopPlay();cv.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY};if(!touched){touched=true;$('hint').classList.add('gone')}});
+cv.addEventListener('pointerdown',e=>{if(TOOL.id==='galvure-lab-app'&&LY.list[LY.sel]?.locked)return;if(maskTabOn()&&S[API.mask].type!=='none'){stopPlay();cv.setPointerCapture(e.pointerId);mdrag=maskPoint(e);if(S[API.mask].type==='paint')maskPaintAt(mdrag);return}if(!TOOL.drag&&!elSel())return;stopPlay();cv.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY};if(!touched){touched=true;$('hint').classList.add('gone')}});
 cv.addEventListener('pointermove',e=>{if(mdrag){const p=maskPoint(e),M=S[API.mask];if(M.type==='paint')maskPaintAt(p);else if(['rect','ellipse','linear','radial'].includes(M.type)){M.x=Math.max(0,Math.min(1,M.x+p[0]-mdrag[0]));M.y=Math.max(0,Math.min(1,M.y+p[1]-mdrag[1]))}mdrag=p;autoKey();refresh();return}if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;if(elSel()){const r=cv.getBoundingClientRect();S.elx+=dx/r.width;S.ely+=dy/r.height}else TOOL.drag(dx,dy,S);autoKey();refresh()});
 const endDrag=()=>{if(mdrag&&S[API.mask].type==='paint'){const u=MASKRT.paint.toDataURL();S[API.mask].paint=u;MASKRT.paintSrc=u}mdrag=null;drag=null};cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
-cv.addEventListener('keydown',e=>{const k={ArrowLeft:[-12,0],ArrowRight:[12,0],ArrowUp:[0,-12],ArrowDown:[0,12]}[e.key];if(k&&TOOL.drag){TOOL.drag(k[0],k[1],S);autoKey();refresh();e.preventDefault()}});
+cv.addEventListener('keydown',e=>{if(TOOL.id==='galvure-lab-app'&&LY.list[LY.sel]?.locked)return;const k={ArrowLeft:[-12,0],ArrowRight:[12,0],ArrowUp:[0,-12],ArrowDown:[0,12]}[e.key];if(k&&TOOL.drag){TOOL.drag(k[0],k[1],S);autoKey();refresh();e.preventDefault()}});
 $('pause').onclick=e=>{paused=!paused;e.currentTarget.setAttribute('aria-pressed',paused)};
-$('reset').onclick=()=>{if(elSel()){Object.assign(S,{elx:.5,ely:.5,els:1,elr:0});autoKey();refresh();return}if(TOOL.resetKeys)TOOL.resetKeys.forEach(k=>{S[k]=JSON.parse(JSON.stringify(DEFAULTS[k]))});else{const keep={bg:S.bg,bgc:S.bgc};Object.assign(S,JSON.parse(JSON.stringify(DEFAULTS)),keep)}if(TOOL.reset)TOOL.reset(S);if(TOOL.onChange)TOOL.onChange(null,S);refresh()};
+$('reset').onclick=()=>{if(TOOL.id==='galvure-lab-app'&&LY.list[LY.sel]?.locked&&!LY.proj)return;if(elSel()){Object.assign(S,{elx:.5,ely:.5,els:1,elr:0});autoKey();refresh();return}if(TOOL.resetKeys)TOOL.resetKeys.forEach(k=>{S[k]=JSON.parse(JSON.stringify(DEFAULTS[k]))});else{const keep={bg:S.bg,bgc:S.bgc};Object.assign(S,JSON.parse(JSON.stringify(DEFAULTS)),keep)}if(TOOL.reset)TOOL.reset(S);if(TOOL.onChange)TOOL.onChange(null,S);refresh()};
 
 /* ---------- video timeline (keyframes on TOOL.pose keys) ---------- */
 const TL={dur:LOOP,tin:0,tout:LOOP,head:0,kf:[],sel:-1,live:false,playing:false,fps:30,q:'high',gifloop:true,defEase:'ease-in-out',auto:true,pending:false,dirty:false};
@@ -218,7 +217,7 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const SHAREDK=new Set(['bg','bgc'].concat(LYO&&LYO.shared||[]));
 const pickL=()=>{const o={};for(const k of Object.keys(S))if(!SHAREDK.has(k)&&k[0]!=='_')o[k]=S[k];return o};
 const hasKF=()=>TL.kf.length>0||(LY.on&&LY.list.some((L,i)=>i!==LY.sel&&L.kf.length>0));
-function mkLayer(s,kf,name){const n=++LY.uid;return{id:n,name:name||'Layer '+n,auto:true,vis:true,op:1,bl:'source-over',a:0,b:null,s,kf:kf||[]}}
+function mkLayer(s,kf,name){const n=++LY.uid;return{id:n,name:name||'Layer '+n,auto:true,vis:true,locked:false,group:null,op:1,bl:'source-over',a:0,b:null,s,kf:kf||[]}}
 if(LY.on)LY.list=[mkLayer(null,TL.kf)];
 /* the layers to draw at time t, bottom first: {L, st} where st is the state the tool renders with */
 function lyStates(t){const out=[];let first=true;
@@ -235,10 +234,10 @@ function lySelect(i){if(!LY.list[i]||(i===LY.sel&&!LY.proj))return;stopPlay();LY
 function lyAdd(patch){if(!LY.on)return;LY.ver++;stopPlay();lySave(LY.list[LY.sel]);const base=clone(DEFAULTS),s={};
   for(const k of Object.keys(base))if(!SHAREDK.has(k)&&k[0]!=='_')s[k]=base[k];if(LYO.fresh)LYO.fresh(s);s.ltype='effect';
   const L=mkLayer(s,[]);LY.list.splice(LY.sel+1,0,L);LY.sel++;lyLoad(L);if(patch)patch(S);lyAutoName(true);lyAfter()}
-function lyDup(){if(!LY.on)return;stopPlay();const cur=LY.list[LY.sel];lySave(cur);const L=mkLayer(clone(cur.s),clone(cur.kf),cur.name+' copy');
-  Object.assign(L,{vis:cur.vis,op:cur.op,bl:cur.bl,a:cur.a,b:cur.b,auto:false});LY.list.splice(LY.sel+1,0,L);LY.sel++;lyLoad(L);lyAfter()}
-function lyDel(){if(!LY.on||LY.list.length<2)return;stopPlay();const i=LY.sel;const dd=LY.list[i];histDrop(dd.media);LY.ver++;LY.list.splice(i,1);LY.sel=Math.min(i,LY.list.length-1);lyLoad(LY.list[LY.sel]);lyAfter()}
-function lyMove(d){const i=LY.sel,j=i+d;if(!LY.on||j<0||j>=LY.list.length)return;const t=LY.list[i];LY.list[i]=LY.list[j];LY.list[j]=t;LY.sel=j;renderLayers();TL.dirty=true}
+function lyDup(){if(!LY.on)return;const cur=LY.list[LY.sel];if(TOOL.id==='galvure-lab-app'&&(cur.locked||cur.media&&cur.media.kind!=='image')){say(cur.locked?'Unlock the layer first.':'Duplicate live media by importing it again.',1);return}stopPlay();lySave(cur);const L=mkLayer(clone(cur.s),clone(cur.kf),cur.name+' copy');
+  Object.assign(L,{vis:cur.vis,op:cur.op,bl:cur.bl,a:cur.a,b:cur.b,auto:false,media:cur.media||null,locked:false,group:cur.group||null});LY.list.splice(LY.sel+1,0,L);LY.sel++;lyLoad(L);lyAfter()}
+function lyDel(){if(!LY.on||LY.list.length<2)return;if(TOOL.id==='galvure-lab-app'&&LY.list[LY.sel].locked){say('Unlock the layer first.',1);return}stopPlay();const i=LY.sel;const dd=LY.list[i];histDrop(dd.media);LY.ver++;LY.list.splice(i,1);LY.sel=Math.min(i,LY.list.length-1);lyLoad(LY.list[LY.sel]);lyAfter()}
+function lyMove(d){const i=LY.sel,j=i+d;if(!LY.on||j<0||j>=LY.list.length)return;if(TOOL.id==='galvure-lab-app'&&LY.list[i].locked){say('Unlock the layer first.',1);return}const t=LY.list[i];LY.list[i]=LY.list[j];LY.list[j]=t;LY.sel=j;renderLayers();TL.dirty=true}
 function lyAutoName(force){const L=LY.list[LY.sel];if(!L||!LYO.name||!(L.auto||force)||(ELON&&S.ltype!=='effect'))return;const n=LYO.name(S);if(n&&n!==L.name){L.name=n;L.auto=true;lyRefreshNames()}}
 function lyRefreshNames(){const L=LY.list[LY.sel];const sp=$('layers').querySelector('.lyrow[aria-selected=true] span:not(.lyeye)');if(sp)sp.textContent=L.name;if(document.activeElement!==$('lyname'))$('lyname').value=L.name;lyLabel()}
 function lyLabel(){$('trklab').textContent=''}
@@ -256,22 +255,22 @@ function renderLayers(){if(!LY.on)return;const box=$('layers');box.innerHTML='';
   hd.querySelector('[data-a=del]').disabled=n<2;hd.querySelector('[data-a=up]').disabled=sel>=n-1;hd.querySelector('[data-a=down]').disabled=sel<=0;box.appendChild(hd);
   for(let i=n-1;i>=0;i--){const L=LY.list[i],row=H('div','lyrow');row.dataset.i=i;row.dataset.vis=L.vis?1:0;row.dataset.t=lyTypeOf(L,i);row.setAttribute('role','option');row.setAttribute('aria-selected',i===sel&&!LY.proj);
     row.innerHTML='<div class="lyl"><button class="lyeye" type="button" aria-pressed="'+L.vis+'" aria-label="Show or hide '+L.name.replace(/[<"&]/g,'')+'" title="Show / hide">'+EYE+'</button><svg class="lyi" width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7">'+lyIconOf(L,i)+'</svg><span></span></div><div class="lyb"><div class="lyclip"></div></div>';
-    row.querySelector('span').textContent=L.name;const cl=row.querySelector('.lyclip'),b=L.b==null?TL.dur:L.b;cl.style.left=(L.a/TL.dur*100)+'%';cl.style.width=((b-L.a)/TL.dur*100)+'%';box.appendChild(row)}
+    row.querySelector('span').textContent=L.name;if(TOOL.id==='galvure-lab-app'){row.dataset.locked=L.locked?'1':'0';if(L.group)row.dataset.group=L.group;const lock=H('button','suite-layer-lock');lock.type='button';lock.dataset.lock='1';lock.title=L.locked?'Unlock layer':'Lock layer';lock.setAttribute('aria-label',lock.title);lock.setAttribute('aria-pressed',String(!!L.locked));lock.innerHTML='<svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="9" width="10" height="8" rx="1"/>'+ (L.locked?'<path d="M7 9V6a3 3 0 0 1 6 0v3"/>':'<path d="M7 9V6a3 3 0 0 1 6 0"/>')+'</svg>';row.querySelector('.lyl').append(lock)}const cl=row.querySelector('.lyclip'),b=L.b==null?TL.dur:L.b;cl.style.left=(L.a/TL.dur*100)+'%';cl.style.width=((b-L.a)/TL.dur*100)+'%';box.appendChild(row)}
   if(HOMEON){const pr=H('div','lyrow lyproj');pr.dataset.i=-1;pr.setAttribute('role','option');pr.setAttribute('aria-selected',!!LY.proj);pr.innerHTML='<div class="lyl"><span class="lyeye"></span><svg class="lyi" width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="14" height="10"/></svg><span>Project</span></div><div class="lyb"></div>';box.appendChild(pr)}
   const ph=H('div','lyph');box.appendChild(ph);box.style.setProperty('--p',TL.head/TL.dur);lyLabel();
   const L=LY.list[sel];if(document.activeElement!==$('lyname'))$('lyname').value=L.name;$('lyop').value=L.op;$('lyopv').textContent=Math.round(L.op*100)+'%';$('lybl').value=L.bl}
-function lyPack(){return{sel:LY.sel,list:LY.list.map((L,i)=>({name:L.name,auto:L.auto,vis:L.vis,op:L.op,bl:L.bl,a:L.a,b:L.b,s:clone(i===LY.sel?pickL():L.s),kf:clone(i===LY.sel?TL.kf:L.kf),m:ELON?elMediaDesc(L):null}))}}
+function lyPack(){return{sel:LY.sel,list:LY.list.map((L,i)=>({name:L.name,auto:L.auto,vis:L.vis,locked:!!L.locked,group:L.group||null,op:L.op,bl:L.bl,a:L.a,b:L.b,s:clone(i===LY.sel?pickL():L.s),kf:clone(i===LY.sel?TL.kf:L.kf),m:ELON?elMediaDesc(L):null}))}}
 async function lyUnpack(o){if(!o||!Array.isArray(o.list)||!o.list.length)return;const out=[];let lost=0;
   for(const x of o.list){const el=ELON&&x.s&&x.s.ltype==='element'&&x.s.elk==='media';let media=null;if(el){media=await elMediaFrom(x.m).catch(()=>null);if(!media){lost++;continue}}
-    const defaults=TOOL.id==='galvure-lab-app'?Object.fromEntries(Object.entries(DEFAULTS).filter(([k])=>!SHAREDK.has(k)&&k[0]!=='_')):null;const L=mkLayer(defaults?mergeLabState(defaults,x.s):x.s,Array.isArray(x.kf)?x.kf:[],x.name);Object.assign(L,{auto:!!x.auto,vis:x.vis!==false,op:x.op==null?1:x.op,bl:x.bl||'source-over',a:x.a||0,b:x.b==null?null:x.b,media});out.push(L)}
+    const defaults=TOOL.id==='galvure-lab-app'?Object.fromEntries(Object.entries(DEFAULTS).filter(([k])=>!SHAREDK.has(k)&&k[0]!=='_')):null;const L=mkLayer(defaults?mergeLabState(defaults,x.s):x.s,Array.isArray(x.kf)?x.kf:[],x.name);Object.assign(L,{auto:!!x.auto,vis:x.vis!==false,locked:!!x.locked,group:typeof x.group==='string'?x.group:null,op:x.op==null?1:x.op,bl:x.bl||'source-over',a:x.a||0,b:x.b==null?null:x.b,media});out.push(L)}
   if(!out.length)return;LY.list=out;LY.sel=Math.min(o.sel||0,out.length-1);lyLoad(LY.list[LY.sel]);lyAfter();if(lost)say(lost+' video or webcam layer'+(lost>1?'s were':' was')+' not restored: a saved look keeps pictures, text and shapes only.',1)}
 if(LY.on){
   const lyEl=$('layers');let cd=null;
   lyEl.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;({add:()=>lyAdd(null),addfx:()=>lyAdd(null),addel:()=>{$('impop').hidden=false;$('imp').setAttribute('aria-expanded','true')},dup:lyDup,del:lyDel,up:()=>lyMove(1),down:()=>lyMove(-1)})[b.dataset.a]()});
   lyEl.addEventListener('pointerdown',e=>{const row=e.target.closest('.lyrow');if(!row)return;const i=+row.dataset.i,L=LY.list[i];
     if(i<0){lyProject();return}
-    const kfe=e.target.closest('.lyk');if(kfe){const ki=+kfe.dataset.k;if(i!==LY.sel||LY.proj)lySelect(i);TL.sel=ki;TL.head=TL.kf[ki].t;TL.live=true;TL.dirty=true;cd={kind:'kf',idx:ki,w:row.querySelector('.lyb').getBoundingClientRect().width};lyEl.setPointerCapture(e.pointerId);renderTL();return}
-    if(e.target.closest('.lyeye')){L.vis=!L.vis;TL.dirty=true;renderLayers();return}
+    const kfe=e.target.closest('.lyk');if(kfe){if(TOOL.id==='galvure-lab-app'&&L.locked)return;const ki=+kfe.dataset.k;if(i!==LY.sel||LY.proj)lySelect(i);TL.sel=ki;TL.head=TL.kf[ki].t;TL.live=true;TL.dirty=true;cd={kind:'kf',idx:ki,w:row.querySelector('.lyb').getBoundingClientRect().width};lyEl.setPointerCapture(e.pointerId);renderTL();return}
+    if(e.target.closest('.lyeye')){L.vis=!L.vis;TL.dirty=true;renderLayers();return}if(e.target.closest('.suite-layer-lock'))return;if(TOOL.id==='galvure-lab-app'&&L.locked){if(i!==LY.sel||LY.proj)lySelect(i);return}
     const clip=e.target.closest('.lyclip'),r=row.querySelector('.lyb').getBoundingClientRect();let mode=null;
     if(clip){const cr=clip.getBoundingClientRect(),x=e.clientX-cr.left;mode=x<8?'a':x>cr.width-8?'b':'m'}
     if(i!==LY.sel)lySelect(i);
@@ -356,7 +355,7 @@ function projNew(){LY.list.forEach(L=>histDispose(L.media));
   Object.keys(DEFAULTS).forEach(k=>{S[k]=clone(DEFAULTS[k])});const d=TOOL.loopSeconds||4;LOOP=d;
   Object.assign(TL,{dur:d,tin:0,tout:d,head:0,kf:[],sel:-1,live:false,playing:false,pending:false,dirty:true});EX.ratio=Object.keys(RATIOS)[0];
   lyInitial();if(TOOL.onChange)TOOL.onChange(null,S);lyAutoName(true);renderLayers();renderTL();refresh();fitView();libAuto()}
-const projSig=()=>JSON.stringify([LY.list.map((L,i)=>[L.name,L.vis,L.op,L.bl,L.a,L.b,i===LY.sel?pickL():L.s,i===LY.sel?TL.kf:L.kf,L.media&&L.media.name]),TL.dur,TL.tin,TL.tout,S.bg,S.bgc,EX.ratio,PRJ.name]);
+const projSig=()=>JSON.stringify([LY.list.map((L,i)=>[L.name,L.vis,!!L.locked,L.group||null,L.op,L.bl,L.a,L.b,i===LY.sel?pickL():L.s,i===LY.sel?TL.kf:L.kf,L.media&&L.media.name]),TL.dur,TL.tin,TL.tout,S.bg,S.bgc,EX.ratio,PRJ.name]);
 function thumbNow(){const [a,b]=RATIOS[EX.ratio],k=360/Math.max(a,b),W=Math.round(a*k),H2=Math.round(b*k),c=document.createElement('canvas');c.width=W;c.height=H2;const x=c.getContext('2d');bgFill(x,W,H2);try{x.drawImage(cv,0,0,W,H2)}catch(e){}return c.toDataURL('image/jpeg',.72)}
 async function autosave(force){if(HOME.open||!PRJ.id||rec||busy)return;const sig=projSig();if(sig===PRJ.sig&&!force){if(SAVE.st==='unsaved')saveMark('saved');return}PRJ.sig=sig;saveMark('saving');
   try{await IDB.put('projects',{id:PRJ.id,name:PRJ.name,updated:Date.now(),thumb:thumbNow(),data:projPack()});saveMark('saved')}catch(e){PRJ.sig='';SAVE.st='saved';saveMark('failed');say('This browser would not store the project. Use Export, then Save and open files.',1)}}
@@ -515,7 +514,7 @@ async function lyAddCam(){try{if(!navigator.mediaDevices||!navigator.mediaDevice
   const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}},audio:false});const v=document.createElement('video');v.muted=true;v.playsInline=true;v.srcObject=st;await v.play();
   await new Promise((res,rej)=>{if(v.videoWidth)return res();const to=setTimeout(()=>rej(new Error('The camera gave no picture.')),6000);v.onloadedmetadata=()=>{clearTimeout(to);res()}});
   lyAddEl('media',{kind:'cam',name:'Webcam',w:v.videoWidth,h:v.videoHeight,dur:0,el:v,at:()=>v,dispose(){st.getTracks().forEach(t=>t.stop())}},'Webcam',{elflip:true});say('Webcam on.')}catch(e){say(e&&e.name==='NotAllowedError'?'Camera permission was denied.':(e&&e.message||String(e)),1)}}
-function lyEffect(patch){if(!LY.on)return;if(!ELON||S.ltype==='effect'){patch(S);lyAutoName(true);return false}lyAdd(patch);return true}
+function lyEffect(patch){if(!LY.on)return;if(TOOL.id==='galvure-lab-app'&&LY.list[LY.sel].locked){lyAdd(patch);return true}if(!ELON||S.ltype==='effect'){patch(S);lyAutoName(true);return false}lyAdd(patch);return true}
 function elMediaDesc(L){const m=L.media;if(!m)return null;if(m.sample)return{t:'sample',id:m.sample};if(m.dataURL)return{t:m.kind==='video'?'vid':'img',url:m.dataURL,name:m.name};return null}
 async function elMediaFrom(d){if(!d)return null;if(d.t==='sample'){const sm=(ST.samples||[]).find(q=>q.id===d.id);return sm?lySampleMedia(sm):null}
   if(d.t==='vid'){try{const bl=await (await fetch(d.url)).blob();return await MEDIA.video(new File([bl],d.name||'video.mp4',{type:bl.type}))}catch(e){say('A video in this project could not be restored.',1);return null}}
