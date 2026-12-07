@@ -136,7 +136,7 @@ function layoutCanvasWindow(){
  const gap=8,nav=Math.min(56,Math.round(W*.15)),small=W<700,open=canvasOrder.filter(id=>canvasWindows.has(id));
  const dockOf=id=>small?'bottom':canvasPanels[id].dock||(id==='panel'?'right':id==='tlpanel'&&active==='motion'?'bottom':'left');
  const groups={left:[],right:[],bottom:[]};for(const id of open)groups[dockOf(id)].push(id);
- const maxBottom=Math.max(0,Math.min(Math.floor(H*.48),H-160)),rows=small?Math.ceil(groups.bottom.length/2):groups.bottom.length?1:0;
+ const maxBottom=Math.max(0,Math.min(Math.floor(H*(small?.48:.34)),H-160)),rows=small?Math.ceil(groups.bottom.length/2):groups.bottom.length?1:0;
  const requested=groups.bottom.length?Math.max(...groups.bottom.map(id=>canvasPanels[id].h)):0;
  const bottomHeight=rows?Math.min(maxBottom,Math.max(Math.min(maxBottom,rows*110+(rows-1)*gap),requested)):0;
  const bottomTop=H-bottomHeight-12,mainHeight=rows?Math.max(0,bottomTop-gap):H-12;
@@ -166,7 +166,7 @@ function installCanvasWorkspace(){
  app.append(nav);
  for(const [id,label] of [['lib','Effects and assets'],['panel','Properties'],['tlpanel','Layers and timeline']]){
   const p=by(id),head=btn(label,()=>{},'suite-window-head'),resize=btn('Resize',()=>{},'suite-window-resize'),closeButton=btn('×',()=>{if(canvasWindows.has(id))openCanvasWindow(id)},'suite-float-close');
-  head.tabIndex=0;head.setAttribute('role','button');head.setAttribute('aria-label','Move '+label+' window. Use left, right or down arrow keys.');head.title='Drag to move, or use arrow keys';
+  head.replaceChildren(node('span','suite-window-title',label));head.tabIndex=0;head.setAttribute('role','button');head.setAttribute('aria-label','Move '+label+' window. Use left, right or down arrow keys.');head.title='Drag to move, or use arrow keys';
   head.addEventListener('keydown',e=>{if(app.clientWidth<700){const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-2,ArrowDown:2}[e.key];if(delta){e.preventDefault();const from=canvasOrder.indexOf(id),to=Math.max(0,Math.min(canvasOrder.length-1,from+delta));[canvasOrder[from],canvasOrder[to]]=[canvasOrder[to],canvasOrder[from]];layoutCanvasWindow()}return}const dock={ArrowLeft:'left',ArrowRight:'right',ArrowDown:'bottom'}[e.key];if(dock){e.preventDefault();canvasPanels[id].dock=dock;layoutCanvasWindow()}});
   head.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();head.setPointerCapture(e.pointerId);const r=p.getBoundingClientRect(),ar=app.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;let moved=false;
    const move=ev=>{moved=true;const xx=ev.clientX-ar.left,yy=ev.clientY-ar.top;if(ar.width<700){let nearest=null,dist=Infinity;for(const other of canvasWindows){if(other===id)continue;const q=by(other).getBoundingClientRect(),d=Math.hypot(ev.clientX-(q.left+q.width/2),ev.clientY-(q.top+q.height/2));if(d<dist&&ev.clientX>=q.left&&ev.clientX<=q.right&&ev.clientY>=q.top&&ev.clientY<=q.bottom){nearest=other;dist=d}}if(nearest){const a=canvasOrder.indexOf(id),b=canvasOrder.indexOf(nearest);[canvasOrder[a],canvasOrder[b]]=[canvasOrder[b],canvasOrder[a]]}}else canvasPanels[id].dock=yy>ar.height*.68&&xx>ar.width*.25&&xx<ar.width*.75?'bottom':xx<ar.width/2?'left':'right';layoutCanvasWindow()};

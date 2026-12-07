@@ -529,3 +529,11 @@ body[data-suite] #panel .suite-precise-effect{padding:3px 0;gap:2px 5px}
 body[data-suite] #panel .suite-precise-effect strong{font-size:11px}
 body[data-suite] #panel .suite-precise-effect button{min-height:24px;padding:2px 5px;font-size:10px}
 @container (max-width:240px){body[data-suite] #panel .laybar{grid-template-columns:minmax(0,1fr)}body[data-suite] #panel .laybar .lyctl{grid-template-columns:minmax(24px,1fr) 30px 66px}}
+
+/* Give settings the space recovered from the layer header. */
+body[data-suite].studio #panel .laybar{padding:3px 6px!important}
+.suite-window-title{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.suite-window-head{padding-right:90px}
+@media(max-width:900px){
+ body[data-suite].studio #tlpanel .layers{display:block!important;position:static!important;left:auto;right:auto;bottom:auto;height:auto;max-height:none;min-height:0;flex:1;overflow:auto;border:0;border-radius:0;box-shadow:none;margin:0}
+}
