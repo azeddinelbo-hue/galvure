@@ -1,0 +1,25 @@
+name: Mobile and browser compatibility
+on:
+  push:
+    branches: [galvure-lab-studios]
+    paths: ['.github/workflows/lab-browser-compat.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - name: Check studios and mobile layouts
+        run: |
+          python3 -m http.server 8765 >/tmp/lab-server.log 2>&1 &
+          node <<'NODE'
+          const {chromium,firefox,webkit}=require('playwright');
+          (async()=>{let failures=[];for(const [name,engine] of Object.entries({chromium,firefox,webkit})){let browser;try{browser=await engine.launch({headless:true});for(const studio of ['design','motion','3d','type']){for(const mobile of [false,true]){const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1440,height:900},hasTouch:mobile,isMobile:mobile&&name!=='firefox'});try{await page.goto('http://127.0.0.1:8765/lab/galvure-lab-app/galvure-lab-app.html?studio='+studio+'&new=1');await page.waitForSelector('.suite-float-nav button',{timeout:30000});for(const id of ['lib','panel','tlpanel'])await page.locator('.suite-float-nav [data-window="'+id+'"]').click();const rects=await page.evaluate(()=>['lib','panel','tlpanel','stage','ftool'].map(id=>{const r=document.getElementById(id).getBoundingClientRect();return {id,x:r.x,y:r.y,w:r.width,h:r.height}}));const overlap=(a,b)=>a.w>0&&b.w>0&&a.x<b.x+b.w-1&&a.x+a.w>b.x+1&&a.y<b.y+b.h-1&&a.y+a.h>b.y+1;for(let i=0;i<3;i++)for(let j=i+1;j<5;j++)if(overlap(rects[i],rects[j]))throw Error(rects[i].id+' overlaps '+rects[j].id);if(studio==='motion'){const p=page.locator('#tlpanel');if(!(await p.locator('.suite-window-resize').isVisible()))throw Error('resize missing');if(!(await page.locator('#layers .lyrow').first().isVisible()))throw Error('layers hidden');}console.log('PASS '+name+' '+studio+' '+(mobile?'mobile':'desktop'));}catch(e){failures.push(name+' '+studio+' '+(mobile?'mobile':'desktop')+': '+e.message);console.log('FAIL '+failures.at(-1));}finally{await page.close()}}}}catch(e){failures.push(name+': '+e.message)}finally{if(browser)await browser.close()}}if(failures.length){console.log(JSON.stringify(failures));process.exitCode=1}})();
+          NODE
