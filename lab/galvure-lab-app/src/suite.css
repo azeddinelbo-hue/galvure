@@ -568,3 +568,17 @@ body[data-suite].studio[data-studio=motion] #tlpanel #tlmore svg{display:block;w
 /* Keep the current-time badge in the ruler, clear of the toolbar. */
 body[data-suite].studio[data-studio=motion] #tlpanel .track .hd::after{top:14px;bottom:auto;margin:0}
 body[data-suite].studio[data-studio=motion] #tlpanel .ticks span:first-child{visibility:hidden}
+
+/* Touch refinement for the phone workspace. */
+@media(max-width:700px) and (pointer:coarse){
+ body[data-suite].studio #stage #ftool{border-radius:18px;gap:2px;padding:4px;scrollbar-width:none}
+ body[data-suite].studio #stage #ftool button{width:44px;height:44px;min-width:44px;border-radius:12px}
+ body[data-suite].studio #panel .chips.ig .chip{width:44px;height:44px;min-width:44px;min-height:44px;border-radius:12px}
+ body[data-suite].studio #panel :is(input,select){font-size:16px}
+ body[data-suite].studio :is(#lib,#panel,#tlpanel){border-radius:16px}
+ body[data-suite].studio .suite-window-head{min-height:44px}
+ body[data-suite].studio :is(.suite-window-resize,.suite-float-close){min-width:44px;min-height:44px;top:0}
+ body[data-suite].studio .suite-window-resize{right:44px}
+ body[data-suite].studio .suite-float-close{right:0}
+ body[data-suite].studio #panel .sr>input[type=range]{min-height:44px}
+}
