@@ -155,3 +155,40 @@ body[data-suite] .suite-head .suite-icon[aria-pressed=true]{background:var(--sur
  .suite-fx-inspector{flex:1;min-height:0}
  .suite-fx-browser:has(+.suite-fx-inspector:not([hidden])){flex:0 1 42%}
 }
+
+/* Compact library and contextual inspector. Keep the canvas full-height in still workspaces. */
+body[data-suite] .suite-library-bar{display:flex;align-items:center;gap:4px;padding:5px 8px 5px 12px;min-height:40px;flex:none;border-bottom:1px solid var(--line)}
+body[data-suite] .suite-library-bar #libtitle{padding:0;display:block;flex:1;min-width:0;letter-spacing:.07em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.suite-asset-icons{display:flex;gap:2px;flex:none}
+.suite-asset-icons .suite-icon{width:28px;height:28px;display:grid;place-items:center;background:transparent;border:1px solid transparent;color:var(--sub);padding:0;cursor:pointer;border-radius:4px}
+.suite-asset-icons .suite-icon:hover{border-color:var(--line);color:var(--fg);background:var(--surf)}
+.suite-asset-icons .suite-icon:active{transform:scale(.97)}
+body[data-suite] .suite-library-head{padding:6px 10px;gap:5px}
+body[data-suite] .suite-library-head[hidden]{display:none!important}
+body[data-suite] #panel .suite-design-title{display:none}
+body[data-suite] #panel #ptabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+body[data-suite][data-studio=motion] #panel #ptabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+body[data-suite] #panel #ptabs button{padding:11px 5px 9px;letter-spacing:.07em}
+body[data-suite] #panel #ptabs button:disabled{opacity:.35;cursor:default}
+body[data-suite] #panel .suite-fx-inspector{flex:1 1 0;min-height:0;overflow:hidden;border:0;display:flex;flex-direction:column}
+body[data-suite] #panel .suite-fx-inspector[hidden]{display:none!important}
+body[data-suite] #panel[data-pt=effect] #elpanel,body[data-suite] #panel[data-pt=effect] #projpanel,body[data-suite] #panel[data-pt=effect] #animpage{display:none!important}
+body[data-suite] #panel[data-pt=effect] .suite-fx-inspector #tabs{display:grid;min-width:0;overflow:auto}
+body[data-suite] #panel[data-pt=effect] .suite-fx-inspector #pages{display:block;flex:1;min-height:0;overflow:auto}
+body[data-suite] #panel .suite-fx-inspector #tabs button{min-width:0;letter-spacing:.035em}
+body[data-suite] #panel .suite-fx-inspector #tabs button span{overflow-wrap:anywhere}
+body[data-suite] #libbody .libsearch{position:relative;z-index:1;flex:none;background:var(--bg);margin:8px 0 6px}
+body[data-suite] .suite-effect-hint{margin:0;padding:12px 14px}
+@media(min-width:901px){
+ /* The shell's #left #stage selector is more specific than the old studio grid rule.
+    Override with explicit area, block size and stretch, not an extra spacer. */
+ body[data-suite].studio:not(.inhome):not([data-studio=motion]) .app #left #stage{grid-area:1 / 2 / 3 / 3!important;align-self:stretch!important;justify-self:stretch!important;height:auto!important;min-height:0!important;max-height:none!important;width:auto!important}
+ body[data-suite].studio:not(.inhome)[data-studio=motion] .app #left #stage{grid-area:1 / 2 / 2 / 3!important;align-self:stretch!important;height:auto!important;min-height:0!important}
+ body[data-suite].studio:not(.inhome) .app #left{display:contents!important}
+ body[data-suite].studio #lib{min-width:0}
+ body[data-suite].studio #panel{min-width:0}
+ body[data-suite].studio #panel .laybar{padding:10px 12px}
+ body[data-suite].studio:not([data-studio=motion]) #tlpanel .lyhd .lyl{gap:2px;padding-right:3px}
+ body[data-suite].studio:not([data-studio=motion]) #tlpanel .lyhd .lyl em{flex:1;min-width:0}
+ body[data-suite].studio:not([data-studio=motion]) #tlpanel .lyhd .ib{width:24px;flex:none}
+}

@@ -49,3 +49,6 @@ Editable text layers now have local font-family choices, alignment, tracking, li
 
 ## Unified workspace layout
 Four header icons switch the active workspace in place: project ID, layers and history remain live. No duplicate project is created. Desktop panel splitters resize left effects, right design, layers/timeline and selected-effect settings; sizes are stored per studio. Effect controls are docked in the left library. Layer names can be dragged to reorder the live stack; arrow buttons remain for accessibility. Shared asset saving is separate from workspace switching. Browser tests pending.
+
+### Compact contextual inspector
+Shared asset actions are compact icons in the library header. Effect parameters live in the right inspector's Effect tab alongside Design and (in Motion) Animate; the library uses the remaining left column. Static preview spans both rows using a higher-specificity grid area override. Browser verification pending.
