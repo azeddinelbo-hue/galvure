@@ -486,3 +486,8 @@ body[data-suite] #panel .suite-precise-field :is(input,select){min-height:27px;p
 @media(max-width:700px){.suite-window-head{min-height:38px}.suite-window-resize{height:30px;top:4px}body[data-suite] #panel .chips.ig .chip{width:40px;height:40px;min-width:40px;min-height:40px}body[data-suite] #panel .sr>input[type=range]{min-height:36px}}
 
 .suite-window-head{width:100%;border:0;border-bottom:1px solid var(--line);background:transparent;text-align:left}
+
+/* Keep the timeline's legacy absolute playback bar below its window header. */
+body[data-suite].studio #tlpanel .suite-window-head{order:-10;position:relative;z-index:6}
+body[data-suite].studio[data-studio=motion] #tlpanel .tlhead{top:32px!important}
+body[data-suite].studio :is(.suite-window-resize,.suite-float-close){z-index:8}
