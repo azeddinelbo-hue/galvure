@@ -36,10 +36,22 @@ const CTRL={
    let th;if(it.draw){th=H('canvas','th');th.width=th.height=120;it.draw(th.getContext('2d'),120,120,S)}else{th=H('span','th');if(it.css)th.style.background=it.css;if(it.svg)th.innerHTML=it.svg}
    b.append(th,H('em','',it.label));b.onclick=()=>{setp(S,c.key,it.id);if(c.onPick)c.onPick(it,S);changed(c.key)};box.appendChild(b)});
   host.appendChild(box);return{sync(){press(box,b=>b.dataset.id===String(getp(S,c.key)));c.items.forEach((it,i)=>{if(it.show)box.children[i].hidden=!it.show(S)});box.hidden=c.show?!c.show(S):false}}},
- slider(c,host){const d=H('div','sr'),id='s_'+c.key;d.innerHTML='<label for="'+id+'">'+c.label+(POSE.includes(c.key)?'<i class="kd" title="Animatable: edits are saved to the keyframe at the playhead"></i>':'')+'<output></output></label><input type="range" id="'+id+'" min="'+c.min+'" max="'+c.max+'" step="'+c.step+'">';
-  const inp=d.querySelector('input'),out=d.querySelector('output'),dp=c.step<1?Math.max(1,String(c.step).split('.')[1].length):0;
-  inp.oninput=()=>{setp(S,c.key,+inp.value);out.textContent=(+inp.value).toFixed(dp);changed(c.key)};host.appendChild(d);
-  return{sync(){inp.value=getp(S,c.key);out.textContent=(+getp(S,c.key)).toFixed(dp);const kd=d.querySelector('.kd');if(kd)kd.classList.toggle('on',nearKF()>=0);d.hidden=c.show?!c.show(S):false}}},
+ slider(c,host){const d=H('div','sr'),id='s_'+c.key,mn=+c.min,mx=+c.max,st=+c.step,dp=c.step<1?Math.max(1,String(c.step).split('.')[1].length):0;
+  d.innerHTML='<div class="srh"><label for="'+id+'">'+c.label+(POSE.includes(c.key)?'<i class="kd" title="Animatable: edits are saved to the keyframe at the playhead"></i>':'')+'</label><button type="button" class="rs" hidden title="Reset to default" aria-label="Reset '+c.label+' to default"><svg width="12" height="12" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 9a6 6 0 1 0 2-4.5M3 3v3h3"/></svg></button><input type="text" class="nv" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="'+c.label+', exact value"></div><input type="range" id="'+id+'" min="'+c.min+'" max="'+c.max+'" step="'+c.step+'">';
+  const inp=d.querySelector('input[type=range]'),nv=d.querySelector('.nv'),rs=d.querySelector('.rs'),fmt=v=>(+v).toFixed(dp),snap=v=>Math.max(mn,Math.min(mx,+(Math.round((v-mn)/st)*st+mn).toFixed(dp+2)));
+  const set=v=>{setp(S,c.key,v);inp.value=v;nv.value=fmt(v);changed(c.key)};
+  inp.oninput=()=>{setp(S,c.key,+inp.value);nv.value=fmt(inp.value);changed(c.key)};
+  inp.ondblclick=()=>{const v=getp(DEFAULTS,c.key);if(v!=null)set(v)};
+  rs.onclick=()=>{const v=getp(DEFAULTS,c.key);if(v!=null)set(v)};
+  const commit=()=>{const raw=nv.value.trim().replace(',','.'),v=parseFloat(raw);
+    if(!isFinite(v)){nv.value=fmt(getp(S,c.key));say('Enter a number between '+mn+' and '+mx+'.',1);return}
+    if(v<mn||v>mx)say('That value is out of range. Using '+(v<mn?mn:mx)+' (range '+mn+' to '+mx+').');
+    set(snap(v))};
+  nv.onchange=commit;nv.onfocus=()=>nv.select();
+  nv.onkeydown=e=>{if(e.key==='Enter'){commit();nv.blur();return}if(e.key==='Escape'){nv.value=fmt(getp(S,c.key));nv.blur();e.stopPropagation();return}
+    const k={ArrowUp:1,ArrowDown:-1}[e.key];if(!k)return;e.preventDefault();const cur=parseFloat(nv.value.replace(',','.'));set(snap((isFinite(cur)?cur:+getp(S,c.key))+k*st*(e.shiftKey?10:e.altKey?.1:1)))};
+  host.appendChild(d);
+  return{sync(){const v=getp(S,c.key);inp.value=v;if(document.activeElement!==nv)nv.value=fmt(v);const df=getp(DEFAULTS,c.key);rs.hidden=df==null||Math.abs(+v-+df)<st/2;const kd=d.querySelector('.kd');if(kd)kd.classList.toggle('on',nearKF()>=0);d.hidden=c.show?!c.show(S):false}}},
  chips(c,host){const box=H('div','chips'),ig=c.items.length>2;if(ig)box.classList.add('ig');c.items.forEach(([lab,val],ix)=>{const b=H('button','chip');if(ig){b.innerHTML=glyph(lab,ix)+'<span>'+lab+'</span>';b.title=lab}else b.textContent=lab;b.type='button';b.dataset.v=val;b.onclick=()=>{setp(S,c.key,val);changed(c.key)};box.appendChild(b)});host.appendChild(box);
   return{sync(){press(box,b=>b.dataset.v===String(getp(S,c.key)));box.hidden=c.show?!c.show(S):false}}},
  toggle(c,host){const box=H('div','chips'),b=H('button','chip tg');b.innerHTML=glyph(c.label,0)+'<span>'+c.label+'</span>';b.type='button';b.onclick=()=>{setp(S,c.key,!getp(S,c.key));changed(c.key)};box.appendChild(b);host.appendChild(box);
@@ -94,7 +106,7 @@ function showTab(t){TABS().forEach(b=>b.setAttribute('aria-selected',b.dataset.t
 /* ---------- render ---------- */
 const PV={m:'auto',q:1,opts:['auto',1,.5,.25,.125]};
 function pvQ(){if(PV.m!=='auto')return PV.m;const n=LY.on?LY.list.length:1,sec=TL.dur||4,load=n*Math.max(1,sec/10);return load>12?.25:load>6?.5:1}
-function resize(){const r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2)*(PV.q=pvQ()),w=Math.round(r.width*d),h=Math.round(r.height*d);if(!rec&&(cv.width!==w||cv.height!==h)){cv.width=w;cv.height=h}}
+function resize(){const zb=VIEW?Math.max(1,Math.min(VIEW.z,2)):1,r={width:cv.offsetWidth*zb,height:cv.offsetHeight*zb},d=Math.min(devicePixelRatio||1,2)*(PV.q=pvQ()),w=Math.round(r.width*d),h=Math.round(r.height*d);if(!rec&&(cv.width!==w||cv.height!==h)){cv.width=w;cv.height=h}}
 const lyc=document.createElement('canvas');
 function drawTo(c,W,Hh,t){c.width!==W&&(c.width=W);c.height!==Hh&&(c.height=Hh);const x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,W,Hh);
   if(!LY.on||LY.solo){TOOL.render(c,W,Hh,S,t);return}
@@ -208,7 +220,7 @@ function lyAdd(patch){if(!LY.on)return;LY.ver++;stopPlay();lySave(LY.list[LY.sel
   const L=mkLayer(s,[]);LY.list.splice(LY.sel+1,0,L);LY.sel++;lyLoad(L);if(patch)patch(S);lyAutoName(true);lyAfter()}
 function lyDup(){if(!LY.on)return;stopPlay();const cur=LY.list[LY.sel];lySave(cur);const L=mkLayer(clone(cur.s),clone(cur.kf),cur.name+' copy');
   Object.assign(L,{vis:cur.vis,op:cur.op,bl:cur.bl,a:cur.a,b:cur.b,auto:false});LY.list.splice(LY.sel+1,0,L);LY.sel++;lyLoad(L);lyAfter()}
-function lyDel(){if(!LY.on||LY.list.length<2)return;stopPlay();const i=LY.sel;const dd=LY.list[i];if(dd.media&&dd.media.dispose)dd.media.dispose();LY.ver++;LY.list.splice(i,1);LY.sel=Math.min(i,LY.list.length-1);lyLoad(LY.list[LY.sel]);lyAfter()}
+function lyDel(){if(!LY.on||LY.list.length<2)return;stopPlay();const i=LY.sel;const dd=LY.list[i];histDrop(dd.media);LY.ver++;LY.list.splice(i,1);LY.sel=Math.min(i,LY.list.length-1);lyLoad(LY.list[LY.sel]);lyAfter()}
 function lyMove(d){const i=LY.sel,j=i+d;if(!LY.on||j<0||j>=LY.list.length)return;const t=LY.list[i];LY.list[i]=LY.list[j];LY.list[j]=t;LY.sel=j;renderLayers();TL.dirty=true}
 function lyAutoName(force){const L=LY.list[LY.sel];if(!L||!LYO.name||!(L.auto||force)||(ELON&&S.ltype!=='effect'))return;const n=LYO.name(S);if(n&&n!==L.name){L.name=n;L.auto=true;lyRefreshNames()}}
 function lyRefreshNames(){const L=LY.list[LY.sel];const sp=$('layers').querySelector('.lyrow[aria-selected=true] span:not(.lyeye)');if(sp)sp.textContent=L.name;if(document.activeElement!==$('lyname'))$('lyname').value=L.name;lyLabel()}
@@ -288,6 +300,7 @@ let cmdI=0,cmdList=[];
 function cmdItems(){const c=[];const add=(l,k,f)=>c.push({l,k,f});
   if(ELON){add('Add picture or video','',()=>$('impf').click());add('Add text','',()=>lyAddEl('text',null,'Text'));add('Add shape','',()=>lyAddEl('shape',null,'Shape',{elshape:'rect'}));add('Add circle','',()=>lyAddEl('shape',null,'Circle',{elshape:'ellipse'}));add('Add webcam','',lyAddCam);add('Add effect layer','',()=>lyAdd(null))}
   if(LY.on){add('Duplicate layer','Ctrl D',lyDup);add('Delete layer','',lyDel);add('Move layer up','',()=>lyMove(1));add('Move layer down','',()=>lyMove(-1))}
+  add('Undo','Ctrl Z',histUndo);add('Redo','Ctrl Shift Z',histRedo);add('Show history','',()=>histMenuToggle(true));add('Zoom to fit','Ctrl 0',viewFit);add('Zoom to actual size','Ctrl 1',viewActual);
   add('Play / pause','Space',()=>$('tlplay').click());add('Add keyframe','',addKF);
   [['Export PNG','png'],['Export JPG','jpg'],['Export MP4 1080p','mp4'],['Export WebM','webm'],['Export GIF','gif'],['Export PNG sequence','zip']].forEach(([l,f])=>add(l,'',()=>{EX.fmt=f;if(FMT[f].anim)EX.size=f==='gif'?720:1080;syncExport();exportRun()}));
   add('Export options…','Ctrl E',exOpen);add('Switch dark / light','',()=>$('theme').click());
@@ -303,7 +316,7 @@ function keysBind(){document.addEventListener('keydown',e=>{const t=e.target,typ
   if(typing||busy||HOME.open)return;
   if(mod&&e.key.toLowerCase()==='e'){e.preventDefault();exMenuToggle();return}
   if(mod&&e.key.toLowerCase()==='d'&&LY.on){e.preventDefault();lyDup();return}
-  if(e.key===' '&&!e.target.closest('button,[role=button],summary')){e.preventDefault();$('tlplay').click();return}
+  if(e.key===' '&&!e.target.closest('button,[role=button],summary')){e.preventDefault();if(!e.repeat){VIEW.sp=true;VIEW.moved=false}return}
   if((e.key==='Delete'||e.key==='Backspace')&&TL.sel>=0){e.preventDefault();$('tldel').click()}})}
 /* ---------- projects: local storage (IndexedDB), autosave, Files home, templates, contextual panels ---------- */
 const HOMEON=!!(LY.on&&ST.elements);
@@ -322,14 +335,14 @@ async function projOpen(o){applyLook(o,lookKeys());
   if(o.layers&&LY.on)await lyUnpack(o.layers);LY.proj=false;renderTL();syncExport();fitView();libAuto()}
 function lyInitial(){LY.uid=0;LY.list=[mkLayer(null,TL.kf)];LY.sel=0;LY.proj=false;
   if(ELON&&ST.samples&&ST.samples.length){const sm=ST.samples.find(q=>q.id===ST.defaultSample)||ST.samples[0],E=mkLayer(elState('media'),[],sm.label);E.auto=false;E.media=lySampleMedia(sm);LY.list.unshift(E);LY.sel=1}}
-function projNew(){LY.list.forEach(L=>{if(L.media&&L.media.dispose)L.media.dispose()});
+function projNew(){LY.list.forEach(L=>histDispose(L.media));
   Object.keys(DEFAULTS).forEach(k=>{S[k]=clone(DEFAULTS[k])});const d=TOOL.loopSeconds||4;LOOP=d;
   Object.assign(TL,{dur:d,tin:0,tout:d,head:0,kf:[],sel:-1,live:false,playing:false,pending:false,dirty:true});EX.ratio=Object.keys(RATIOS)[0];
   lyInitial();if(TOOL.onChange)TOOL.onChange(null,S);lyAutoName(true);renderLayers();renderTL();refresh();fitView();libAuto()}
 const projSig=()=>JSON.stringify([LY.list.map((L,i)=>[L.name,L.vis,L.op,L.bl,L.a,L.b,i===LY.sel?pickL():L.s,i===LY.sel?TL.kf:L.kf,L.media&&L.media.name]),TL.dur,TL.tin,TL.tout,S.bg,S.bgc,EX.ratio,PRJ.name]);
 function thumbNow(){const [a,b]=RATIOS[EX.ratio],k=360/Math.max(a,b),W=Math.round(a*k),H2=Math.round(b*k),c=document.createElement('canvas');c.width=W;c.height=H2;const x=c.getContext('2d');bgFill(x,W,H2);try{x.drawImage(cv,0,0,W,H2)}catch(e){}return c.toDataURL('image/jpeg',.72)}
-async function autosave(force){if(HOME.open||!PRJ.id||rec||busy)return;const sig=projSig();if(sig===PRJ.sig&&!force)return;PRJ.sig=sig;
-  try{await IDB.put('projects',{id:PRJ.id,name:PRJ.name,updated:Date.now(),thumb:thumbNow(),data:projPack()})}catch(e){say('This browser would not store the project. Use Export, then Save and open files.',1)}}
+async function autosave(force){if(HOME.open||!PRJ.id||rec||busy)return;const sig=projSig();if(sig===PRJ.sig&&!force)return;PRJ.sig=sig;saveMark('saving');
+  try{await IDB.put('projects',{id:PRJ.id,name:PRJ.name,updated:Date.now(),thumb:thumbNow(),data:projPack()});saveMark('saved')}catch(e){PRJ.sig='';SAVE.st='saved';saveMark('failed');say('This browser would not store the project. Use Export, then Save and open files.',1)}}
 async function previewGif(size=220,n=14){const [a,b]=RATIOS[EX.ratio],k=size/Math.max(a,b),W=Math.round(a*k)&~1,H2=Math.round(b*k)&~1,fr=[],snap=JSON.stringify(S),was=rec;rec=true;busy=true;
   const dur=hasKF()?TL.tout-TL.tin:LOOP;let still='';
   try{for(let i=0;i<n;i++){const t=poseAt(hasKF()?i/(n-1):i/n);await prep(t);await shot(W,H2,t,true);fr.push(exx.getImageData(0,0,W,H2).data);if(i===Math.floor(n*.25))still=exo.toDataURL('image/jpeg',.72)}}
@@ -338,7 +351,7 @@ async function previewGif(size=220,n=14){const [a,b]=RATIOS[EX.ratio],k=size/Mat
   const url=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(blob)});return{gif:url,thumb:still}}
 /* ---- preview shaped like the export ---- */
 function fitView(){if(!ST)return;const st=$('stage'),r=st.getBoundingClientRect();if(!r.width)return;const [a,b]=RATIOS[EX.ratio],phone=matchMedia('(max-width:900px)').matches,padB=phone?12:72,pad=14;
-  const k=Math.min((r.width-pad*2)/a,(r.height-pad-padB)/b),w=Math.max(40,a*k),h=Math.max(40,b*k);cv.style.cssText='left:'+Math.round((r.width-w)/2)+'px;top:'+Math.round(pad+(r.height-pad-padB-h)/2)+'px;width:'+Math.round(w)+'px;height:'+Math.round(h)+'px;right:auto;bottom:auto';fitView.r=EX.ratio}
+  const k=Math.min((r.width-pad*2)/a,(r.height-pad-padB)/b),w=Math.max(40,a*k),h=Math.max(40,b*k);cv.style.cssText='left:'+Math.round((r.width-w)/2)+'px;top:'+Math.round(pad+(r.height-pad-padB-h)/2)+'px;width:'+Math.round(w)+'px;height:'+Math.round(h)+'px;right:auto;bottom:auto';fitView.r=EX.ratio;if(VIEW){if(VIEW.r!==EX.ratio){VIEW.z=1;VIEW.x=VIEW.y=0;VIEW.r=EX.ratio}applyView()}}
 /* ---- contextual panels ---- */
 function libAuto(){if(!ELON)return;document.body.dataset.lib=(!LY.proj&&S.ltype==='effect')?'open':'closed'}
 function lyProject(){if(!LY.on)return;stopPlay();LY.proj=true;renderLayers();refresh();libAuto()}
@@ -355,7 +368,7 @@ function tplAll(){return (window.GALVURE_TEMPLATES||[]).concat(HOME.user||[])}
 function fmtDate(t){const d=new Date(t);return d.toLocaleDateString(undefined,{day:'numeric',month:'short'})+' '+d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'})}
 async function homeOpen(){await autosave();HOME.open=true;document.body.classList.add('inhome');$('home').hidden=false;stopPlay();HOME.user=(await IDB.all('templates').catch(()=>[])).map(t=>Object.assign({},t,{category:t.category||'My templates'}));await homeRender()}
 function homeClose(){HOME.open=false;document.body.classList.remove('inhome');$('home').hidden=true;requestAnimationFrame(fitView)}
-async function startProject(data,name){projNew();PRJ.id=newId();PRJ.name=name||'Untitled';if(data)await projOpen(data);$('pname').value=PRJ.name;PRJ.sig=projSig();homeClose();say('')}
+async function startProject(data,name){projNew();PRJ.id=newId();PRJ.name=name||'Untitled';if(data)await projOpen(data);$('pname').value=PRJ.name;PRJ.sig=projSig();histReset();saveMark('saved');homeClose();say('')}
 async function openDraft(id){const r=await IDB.get('projects',id);if(!r)return;projNew();PRJ.id=r.id;PRJ.name=r.name;await projOpen(r.data);$('pname').value=PRJ.name;PRJ.sig=projSig();homeClose()}
 async function homeRender(){const nav=$('hnav');nav.innerHTML='';const cats=[...new Set(tplAll().map(t=>t.category))];
   const nb=(lab,v,sub)=>{const b=H('button',sub?'sub':'');b.type='button';b.textContent=lab;b.setAttribute('aria-pressed',HOME.view===v);b.onclick=()=>{HOME.pick=1;HOME.view=v;homeRender()};nav.appendChild(b)};
@@ -625,27 +638,27 @@ async function psdToLayers(f){await loadScript('lib/ag-psd.js');const psd=agPsd.
     S.elx=(l.left+sw/2)/psd.width;S.ely=(l.top+sh/2)/psd.height;S.els=(sw/psd.width)*ra/(Math.min(ra/sw,rb/sh)*sw);L.op=l.opacity==null?1:l.opacity;lySave(L)}
   syncExport();fitView();renderLayers();say('Opened '+flat.length+' PSD layers.')}
 async function exportRun(){
-  if(busy)return;busy=true;$('savebtn').disabled=true;rec=true;const f=FMT[EX.fmt],bg=EX.bg||!f.alpha;const snap=JSON.parse(JSON.stringify(S));TL.playing=false;
+  if(busy)return;busy=true;EXC.cancel=false;document.body.classList.add('exporting');$('savebtn').disabled=true;rec=true;const f=FMT[EX.fmt],bg=EX.bg||!f.alpha;const snap=JSON.parse(JSON.stringify(S));TL.playing=false;
   try{
     const [W,H2]=dims(effSize());
     if(f.other){await exportOther(EX.fmt,W,H2,bg)}
     else if(!f.anim){const t0_=(hasKF()||TL.live)?TL.head:clock%LOOP;await prep(t0_);await shot(W,H2,t0_,bg);
       const blob=await blobOf(exo,f.mime,.95);dl(blob,fname(f.ext));say('Saved '+EX.fmt.toUpperCase()+' '+W+'×'+H2+(bg?'':' (no background)')+'.')}
     else if(EX.fmt==='gif'){const fps=Math.min(TL.fps,20),N=nFrames(fps,150),frames=[];
-      for(let i=0;i<N;i++){const t=poseAt(hasKF()?i/(N-1):i/N);await prep(t);await shot(W,H2,t,bg);frames.push(exx.getImageData(0,0,W,H2).data);say('Frame '+(i+1)+' of '+N+'…');await nextTick()}
+      for(let i=0;i<N;i++){const t=poseAt(hasKF()?i/(N-1):i/N);await prep(t);await shot(W,H2,t,bg);frames.push(exx.getImageData(0,0,W,H2).data);say('Frame '+(i+1)+' of '+N+'… (Esc cancels)');await nextTick();if(EXC.cancel)throw new Error('cancelled')}
       say('Building GIF…');await nextTick();dl(new Blob([gifEncode(frames,W,H2,Math.round(100/fps),!bg,TL.gifloop)],{type:'image/gif'}),fname('gif'));say('Saved GIF '+W+'×'+H2+', '+N+' frames'+(bg?'':', transparent')+'.')}
     else if(EX.fmt==='zip'){const N=nFrames(TL.fps,300),files=[];
-      for(let i=0;i<N;i++){const t=poseAt(hasKF()?i/(N-1):i/N);await prep(t);await shot(W,H2,t,bg);const bl=await blobOf(exo,'image/png');files.push(['frame_'+String(i+1).padStart(4,'0')+'.png',new Uint8Array(await bl.arrayBuffer())]);say('Frame '+(i+1)+' of '+N+'…');await nextTick()}
+      for(let i=0;i<N;i++){const t=poseAt(hasKF()?i/(N-1):i/N);await prep(t);await shot(W,H2,t,bg);const bl=await blobOf(exo,'image/png');files.push(['frame_'+String(i+1).padStart(4,'0')+'.png',new Uint8Array(await bl.arrayBuffer())]);say('Frame '+(i+1)+' of '+N+'… (Esc cancels)');await nextTick();if(EXC.cancel)throw new Error('cancelled')}
       dl(new Blob([zipStore(files)],{type:'application/zip'}),fname('zip'));say('Saved '+N+' PNG frames '+W+'×'+H2+(bg?'':', transparent')+'.')}
     else{
       const mt=EX.fmt==='mp4'?(()=>{const c=Math.max(W,H2)>1920?['avc1.640033','avc1.42E01E']:['avc1.42E01E'];const k=c.find(q=>MediaRecorder.isTypeSupported('video/mp4;codecs='+q));return k?'video/mp4;codecs='+k:'video/mp4'})():['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
       exo.width=W;exo.height=H2;
       const rc=new MediaRecorder(exo.captureStream(TL.fps),{mimeType:mt,videoBitsPerSecond:Math.min(40e6,Math.round(W*H2*({good:4,high:8,max:16}[TL.q])*TL.fps/30))}),ch=[];rc.ondataavailable=e=>ch.push(e.data);
       const done=new Promise(r=>rc.onstop=r);if(TOOL.recordStart)await TOOL.recordStart(S);if(ELON)await elStart();rc.start();const T=(TL.tout-TL.tin)*1000,s0=performance.now();
-      await new Promise(res=>{(function step(){const e=Math.min(performance.now()-s0,T)/T,t=poseAt(e);drawTo(tcv,W,H2,t);exx.clearRect(0,0,W,H2);bgFill(exx,W,H2);exx.drawImage(tcv,0,0,W,H2);say('Recording… '+Math.round(e*100)+'%');if(e<1)requestAnimationFrame(step);else res()})()});
-      rc.stop();await done;dl(new Blob(ch,{type:EX.fmt==='mp4'?'video/mp4':'video/webm'}),fname(f.ext));say('Saved '+EX.fmt.toUpperCase()+' '+W+'×'+H2+', '+(TL.tout-TL.tin).toFixed(1)+' s.')}
-  }catch(err){say('Export failed: '+(err&&err.message||err),1)}
-  finally{Object.assign(S,snap);if(TOOL.afterExport)TOOL.afterExport(S);if(ELON)elStop();rec=false;busy=false;$('savebtn').disabled=false;refresh()}}
+      await new Promise(res=>{(function step(){if(EXC.cancel){res();return}const e=Math.min(performance.now()-s0,T)/T,t=poseAt(e);drawTo(tcv,W,H2,t);exx.clearRect(0,0,W,H2);bgFill(exx,W,H2);exx.drawImage(tcv,0,0,W,H2);say('Recording… '+Math.round(e*100)+'% (Esc cancels)');if(e<1)requestAnimationFrame(step);else res()})()});
+      rc.stop();await done;if(EXC.cancel)throw new Error('cancelled');dl(new Blob(ch,{type:EX.fmt==='mp4'?'video/mp4':'video/webm'}),fname(f.ext));say('Saved '+EX.fmt.toUpperCase()+' '+W+'×'+H2+', '+(TL.tout-TL.tin).toFixed(1)+' s.')}
+  }catch(err){if(err&&err.message==='cancelled')say('Export cancelled. Nothing was saved.');else say('Export failed: '+(err&&err.message||err)+' Try a smaller size or another format.',1)}
+  finally{document.body.classList.remove('exporting');Object.assign(S,snap);if(TOOL.afterExport)TOOL.afterExport(S);if(ELON)elStop();rec=false;busy=false;$('savebtn').disabled=false;refresh()}}
 $('savebtn').onclick=()=>{if(ST)exClose();exportRun()};$('tosave').onclick=()=>ST?exOpen():showTab('save');
 /* ---- GIF encoder (median-cut palette, LZW) ---- */
 function gifEncode(frames,W,H2,delay,transparent,loop=true){
@@ -708,6 +721,7 @@ $('foilsout').onclick=()=>dl(new Blob([JSON.stringify({looks:MINE},null,1)],{typ
 $('foilsin').onclick=()=>$('foilsf').click();
 $('foilsf').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{const o=JSON.parse(t);if(!Array.isArray(o.looks))throw 0;MINE=MINE.concat(o.looks.filter(x=>x&&x.s));persistMine();renderMine();say('Presets opened.')}catch(x){say('That is not a presets file.',1)}})};
 
+/*@@WORKSPACE@@*/
 /* ---------- start ---------- */
 $('toolname').textContent=TOOL.name;document.title=TOOL.name;$('mytitle').textContent=TOOL.presetTitle||'My presets';
 if(TOOL.drag&&!(TOOL.studio&&TOOL.studio.elements)){$('hinttext').textContent=TOOL.hint||'Drag to change'}else $('hint').remove();
@@ -722,6 +736,6 @@ TABS().forEach((b,i)=>{b.onclick=()=>showTab(b.dataset.t);b.onkeydown=e=>{const 
   buildTemplates();if(TOOL.init)await TOOL.init(S,API);
   const dz=$('stage');if(TOOL.onFile){['dragover','dragenter'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('drop')}));['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,()=>dz.classList.remove('drop')));
     dz.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)TOOL.onFile(f,S,API)})}
-  renderMine();renderTL();refresh();say('');setTimeout(()=>$('panel').classList.add('settled'),1200);requestAnimationFrame(frame)})();
+  renderMine();renderTL();refresh();say('');histReset();saveMark('saved');setTimeout(()=>$('panel').classList.add('settled'),1200);requestAnimationFrame(frame)})();
 Object.assign(window.__lab,{sceneAt,projNew,projPack,projOpen,startProject,previewGif,homeOpen,homeClose,HOME,PRJ,autosave,IDB,fitView,S,TL,EX,FMT,TOOL,exportRun,showTab,addKF,evalKF,MINE:()=>MINE,drawTo,refresh,setPaused:v=>{paused=v},cv});
 
