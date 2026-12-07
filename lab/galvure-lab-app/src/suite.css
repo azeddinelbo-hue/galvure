@@ -387,3 +387,21 @@ body[data-suite] #panel .suite-frame-timing{padding:10px 0;border-bottom:1px sol
 body[data-suite] #panel .suite-frame-timing h3{font-size:12px;margin:0 0 7px}
 body[data-suite] #panel .suite-frame-timing[hidden]{display:none!important}
 body[data-suite] #panel .suite-frame-timing .suite-keyframe-row{margin-top:8px}
+
+
+/* Working inspector refinements: compact, explicit units and responsive form controls. */
+body[data-suite] #panel .suite-unit-value[hidden],body[data-suite] #panel .nv[hidden]{display:none!important}
+body[data-suite] #panel .suite-value-unit{font-size:10px;color:var(--sub);flex:none;min-width:12px;text-align:right}
+body[data-suite] #panel .suite-unit-value{width:48px!important;min-width:0}
+body[data-suite] #panel .suite-parameter-motion{padding:10px 0;border-bottom:1px solid var(--line)}
+body[data-suite] #panel .suite-parameter-motion[hidden],body[data-suite] #panel .suite-precise-field[hidden]{display:none!important}
+body[data-suite] #panel .suite-parameter-motion h3{font-size:12px;line-height:1.4;margin:0 0 6px}
+body[data-suite] #panel .suite-parameter-motion .suite-keyframe-row{margin-top:8px}
+body[data-suite] #panel .suite-parameter-motion .suite-keyframe-row button:first-child:not(:disabled){background:var(--suite-accent);border-color:var(--suite-accent);color:var(--ink)}
+body[data-suite] #panel .suite-advanced-snapshot{padding:8px 0;border-bottom:1px solid var(--line)}
+body[data-suite] #panel .suite-advanced-snapshot .suite-precise-keyframe{border:0;padding:4px 0}
+body[data-suite] #panel .suite-advanced-snapshot .suite-precise-keyframe h3{display:none}
+body[data-suite] #panel :is(.suite-parameter-motion,.suite-advanced-snapshot) :is(input,select,button,summary):focus-visible{outline:2px solid var(--suite-accent);outline-offset:1px}
+body[data-suite] #panel .suite-parameter-motion .suite-btn:disabled{opacity:.6;cursor:default}
+body[data-suite] #panel .suite-precise-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,112px),1fr))}
+@media(max-width:900px){body[data-suite] #panel .suite-parameter-motion .suite-keyframe-row button{min-height:40px}}

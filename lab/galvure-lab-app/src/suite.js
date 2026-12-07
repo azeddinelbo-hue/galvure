@@ -125,7 +125,7 @@ function setupEditor(){suiteHead.setAttribute('role','group');suiteHead.setAttri
  designTitle=node('div','suite-design-title','Design');by('panel').prepend(designTitle);
  by('projpanel').querySelectorAll('.sec').forEach(x=>{if(x.querySelector('h3')?.textContent==='Length')x.classList.add('suite-time')});
  const originalSelect=lySelect;lySelect=function(i){originalSelect(i);if(!LY.proj&&S.ltype==='effect'&&by('panel').dataset.pt!=='anim')by('suite-effect-tab').click();else if(!LY.proj&&S.ltype==='element'&&by('panel').dataset.pt!=='anim')by('ptabs').querySelector('[data-p=design]').click()};regs.push({sync:syncInspector});resizeGrip('left','vertical',1,by('lib'));resizeGrip('right','vertical',-1,by('panel'));resizeGrip('layers','horizontal',-1,by('tlpanel'));resizeGrip('timeline','horizontal',-1,by('tlpanel'));
- window.addEventListener('resize',sizes);installLayerDrag();installEditing();installCreativeTools();installInspectorPolish();installInspectorPrecision();installFrameTiming();const perf=node('button','suite-icon','CPU');perf.type='button';perf.setAttribute('aria-label','Toggle economy preview');perf.title='Economy preview (15 FPS, reduced resolution; export unaffected)';const syncPerf=()=>{perf.setAttribute('aria-pressed',String(PV.m==='auto'));perf.textContent=PV.m==='auto'?'CPU':'HQ'};perf.onclick=()=>{PV.m=PV.m==='auto'?1:'auto';store.set('suite.preview',PV.m);syncPerf();refresh();say(PV.m==='auto'?'Economy preview':'Full preview')};PV.m=store.get('suite.preview','auto')===1?1:'auto';syncPerf();suiteHead.append(perf);regs.push({sync:syncPerf});
+ window.addEventListener('resize',sizes);installLayerDrag();installEditing();installCreativeTools();installInspectorPolish();installInspectorPrecision();installFrameTiming();installWorkflowRefinement();const perf=node('button','suite-icon','CPU');perf.type='button';perf.setAttribute('aria-label','Toggle economy preview');perf.title='Economy preview (15 FPS, reduced resolution; export unaffected)';const syncPerf=()=>{perf.setAttribute('aria-pressed',String(PV.m==='auto'));perf.textContent=PV.m==='auto'?'CPU':'HQ'};perf.onclick=()=>{PV.m=PV.m==='auto'?1:'auto';store.set('suite.preview',PV.m);syncPerf();refresh();say(PV.m==='auto'?'Economy preview':'Full preview')};PV.m=store.get('suite.preview','auto')===1?1:'auto';syncPerf();suiteHead.append(perf);regs.push({sync:syncPerf});
 }
 function installLayerDrag(){const list=by('layers');let drag=null;
  const clear=()=>{list.querySelectorAll('.suite-drop-before,.suite-drop-after,.suite-dragging').forEach(r=>r.classList.remove('suite-drop-before','suite-drop-after','suite-dragging'))};
@@ -325,6 +325,96 @@ function installInspectorPrecision(){
 
 
 /* Layer timing and frame navigation, on top of the existing snapshot editor. */
+
+/* Working inspector: explicit units, per-technique defaults, and bounded snapshot animation. */
+function installWorkflowRefinement(){
+ const panel=by('panel'),anim=by('animpage'),pages=by('pages'),clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+ const layer=()=>LY.proj?null:LY.list[LY.sel],editable=()=>!!layer()&&!layer().locked&&!busy&&!rec;
+ const fps=()=>Math.max(1,Number(TL.fps)||30),fmt=v=>String(Number(v.toFixed(3)));
+ const schema=()=>{const out=[];if(!layer())return out;
+  if(S.ltype==='element'){
+   const [w,h]=dims(effSize()),add=(key,label,min,max,step,factor=1,unit='')=>{if(POSE.includes(key)&&Number.isFinite(getp(S,key)))out.push({key,label,min,max,step,factor,unit})};
+   add('elx','X center',-.5,1.5,.005,w,'px');add('ely','Y center',-.5,1.5,.005,h,'px');add('els','Scale',.05,4,.01,100,'%');add('elr','Rotation',-3600,3600,1,1,'°');
+   if(S.elk==='text'){add('elwide','Width scale',.25,3,.01,100,'%');add('eltall','Height scale',.25,3,.01,100,'%');add('eltrack','Tracking',-.12,.6,.01,100,'% em');add('ellead','Line height',.6,2.5,.01,100,'%');add('elskew','Skew',-45,45,1,1,'°');if(['wave','circle'].includes(S.elstyle))add('elphase','Phase',0,1,.01,360,'°');if(['wave','arc'].includes(S.elstyle))add('elwave','Curvature',0,1,.01,100,'%')}
+   return out
+  }
+  for(const t of TOOL.tabs){if(t.show&&!t.show(S))continue;for(const sec of t.sections){if(sec.show&&!sec.show(S))continue;for(const c of sec.controls){if(c.type!=='slider'||c.show&&!c.show(S)||out.some(p=>p.key===c.key)||!Number.isFinite(getp(S,c.key)))continue;out.push(unitFor(c))}}}return out
+ };
+ function unitFor(c){let label=c.label||c.key,unit='',factor=1;const key=c.key.split('.').pop();
+  if(['fx2','fx3'].includes(c.key.split('.')[0])){
+   if(key==='phase'){factor=360;unit='°';label='Phase'}
+   else if(['amount','threshold','weight','warp','progress','spacing','black','white'].includes(key)){factor=100;unit='%'}
+   else if(['angle','turn','hue'].includes(key))unit='°';
+   else if(key==='saturation'){factor=100;unit='%'}
+   else if(key==='scale'){if(/inverse scale/i.test(label))label=/Radius/.test(label)?'Blur detail':'Detail density';unit='';}
+  }return {...c,label:label.replace(/\s*\(°\)$/,''),factor,unit}
+ }
+ function presetDefault(c){const id=c.key.split('.')[0],k=c.key.split('.').slice(1).join('.');
+  if(!['fx2','fx3'].includes(id))return getp(DEFAULTS,c.key);
+  const e=LABX.items.find(i=>i.id===id+'-'+S[id].kind),temp={[id]:clone((id==='fx2'?FX2:FX3).TOOL.state)};
+  if(e)e.apply(temp);return getp(temp,id+'.'+k)
+ }
+ const controls=[];
+ for(const r of pages.querySelectorAll('.sr')){
+  const input=r.querySelector('input[type=range]'),old=r.querySelector('.nv'),reset=r.querySelector('.rs'),label=r.querySelector('label');
+  if(!input||!old||!label)continue;
+  const key=input.id.replace(/^s_/,'').replace(/_\d+$/,'');if(!/^(fx2|fx3)\./.test(key))continue;
+  const raw={key,label:label.firstChild?.textContent||label.textContent,min:+input.min,max:+input.max,step:+input.step};
+  const c=unitFor(raw);if(c.factor!==1){
+   const v=node('input','nv suite-unit-value');v.type='text';v.inputMode='decimal';v.autocomplete='off';v.setAttribute('aria-label',c.label+' ('+c.unit+'), exact value');old.hidden=true;old.after(v);
+   const show=()=>{if(document.activeElement!==v)v.value=fmt(getp(S,key)*c.factor)};
+   const commit=()=>{if(!editable())return show();const n=Number(v.value.trim().replace(',','.').replace(/[%°]/g,''));if(!v.value.trim()||!Number.isFinite(n)){show();return}const val=clamp(Math.round((n/c.factor-c.min)/c.step)*c.step+c.min,c.min,c.max);histCommit();stopPlay();setp(S,key,val);changed(key);histCommit('Set '+c.label);v.value=fmt(val*c.factor)};
+   v.onchange=commit;v.onfocus=()=>v.select();v.onkeydown=e=>{if(e.key==='Enter'){v.blur()}else if(e.key==='Escape'){v.value=fmt(getp(S,key)*c.factor);v.blur();e.stopPropagation()}else if(['ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();const n=Number(v.value);v.value=fmt((Number.isFinite(n)?n:getp(S,key)*c.factor)+(e.key==='ArrowUp'?1:-1)*c.step*c.factor*(e.shiftKey?10:1));commit()}};
+   const unit=node('span','suite-value-unit',c.unit);v.after(unit);controls.push({sync(){v.disabled=!editable();show()}});
+  }
+  if(label.firstChild?.nodeType===3){label.firstChild.textContent=c.label;label.title=c.key.endsWith('.scale')?'Higher density gives smaller marks or a smaller sampling radius.':c.label}
+  if(reset){reset.onclick=()=>{if(!editable())return;const n=presetDefault(c);if(!Number.isFinite(n))return;histCommit();stopPlay();setp(S,key,clamp(n,c.min,c.max));changed(key);histCommit('Reset '+c.label)};reset.title='Reset to selected technique default';reset.setAttribute('aria-label','Reset '+c.label);
+   input.ondblclick=()=>reset.click();controls.push({sync(){if(r.hidden)return;const n=presetDefault(c);reset.hidden=!Number.isFinite(n)||Math.abs(getp(S,key)-n)<c.step/2;reset.disabled=!editable()}})}
+ }
+ // One shared motion builder. Every generated value uses the existing serialized pose model.
+ const box=node('section','suite-parameter-motion'),title=node('h3','','Animate a property'),hint=node('p','note'),grid=node('div','suite-precise-grid'),actions=node('div','suite-keyframe-row');
+ const select=(label,items)=>{const l=node('label','suite-precise-field'),i=node('select');l.append(node('span','',label),i);for(const [v,n] of items){const o=node('option','',n);o.value=v;i.append(o)}grid.append(l);return i};
+ const field=(label,min,max,step,value)=>{const l=node('label','suite-precise-field'),name=node('span','',label),i=node('input');i.type='number';i.min=min;i.max=max;i.step=step;i.value=value;l.append(name,i);grid.append(l);return {i,name}};
+ const property=select('Property',[]),shape=select('Motion',[['ramp','From → to'],['return','Out and back'],['cycle','Repeated oscillation']]);
+ const from=field('From',0,100,1,0),to=field('To',0,100,1,100),start=field('Start (frame)',0,1800,1,0),length=field('Duration (frames)',1,1800,1,30),cycles=field('Cycles',1,12,1,2);
+ const easing=select('Easing',[['linear','Linear'],['ease-in-out','Ease in-out'],['ease-out','Ease out'],['ease-in','Ease in'],['hold','Hold']]);easing.value='ease-in-out';
+ const apply=btn('Create keyframes',()=>generate()),atHead=btn('Use playhead',()=>{start.i.value=Math.round(TL.head*fps());syncMotion(false)}),useCurrent=btn('Use current value',()=>{const p=selected();if(p)from.i.value=fmt(getp(S,p.key)*p.factor)});
+ actions.append(apply,atHead,useCurrent);box.append(title,hint,grid,actions);
+ const timing=anim.querySelector('.suite-frame-timing');if(timing)timing.after(box);else anim.prepend(box);
+ let props=[],sig='',lastLayer=null;
+ const selected=()=>props.find(p=>p.key===property.value);
+ function setEndpoints(){const p=selected();if(!p)return;const a=p.min*p.factor,b=p.max*p.factor,d=p.step*p.factor,now=clamp(getp(S,p.key),p.min,p.max);for(const f of [from,to]){f.i.min=a;f.i.max=b;f.i.step=d;f.name.textContent=(f===from?'From':'To')+(p.unit?' ('+p.unit+')':'')}
+  from.i.value=fmt(now*p.factor);const target=now+(p.max-p.min)*.25;to.i.value=fmt((target<=p.max?target:Math.max(p.min,now-(p.max-p.min)*.25))*p.factor);
+ }
+ function syncMotion(reset){
+  const L=layer();box.hidden=!L||by('panel').dataset.pt!=='anim';if(!L||box.hidden)return;
+  const next=schema().filter(p=>POSE.includes(p.key)&&Number.isFinite(+p.min)&&Number.isFinite(+p.max)&&p.max>p.min&&!/seed|count|levels/i.test(p.key));
+  const signature=JSON.stringify(next.map(p=>[p.key,p.label,p.min,p.max,p.factor,p.unit]));if(signature!==sig||lastLayer!==L.id){const old=property.value;props=next;sig=signature;lastLayer=L.id;property.replaceChildren();for(const p of props){const o=node('option','',p.label+(p.unit?' ('+p.unit+')':''));o.value=p.key;property.append(o)}if(props.some(p=>p.key===old))property.value=old;setEndpoints();start.i.value=Math.round(clamp(TL.head,L.a||0,L.b??TL.dur)*fps());length.i.value=Math.max(1,Math.min(fps(),Math.floor((L.b??TL.dur)*fps())-Number(start.i.value)))}
+  if(reset)setEndpoints();const a=Math.ceil((L.a||0)*fps()-1e-8),b=Math.floor(Math.min(TL.dur,L.b??TL.dur)*fps()+1e-8);start.i.min=a;start.i.max=Math.max(a,b-1);length.i.max=Math.max(1,b-Math.max(a,Number(start.i.value)||a));cycles.i.parentElement.hidden=shape.value!=='cycle';
+  const p=selected();apply.disabled=!editable()||!p||b-a<1;atHead.disabled=!editable();useCurrent.disabled=!editable()||!p;
+  const msg=!p?'No supported numeric animation properties on this layer.':TL.kf.length?'Existing keyframes are preserved until you confirm replacement.':'Creates editable layer keyframes. '+fps()+' fps · '+fmt(Number(length.i.value)/fps())+' s.';
+  if(hint.textContent!==msg)hint.textContent=msg;
+ }
+ property.onchange=()=>syncMotion(true);shape.onchange=()=>syncMotion(false);start.i.onchange=length.i.onchange=()=>syncMotion(false);
+ function generate(){
+  if(!editable())return;const L=layer(),p=selected();if(!p||!POSE.includes(p.key))return;
+  const F=fps(),a=Math.ceil((L.a||0)*F-1e-8),b=Math.floor(Math.min(TL.dur,L.b??TL.dur)*F+1e-8),first=clamp(Math.round(start.i.valueAsNumber),a,b-1),D=clamp(Math.round(length.i.valueAsNumber),1,b-first);
+  const count=shape.value==='ramp'?1:shape.value==='return'?2:clamp(Math.round(cycles.i.valueAsNumber),1,12)*2;
+  const A=from.i.valueAsNumber/p.factor,B=to.i.valueAsNumber/p.factor;if(![first,D,count,A,B].every(Number.isFinite)||b<=a||D<count){say('Use at least one frame for each motion segment.',1);return}
+  if(A<p.min||A>p.max||B<p.min||B>p.max){say('Enter values within the displayed property range.',1);return}
+  if(TL.kf.length&&!confirm('Replace all keyframes on this layer? Other layers are unchanged.'))return;
+  histCommit();stopPlay();const base=TL.kf.length?{...capture(),...evalKF(first/F)}:capture(),keys=[];
+  for(let i=0;i<=count;i++){let value=shape.value==='ramp'?A+(B-A)*i/count:i%2?B:A;keys.push({t:(first+Math.round(D*i/count))/F,pose:{...base,[p.key]:value},ease:easing.value})}
+  TL.kf=keys;TL.head=keys[0].t;TL.sel=0;TL.live=true;TL.dirty=true;TL.pending=false;applyPose(keys[0].pose);renderTL();renderCurve();refresh();histCommit('Animate '+p.label);say('Created '+keys.length+' keyframes · '+fmt(D/F)+' s')
+ }
+ // Keep project and layer properties visually separate. Compositing remains shared, rather than being repeated in every effect.
+ const lay=by('laybar');lay.setAttribute('aria-label','Layer name, opacity and blending');
+ const el=by('elpanel'),transform=[...el.children].find(s=>s.querySelector('h3')?.textContent==='Transform');
+ if(transform){const text=[...el.children].find(s=>s.querySelector('h3')?.textContent==='Text');if(text)text.after(transform);else el.prepend(transform)}
+ const keyDetails=anim.querySelector('.suite-precise-keyframe');if(keyDetails){const d=node('details','suite-advanced-snapshot'),summary=node('summary','','Edit individual keyframe values');keyDetails.before(d);d.append(summary,keyDetails)}
+ const sync=()=>{for(const c of controls)c.sync();syncMotion(false)};regs.push({sync});panel.addEventListener('click',e=>{if(e.target.closest('#ptabs,#tabs'))sync()});sync();
+}
+
 function installFrameTiming(){
  const anim=by('animpage'),section=node('section','suite-frame-timing'),grid=node('div','suite-precise-grid'),row=node('div','suite-keyframe-row'),note=node('p','note');
  const current=()=>LY.proj?null:LY.list[LY.sel],ready=()=>!!current()&&!busy&&!rec,editable=()=>ready()&&!current().locked;
