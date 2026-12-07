@@ -3224,7 +3224,7 @@ return {TOOL,PRESETS,ISO};
 })(PX('rs'));
 /* Phase 1: local, stackable image treatments. Alpha is preserved; sizes scale with the frame. */
 const FX2=(()=>{
-const state={kind:'duotone',dark:'#101113',mid:'#a10700',light:'#f1f0ec',amount:1,threshold:.5,levels:4,scale:80,angle:0,seed:42,phase:0,hue:45,saturation:1.5,gamma:1.3,black:0.08,white:.92};
+const state={kind:'duotone',dark:'#101113',mid:'#a10700',light:'#f1f0ec',amount:1,threshold:.5,levels:4,scale:80,angle:0,seed:42,phase:0,hue:45,saturation:1.5,gamma:1.3,black:0.08,white:.92,warp:.5,contrast:1,brightness:0,wrap:'clamp'};
 const modes=[['Duotone','duotone'],['Tritone','tritone'],['Posterize','posterize'],['Threshold','threshold'],['Solarize','solarize'],['Film grain','grain'],['Bayer dither','bayer'],['Scanlines','scan'],['RGB split','rgb'],['Slice glitch','slice'],['Wave warp','wave'],['Mirror','mirror'],['Kaleidoscope','kaleido'],['Long shadow','shadow'],['Radial repeat','radial'],['Linear repeat','repeat'],['Hue rotation','hue'],['Saturation','sat'],['Levels','levels'],['Gamma curve','gamma'],['Selective color','selective'],['Random dither','random'],['Paper texture','paper'],['Dust and scratches','dust'],['Pixelation','pixel'],['Light leak','leak'],['Emboss','emboss'],['Ripple','ripple'],['Twirl','twirl'],['Bulge','bulge'],['Pinch','pinch'],['Polar remap','polar']];
 const rgb=h=>{const n=parseInt(String(h).replace('#',''),16);return [(n>>16)&255,(n>>8)&255,n&255]};
 const mix=(a,b,t)=>a+(b-a)*t,cl=v=>Math.max(0,Math.min(1,v));
@@ -3317,6 +3317,44 @@ function batch8Render(q,W,H,s,input){
  q.save();q.globalAlpha=1-amount;q.drawImage(input,0,0,W,H);q.globalCompositeOperation='lighter';q.globalAlpha=amount;q.imageSmoothingEnabled=!dither8.has(k);q.drawImage(c,0,0,W,H);q.restore();
 }
 
+
+/* FILTR-inspired original CPU kernels. */
+const filtrModes=[
+['Sine displacement','sinedisplace','Displacement & refraction'],['Cubic grid displacement','cubicdisplace','Displacement & refraction'],['Smooth noise displacement','noisedisplace','Displacement & refraction'],['Luminance displacement','lumadisplace','Displacement & refraction'],['Lens grid','lensgrid','Displacement & refraction'],['Warp grid 1D','warpgrid1','Displacement & refraction'],['Warp grid 2D','warpgrid2','Displacement & refraction'],['Separated warp grid','warpgridsep','Displacement & refraction'],['Stochastic blur','stochasticblur','Focus & light'],['Gradient map','gradientmap','Color adjustments'],['Luminance bands','lumabands','Color adjustments'],['Relief lighting','relieflight','Surface & light'],['Color correction','colorcorrect','Color adjustments']];
+const filtrSet=new Set(filtrModes.map(e=>e[1])),filtrDisplace=new Set(filtrModes.slice(0,8).map(e=>e[1]));extra.push(...filtrModes);
+function filtrRender(q,W,H,s,input){
+ const k=s.kind,amount=cl(s.amount);if(!amount){q.drawImage(input,0,0,W,H);return}
+ const ratio=Math.min(1,960/Math.max(W,H)),w=Math.max(1,Math.round(W*ratio)),h=Math.max(1,Math.round(H*ratio)),c=document.createElement('canvas');c.width=w;c.height=h;
+ const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(input,0,0,w,h);const im=x.getImageData(0,0,w,h),p=im.data,src=new Uint8ClampedArray(p);
+ const m=Math.min(w,h),freq=Math.max(2,Math.min(80,s.scale)),cell=m/freq,angle=s.angle*Math.PI/180,co=Math.cos(angle),si=Math.sin(angle),phase=s.phase*Math.PI*2,depth=cl(s.warp),amp=m*.14*depth;
+ const lo=rgb(s.dark),mid=rgb(s.mid),hi=rgb(s.light),idx=(u,v)=>(Math.max(0,Math.min(h-1,Math.round(v)))*w+Math.max(0,Math.min(w-1,Math.round(u))))*4;
+ const lum=i=>(.2126*src[i]+.7152*src[i+1]+.0722*src[i+2])/255,fract=v=>v-Math.floor(v),smooth=t=>t*t*(3-2*t);
+ const noise=(u,v,seed)=>{const a=Math.floor(u),b=Math.floor(v),X=smooth(fract(u)),Y=smooth(fract(v));return mix(mix(rnd(a,b,seed),rnd(a+1,b,seed),X),mix(rnd(a,b+1,seed),rnd(a+1,b+1,seed),X),Y)};
+ const wrap=(v,n)=>{if(s.wrap==='repeat')return ((v%n)+n)%n;if(s.wrap==='mirror'){const a=((v%(2*n))+2*n)%(2*n);return Math.max(0,Math.min(n-1,a<n?a:2*n-a-1))}return Math.max(0,Math.min(n-1,v))};
+ const sample=(u,v,out,i)=>{if(s.wrap==='transparent'&&(u<0||u>w-1||v<0||v>h-1)){out.fill(0,i,i+4);return}const a=wrap(u,w),b=wrap(v,h),a0=Math.floor(a),b0=Math.floor(b),a1=wrap(a0+1,w),b1=wrap(b0+1,h),fx=a-a0,fy=b-b0;
+ const j=(b0*w+a0)*4,j1=(b0*w+a1)*4,j2=(b1*w+a0)*4,j3=(b1*w+a1)*4,alpha=mix(mix(src[j+3],src[j1+3],fx),mix(src[j2+3],src[j3+3],fx),fy);out[i+3]=alpha;
+ for(let z=0;z<3;z++)out[i+z]=alpha>0?mix(mix(src[j+z]*src[j+3],src[j1+z]*src[j1+3],fx),mix(src[j2+z]*src[j2+3],src[j3+z]*src[j3+3],fx),fy)/alpha:0};
+ const radius=depth*m*.035,pivot=Math.max(.01,Math.min(.99,s.threshold)),n=Math.max(2,Math.round(s.levels));
+ for(let y=0;y<h;y++)for(let u=0;u<w;u++){let i=(y*w+u)*4,l=lum(i),X=(u*co+y*si)/Math.max(.01,cell),Y=(-u*si+y*co)/Math.max(.01,cell),a=fract(X)-.5,b=fract(Y)-.5,dx=0,dy=0,shade=0;
+ if(filtrDisplace.has(k)){
+ if(k==='sinedisplace')dx=Math.sin(Y*2*Math.PI+phase)*amp;
+ else if(k==='cubicdisplace'){const f=v=>Math.pow(Math.sin(v*2*Math.PI+phase),3);dx=f(Y)*amp;dy=f(X)*amp*.55}
+ else if(k==='noisedisplace'){dx=(noise(X+Math.cos(phase),Y+Math.sin(phase),s.seed)-.5)*amp*2;dy=(noise(X+Math.cos(phase),Y+Math.sin(phase),s.seed+1)-.5)*amp*2}
+ else if(k==='lumadisplace')dx=(l-.5)*amp*2;
+ else if(k==='lensgrid'){const f=Math.max(0,1-Math.hypot(a,b)/.7);dx=-a*cell*f*depth*2;dy=-b*cell*f*depth*2;shade=(a*.7+b*.7)*f*depth*.8}
+ else if(k==='warpgrid1')dx=Math.sin(Y*2*Math.PI+phase)*cell*depth;
+ else if(k==='warpgrid2'){dx=Math.sin(Y*2*Math.PI+phase)*cell*depth;dy=Math.sin(X*2*Math.PI+phase)*cell*depth}
+ else if(k==='warpgridsep'){dx=Math.sin(X*2*Math.PI+phase)*cell*depth;dy=Math.sin(Y*2*Math.PI+phase)*cell*depth}
+ sample(u+co*dx-si*dy,y+si*dx+co*dy,p,i);if(shade&&p[i+3])for(let z=0;z<3;z++)p[i+z]=cl(p[i+z]/255+shade)*255;
+ }else if(k==='stochasticblur'){let r=0,g=0,b=0,A=0;for(let j=0;j<9;j++){const t=j*2.399963+phase+rnd(u,y,s.seed)*.5,d=radius*Math.sqrt(j/8),a=idx(u+Math.cos(t)*d,y+Math.sin(t)*d),v=src[a+3]/255;r+=src[a]*v;g+=src[a+1]*v;b+=src[a+2]*v;A+=v}p[i]=A?r/A:0;p[i+1]=A?g/A:0;p[i+2]=A?b/A:0;p[i+3]=A*255/9}
+ else if(k==='gradientmap'){const a=l<pivot?lo:mid,b=l<pivot?mid:hi,t=l<pivot?l/pivot:(l-pivot)/(1-pivot);for(let z=0;z<3;z++)p[i+z]=mix(a[z],b[z],t)}
+ else if(k==='lumabands'){const v=cl(l+(s.threshold-.5)),f=.5+.5*Math.cos((v*n+s.phase)*Math.PI*2);for(let z=0;z<3;z++)p[i+z]=mix(lo[z],hi[z],mix(v,f,depth))}
+ else if(k==='relieflight'){const d=Math.max(1,Math.round(m/freq)),gx=lum(idx(u+d,y))-lum(idx(u-d,y)),gy=lum(idx(u,y+d))-lum(idx(u,y-d)),light=cl(.5+(gx*co+gy*si)*depth*3);for(let z=0;z<3;z++)p[i+z]=cl(src[i+z]/255*.45+light*.55)*255}
+ else if(k==='colorcorrect'){for(let z=0;z<3;z++){let v=l+(src[i+z]/255-l)*s.saturation;p[i+z]=cl((v-.5)*s.contrast+.5+s.brightness)*255}}
+ }
+ x.putImageData(im,0,0);q.save();q.globalAlpha=1-amount;q.drawImage(input,0,0,W,H);q.globalCompositeOperation='lighter';q.globalAlpha=amount;q.drawImage(c,0,0,W,H);q.restore();
+}
+
 const extraSet=new Set(extra.map(e=>e[1])),glyphSet=new Set(extra.slice(0,4).map(e=>e[1])),cellSet=new Set(extra.slice(4,15).map(e=>e[1]));
 modes.push(...extra.map(e=>e.slice(0,2)));
 function extendedRender(q,W,H,s,input){
@@ -3401,10 +3439,10 @@ let cache=null,cacheKey='';
 function render(c,W,H,s,t,input){
  const x=c.getContext('2d');if(!input)return;
  s=Object.assign({},state,s);const k=s.kind,a=cl(s.amount),r=s.angle*Math.PI/180,short=Math.min(W,H),step=Math.max(1,Math.round(short/Math.max(1,s.scale))),phase=s.phase*Math.PI*2;
- const key=input.sig==null?'':JSON.stringify([input.sig,W,H,s.kind,s.dark,s.mid,s.light,s.amount,s.threshold,s.levels,s.scale,s.angle,s.seed,s.phase,s.hue,s.saturation,s.gamma,s.black,s.white]);
+ const key=input.sig==null?'':JSON.stringify([input.sig,W,H,s.kind,s.dark,s.mid,s.light,s.amount,s.threshold,s.levels,s.scale,s.angle,s.seed,s.phase,s.hue,s.saturation,s.gamma,s.black,s.white,s.warp,s.contrast,s.brightness,s.wrap]);
  if(key&&key===cacheKey&&cache){x.drawImage(cache,0,0);return}
  const out=document.createElement('canvas');out.width=W;out.height=H;const q=out.getContext('2d',{willReadFrequently:true});
- if(extraSet.has(k)){(batch8Set.has(k)?batch8Render:extendedRender)(q,W,H,s,input);x.drawImage(out,0,0);cache=out;cacheKey=key;return}
+ if(extraSet.has(k)){(filtrSet.has(k)?filtrRender:batch8Set.has(k)?batch8Render:extendedRender)(q,W,H,s,input);x.drawImage(out,0,0);cache=out;cacheKey=key;return}
  q.drawImage(input,0,0,W,H);
  if(a===0){x.drawImage(input,0,0,W,H);return}
  if(['wave','slice','mirror','kaleido','radial','repeat','shadow'].includes(k)){
@@ -3483,6 +3521,14 @@ const controlsByKey={
  seed:'grain slice random paper dust braille stipple pointillism flowfield frostglass highpassdither shatterglass iceglass bubbleglass crystal blockglitch compressglitch lofi diffuse pencilsketch mezzotint waterwash'.split(' '),
  hue:['hue'],saturation:['sat'],gamma:['gamma'],black:['levels'],white:['levels']
 };
+for(const [key,list] of Object.entries({
+ scale:'sinedisplace cubicdisplace noisedisplace lensgrid warpgrid1 warpgrid2 warpgridsep relieflight',
+ angle:'sinedisplace cubicdisplace noisedisplace lumadisplace lensgrid warpgrid1 warpgrid2 warpgridsep relieflight',
+ phase:'sinedisplace cubicdisplace noisedisplace warpgrid1 warpgrid2 warpgridsep stochasticblur lumabands',
+ seed:'noisedisplace stochasticblur',threshold:'gradientmap lumabands',levels:'lumabands',saturation:'colorcorrect',
+ warp:'sinedisplace cubicdisplace noisedisplace lumadisplace lensgrid warpgrid1 warpgrid2 warpgridsep stochasticblur lumabands relieflight',
+ contrast:'colorcorrect',brightness:'colorcorrect'
+}))controlsByKey[key]=(controlsByKey[key]||[]).concat(list.split(' '));
 const modeHas=(kind,key)=>!!controlsByKey[key]?.includes(kind);
 const showKey=(key,filter=()=>true)=>s=>modeHas(s.kind,key)&&filter(s);
 const densityKinds=new Set('ascii asciidense blockglyph braille mosaic hexmosaic brickstud voxel ledmatrix lowpoly stipple pointillism crosscell diamondcell diagcell topography flowfield'.split(' '));
@@ -3495,25 +3541,27 @@ const primary=[
  sl('scale','Radius (inverse scale)',8,160,1,showKey('scale',s=>radiusKinds.has(s.kind))),
  sl('scale','Pattern frequency',8,300,1,showKey('scale',s=>!densityKinds.has(s.kind)&&!dither8.has(s.kind)&&!radiusKinds.has(s.kind)&&!['pixelsort','anaglyph','prism','diffuse','oilbrush','waterwash'].includes(s.kind))),
  sl('scale','Detail / offset (inverse scale)',8,160,1,showKey('scale',s=>['pixelsort','anaglyph','prism','diffuse','oilbrush','waterwash'].includes(s.kind))),
- sl('levels','Tonal bands',2,24,1,showKey('levels',s=>['posterize','topography','comicink'].includes(s.kind))),
- sl('levels','Repetitions',2,32,1,showKey('levels',s=>!['posterize','topography','comicink'].includes(s.kind))),
+ sl('levels','Tonal bands',2,24,1,showKey('levels',s=>['posterize','topography','comicink','lumabands'].includes(s.kind))),
+ sl('levels','Repetitions',2,32,1,showKey('levels',s=>!['posterize','topography','comicink','lumabands'].includes(s.kind))),
  sl('threshold','Threshold',0,1,.01,showKey('threshold')),
  sl('hue','Hue (°)',-180,180,1,showKey('hue')),sl('saturation','Saturation',0,3,.01,showKey('saturation')),sl('gamma','Gamma',.2,3,.01,showKey('gamma')),
- sl('black','Black point',0,.95,.01,showKey('black')),sl('white','White point',.05,1,.01,showKey('white'))
+ sl('black','Black point',0,.95,.01,showKey('black')),sl('white','White point',.05,1,.01,showKey('white')),sl('warp','Displacement / depth',0,1,.01,showKey('warp',s=>!['stochasticblur','lumabands','relieflight'].includes(s.kind))),sl('warp','Blur radius',0,1,.01,is('stochasticblur')),sl('warp','Band intensity',0,1,.01,is('lumabands')),sl('warp','Relief depth',0,1,.01,is('relieflight')),sl('contrast','Contrast',0,3,.01,showKey('contrast')),sl('brightness','Brightness',-1,1,.01,showKey('brightness'))
 ];
 const colorModes={
  dark:'duotone tritone threshold bayer shadow random dust ascii asciidense blockglyph braille stipple ledmatrix bayer2 bayer8 bayer16 stucki sierra highpassdither radialdither hdither vdither ddither pencilsketch woodcut forensic neoncontour engraved mezzotint popart marble liquidmetal2d'.split(' '),
  mid:'tritone selective tintglass popart colorwash'.split(' '),
  light:'duotone tritone threshold bayer random dust selective leak ascii asciidense blockglyph braille stipple topography edgeglow bayer2 bayer8 bayer16 stucki sierra highpassdither radialdither hdither vdither ddither pencilsketch woodcut forensic neoncontour engraved mezzotint popart signalsweep waterwash marble liquidmetal2d'.split(' ')
 };
+colorModes.dark.push('gradientmap','lumabands');colorModes.mid.push('gradientmap');colorModes.light.push('gradientmap','lumabands');
 const secondary=[sl('angle','Direction (°)',0,360,1,showKey('angle')),sl('phase','Phase (cycle)',0,1,.01,showKey('phase')),sl('seed','Random seed',0,9999,1,showKey('seed'))];
 tabs[0].sections=[
  {title:'Effect',controls:[techniqueControl(modes),...primary]},
  {title:'Color',show:s=>Object.values(colorModes).some(a=>a.includes(s.kind)),controls:[['dark','Dark / ink'],['mid','Tint / midtone'],['light','Light / highlight']].map(([key,label])=>({type:'color',key,label,show:s=>colorModes[key].includes(s.kind)}))},
- {title:'Direction & variation',fold:true,show:s=>secondary.some(c=>c.show(s)),controls:secondary}
+ {title:'Direction & variation',fold:true,show:s=>secondary.some(c=>c.show(s)),controls:secondary},
+ {title:'Edge handling',show:s=>filtrDisplace.has(s.kind),controls:[{type:'chips',key:'wrap',items:[['Clamp','clamp'],['Repeat','repeat'],['Mirror','mirror'],['Transparent','transparent']]}]}
 ];
 
-return {extra,batch8,modeHas,TOOL:{state,tabs,pose:['amount','threshold','scale','angle','phase','hue','saturation','gamma','black','white'],render},modes};
+return {extra,batch8,filtrModes,modeHas,TOOL:{state,tabs,pose:['amount','threshold','scale','angle','phase','hue','saturation','gamma','black','white','warp','contrast','brightness'],render},modes};
 })();
 
 /* Phase 2: print treatments and procedural graphics. No external dependencies. */
@@ -3667,7 +3715,7 @@ FOILE.FX.SHAPES.filter(s=>s.id!=='cut').forEach(sh=>{const ap=s=>{s.shape=sh.id}
 ENGX.fx2={T:FX2.TOOL,name:'Image treatment'};
 LABX.cats.push({name:'Image treatments'},{name:'Distortion & repetition'},{name:'Color adjustments'},{name:'Surface & light'});
 for(const cat of new Set(FX2.extra.map(e=>e[2])))if(!LABX.cats.some(c=>c.name===cat))LABX.cats.push({name:cat});
-FX2.modes.forEach(([name,kind],i)=>{const id='fx2-'+kind,ap=s=>Object.assign(s,jclone(FX2.TOOL.state),{kind,levels:kind==='posterize'?4:kind==='kaleido'?8:kind==='radial'?6:kind==='repeat'?5:4,scale:FX2.batch8.some(e=>e[1]===kind&&e[2]==='Advanced dithering')?160:FX2.extra.some(e=>e[1]===kind)?48:['grain','paper','dust','random'].includes(kind)?300:kind==='bayer'?180:kind==='pixel'?30:80});LABX.items.push({id,cat:FX2.extra.find(e=>e[1]===kind)?.[2]||(i<10?'Image treatments':i<16?'Distortion & repetition':i<21?'Color adjustments':i<27?'Surface & light':'Distortion & repetition'),name,fx:'fx2',apply:engUse('fx2',id,ap),preview:engPreview('fx2',ap)})});
+FX2.modes.forEach(([name,kind],i)=>{const id='fx2-'+kind,ap=s=>Object.assign(s,jclone(FX2.TOOL.state),{kind,...(kind==='colorcorrect'?{saturation:1,brightness:.08,contrast:1.15}:{}),levels:kind==='posterize'?4:kind==='kaleido'?8:kind==='radial'?6:kind==='repeat'?5:4,scale:FX2.filtrModes.some(e=>e[1]===kind)?12:FX2.batch8.some(e=>e[1]===kind&&e[2]==='Advanced dithering')?160:FX2.extra.some(e=>e[1]===kind)?48:['grain','paper','dust','random'].includes(kind)?300:kind==='bayer'?180:kind==='pixel'?30:80});LABX.items.push({id,cat:FX2.extra.find(e=>e[1]===kind)?.[2]||(i<10?'Image treatments':i<16?'Distortion & repetition':i<21?'Color adjustments':i<27?'Surface & light':'Distortion & repetition'),name,fx:'fx2',apply:engUse('fx2',id,ap),preview:engPreview('fx2',ap)})});
 
 ENGX.fx3={T:FX3.TOOL,name:'Print & procedural graphics'};
 LABX.cats.push({name:'Print treatments'},{name:'Procedural patterns'},{name:'Ribbons & line systems'},{name:'Artwork repetition'});
