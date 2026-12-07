@@ -4727,7 +4727,7 @@ const CTRL={
   host.appendChild(box);return{sync(){press(box,b=>b.dataset.id===String(getp(S,c.key)));c.items.forEach((it,i)=>{if(it.show)box.children[i].hidden=!it.show(S)});box.hidden=c.show?!c.show(S):false}}},
  slider(c,host){const d=H('div','sr'),id='s_'+c.key,mn=+c.min,mx=+c.max,st=+c.step,dp=c.step<1?Math.max(1,String(c.step).split('.')[1].length):0;
   d.innerHTML='<div class="srh"><label for="'+id+'">'+c.label+(POSE.includes(c.key)?'<i class="kd" title="Animatable: edits are saved to the keyframe at the playhead"></i>':'')+'</label><button type="button" class="rs" hidden title="Reset to default" aria-label="Reset '+c.label+' to default"><svg width="12" height="12" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 9a6 6 0 1 0 2-4.5M3 3v3h3"/></svg></button><input type="text" class="nv" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="'+c.label+', exact value"></div><input type="range" id="'+id+'" min="'+c.min+'" max="'+c.max+'" step="'+c.step+'">';
-  const inp=d.querySelector('input[type=range]'),nv=d.querySelector('.nv'),rs=d.querySelector('.rs'),fmt=v=>(+v).toFixed(dp),snap=v=>Math.max(mn,Math.min(mx,+(Math.round((v-mn)/st)*st+mn).toFixed(dp+2)));
+  const inp=d.querySelector('input[type=range]'),nv=d.querySelector('.nv'),rs=d.querySelector('.rs'),fmt=v=>(+v).toFixed(dp),snap=(v,fine)=>fine?Math.max(mn,Math.min(mx,+v.toFixed(dp+1))):Math.max(mn,Math.min(mx,+(Math.round((v-mn)/st)*st+mn).toFixed(dp+2)));
   const set=v=>{setp(S,c.key,v);inp.value=v;nv.value=fmt(v);changed(c.key)};
   inp.oninput=()=>{setp(S,c.key,+inp.value);nv.value=fmt(inp.value);changed(c.key)};
   inp.ondblclick=()=>{const v=getp(DEFAULTS,c.key);if(v!=null)set(v)};
@@ -4738,7 +4738,7 @@ const CTRL={
     set(snap(v))};
   nv.onchange=commit;nv.onfocus=()=>nv.select();
   nv.onkeydown=e=>{if(e.key==='Enter'){commit();nv.blur();return}if(e.key==='Escape'){nv.value=fmt(getp(S,c.key));nv.blur();e.stopPropagation();return}
-    const k={ArrowUp:1,ArrowDown:-1}[e.key];if(!k)return;e.preventDefault();const cur=parseFloat(nv.value.replace(',','.'));set(snap((isFinite(cur)?cur:+getp(S,c.key))+k*st*(e.shiftKey?10:e.altKey?.1:1)))};
+    const k={ArrowUp:1,ArrowDown:-1}[e.key];if(!k)return;e.preventDefault();const cur=parseFloat(nv.value.replace(',','.'));set(snap((isFinite(cur)?cur:+getp(S,c.key))+k*st*(e.shiftKey?10:e.altKey?.1:1),e.altKey&&!e.shiftKey))};
   host.appendChild(d);
   return{sync(){const v=getp(S,c.key);inp.value=v;if(document.activeElement!==nv)nv.value=fmt(v);const df=getp(DEFAULTS,c.key);rs.hidden=df==null||Math.abs(+v-+df)<st/2;const kd=d.querySelector('.kd');if(kd)kd.classList.toggle('on',nearKF()>=0);d.hidden=c.show?!c.show(S):false}}},
  chips(c,host){const box=H('div','chips'),ig=c.items.length>2;if(ig)box.classList.add('ig');c.items.forEach(([lab,val],ix)=>{const b=H('button','chip');if(ig){b.innerHTML=glyph(lab,ix)+'<span>'+lab+'</span>';b.title=lab}else b.textContent=lab;b.type='button';b.dataset.v=val;b.onclick=()=>{setp(S,c.key,val);changed(c.key)};box.appendChild(b)});host.appendChild(box);
@@ -5227,7 +5227,7 @@ function projNew(){LY.list.forEach(L=>histDispose(L.media));
   lyInitial();if(TOOL.onChange)TOOL.onChange(null,S);lyAutoName(true);renderLayers();renderTL();refresh();fitView();libAuto()}
 const projSig=()=>JSON.stringify([LY.list.map((L,i)=>[L.name,L.vis,L.op,L.bl,L.a,L.b,i===LY.sel?pickL():L.s,i===LY.sel?TL.kf:L.kf,L.media&&L.media.name]),TL.dur,TL.tin,TL.tout,S.bg,S.bgc,EX.ratio,PRJ.name]);
 function thumbNow(){const [a,b]=RATIOS[EX.ratio],k=360/Math.max(a,b),W=Math.round(a*k),H2=Math.round(b*k),c=document.createElement('canvas');c.width=W;c.height=H2;const x=c.getContext('2d');bgFill(x,W,H2);try{x.drawImage(cv,0,0,W,H2)}catch(e){}return c.toDataURL('image/jpeg',.72)}
-async function autosave(force){if(HOME.open||!PRJ.id||rec||busy)return;const sig=projSig();if(sig===PRJ.sig&&!force)return;PRJ.sig=sig;saveMark('saving');
+async function autosave(force){if(HOME.open||!PRJ.id||rec||busy)return;const sig=projSig();if(sig===PRJ.sig&&!force){if(SAVE.st==='unsaved')saveMark('saved');return}PRJ.sig=sig;saveMark('saving');
   try{await IDB.put('projects',{id:PRJ.id,name:PRJ.name,updated:Date.now(),thumb:thumbNow(),data:projPack()});saveMark('saved')}catch(e){PRJ.sig='';SAVE.st='saved';saveMark('failed');say('This browser would not store the project. Use Export, then Save and open files.',1)}}
 async function previewGif(size=220,n=14){const [a,b]=RATIOS[EX.ratio],k=size/Math.max(a,b),W=Math.round(a*k)&~1,H2=Math.round(b*k)&~1,fr=[],snap=JSON.stringify(S),was=rec;rec=true;busy=true;
   const dur=hasKF()?TL.tout-TL.tin:LOOP;let still='';
@@ -5255,7 +5255,7 @@ function fmtDate(t){const d=new Date(t);return d.toLocaleDateString(undefined,{d
 async function homeOpen(){await autosave();HOME.open=true;document.body.classList.add('inhome');$('home').hidden=false;stopPlay();HOME.user=(await IDB.all('templates').catch(()=>[])).map(t=>Object.assign({},t,{category:t.category||'My templates'}));await homeRender()}
 function homeClose(){HOME.open=false;document.body.classList.remove('inhome');$('home').hidden=true;requestAnimationFrame(fitView)}
 async function startProject(data,name){projNew();PRJ.id=newId();PRJ.name=name||'Untitled';if(data)await projOpen(data);$('pname').value=PRJ.name;PRJ.sig=projSig();histReset();saveMark('saved');homeClose();say('')}
-async function openDraft(id){const r=await IDB.get('projects',id);if(!r)return;projNew();PRJ.id=r.id;PRJ.name=r.name;await projOpen(r.data);$('pname').value=PRJ.name;PRJ.sig=projSig();homeClose()}
+async function openDraft(id){const r=await IDB.get('projects',id);if(!r)return;projNew();PRJ.id=r.id;PRJ.name=r.name;await projOpen(r.data);$('pname').value=PRJ.name;PRJ.sig=projSig();histReset();saveMark('saved');homeClose()}
 async function homeRender(){const nav=$('hnav');nav.innerHTML='';const cats=[...new Set(tplAll().map(t=>t.category))];
   const nb=(lab,v,sub)=>{const b=H('button',sub?'sub':'');b.type='button';b.textContent=lab;b.setAttribute('aria-pressed',HOME.view===v);b.onclick=()=>{HOME.pick=1;HOME.view=v;homeRender()};nav.appendChild(b)};
   nb('Drafts','drafts');nav.appendChild(H('div','hsub','Templates'));nb('All templates','all',1);cats.forEach(c=>nb(c,c,1));

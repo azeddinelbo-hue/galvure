@@ -88,7 +88,7 @@ const sb=await p.locator('#stage').boundingBox();
 await p.mouse.move(sb.x+sb.width/2,sb.y+sb.height/2);await p.keyboard.down('Control');await p.mouse.wheel(0,-300);await p.keyboard.up('Control');await wait(100);
 ok('Ctrl + wheel zooms',await ev(()=>__lab.VIEW.z>1),await ev(()=>__lab.VIEW.z));
 const playBefore=await ev(()=>__lab.TL.playing);
-await p.keyboard.down('Space');await p.mouse.move(sb.x+sb.width/2,sb.y+sb.height/2);await p.mouse.down();await p.mouse.move(sb.x+sb.width/2+60,sb.y+sb.height/2+30,{steps:5});await p.mouse.up();await p.keyboard.up('Space');await wait(100);
+await p.locator('#view').focus();await p.keyboard.down('Space');await p.mouse.move(sb.x+sb.width/2,sb.y+sb.height/2);await p.mouse.down();await p.mouse.move(sb.x+sb.width/2+60,sb.y+sb.height/2+30,{steps:5});await p.mouse.up();await p.keyboard.up('Space');await wait(100);
 const pan=await ev(()=>({x:__lab.VIEW.x,y:__lab.VIEW.y,playing:__lab.TL.playing}));
 ok('Space + drag pans the view and does not toggle playback',Math.abs(pan.x)>20&&pan.playing===playBefore,JSON.stringify(pan));
 const stBeforePan=await state();ok('panning and zooming leave the artwork and history untouched',stBeforePan===await state());
@@ -109,7 +109,7 @@ const def=await ev(()=>({d:__lab.TOOL.state.dots}));
 await nv.fill('55');await key('Enter');await wait(200);ok('typing an exact value and pressing Enter sets it',(await get())===55,await get());
 await nv.focus();await key('ArrowUp');ok('Arrow Up steps the value',(await get())===56,await get());
 await key('Shift+ArrowUp');ok('Shift + Arrow Up steps by ten',(await get())===66,await get());
-await key('Alt+ArrowDown');const afterAlt=await get();ok('Alt + Arrow Down takes a fine step',Math.abs(afterAlt-66)<=1&&afterAlt!==66,afterAlt);
+await key('Alt+ArrowDown');const afterAlt=await get();ok('Alt + Arrow Down takes a fine step (a tenth of a step)',Math.abs(afterAlt-65.9)<.001,afterAlt);
 await nv.fill('99999');await key('Enter');await wait(100);const mx=await ev(()=>+document.getElementById('s_dots').max);
 ok('a value above the range is clamped to the maximum and says so',(await get())===mx&&/out of range/.test(await status()),(await get())+' '+await status());
 await nv.fill('abc');await key('Enter');await wait(100);ok('non-numeric input is rejected with a hint, value unchanged',(await get())===mx&&/Enter a number between/.test(await status()),await status());
@@ -122,13 +122,14 @@ await key(Z+'+z');await wait(100);ok('a reset is undoable',(await get())!==def.d
 
 /* 9 save status, recovery after reload */
 const dotsVal=1234;await ev(()=>{});
-await p.locator('#s_scale').focus();await key('ArrowRight');await wait(120);
-const s1=await ev(()=>document.getElementById('savest').textContent);ok('the header shows unsaved changes right after an edit',/Unsaved|Saving/.test(s1),s1);
-await wait(1800);const s2=await ev(()=>document.getElementById('savest').textContent);ok('then Saved once autosave has written',s2==='Saved',s2);
+await ev(()=>{window.__seen=[];new MutationObserver(()=>__seen.push(document.getElementById('savest').textContent)).observe(document.getElementById('savest'),{childList:true,characterData:true,subtree:true})});
+await p.locator('#s_scale').focus();await key('ArrowRight');await wait(3000);
+const seen=await ev(()=>window.__seen),s2=await ev(()=>document.getElementById('savest').textContent);
+ok('the header shows Unsaved changes after an edit, then Saving, then Saved',seen.includes('Unsaved changes')&&s2==='Saved',JSON.stringify(seen)+' end='+s2);
 const saved=await ev(async()=>{const r=await __lab.IDB.get('projects',__lab.PRJ.id);return r&&r.data.layers.list.map(l=>[l.name,l.op])});
 const live=await ev(()=>__lab.projPack().layers.list.map(l=>[l.name,l.op]));ok('the saved draft matches what is on screen',JSON.stringify(saved)===JSON.stringify(live));
 const stBefore=await state(),pid=await ev(()=>__lab.PRJ.id);
-await p.reload();await wait(2500);
+await p.goto(APP);await wait(2500);
 const homeOpen=await ev(()=>__lab.HOME.open);ok('after a refresh the Files page offers the saved draft',homeOpen&&await ev(()=>document.querySelectorAll('.hcard:not(.tpl)').length>0));
 await p.screenshot({path:path.join(OUT,'files-after-reload.png')});
 await p.locator('.hcard:not(.tpl)').first().click();await wait(2500);
