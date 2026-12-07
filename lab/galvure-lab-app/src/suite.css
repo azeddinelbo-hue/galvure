@@ -564,3 +564,7 @@ body[data-suite].studio[data-studio=motion] #tlpanel .keyrow{height:24px!importa
 body[data-suite].studio[data-studio=motion] #tlpanel .track{margin-top:10px!important}
 body[data-suite].studio[data-studio=motion] #tlpanel .ticks{top:38px}
 body[data-suite].studio[data-studio=motion] #tlpanel #tlmore svg{display:block;width:16px;height:16px}
+
+/* Keep the current-time badge in the ruler, clear of the toolbar. */
+body[data-suite].studio[data-studio=motion] #tlpanel .track .hd::after{top:14px;bottom:auto;margin:0}
+body[data-suite].studio[data-studio=motion] #tlpanel .ticks span:first-child{visibility:hidden}
