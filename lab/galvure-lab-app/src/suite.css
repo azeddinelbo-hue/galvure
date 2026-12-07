@@ -420,7 +420,7 @@ body[data-suite] #panel .laybar #lyname{flex:1 1 100%}
 body[data-suite] #panel .lyctl{flex:1 1 100%}
 
 /* Canvas-first workspace: one contextual surface at a time. */
-body[data-suite].studio:not(.inhome) .app:not(.nolib){position:relative;display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important;overflow:hidden}
+body[data-suite].studio:not(.inhome) .app{position:relative;display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important;overflow:hidden}
 body[data-suite].studio:not(.inhome) #left{display:contents}
 body[data-suite].studio:not(.inhome) #stage{grid-column:1!important;grid-row:1!important;min-width:0;min-height:0}
 body[data-suite].studio:not(.inhome) :is(#lib,#panel,#tlpanel){display:none!important;position:absolute!important;z-index:50!important;grid-column:auto!important;grid-row:auto!important;box-sizing:border-box;min-width:0;min-height:0;max-height:calc(100% - 24px);height:auto;border:1px solid var(--line)!important;border-radius:12px;background:var(--card);box-shadow:0 8px 28px #0005;overflow:hidden}
@@ -445,7 +445,7 @@ body[data-suite] #panel .suite-precise-field :is(input,select){min-height:28px}
 @media(min-width:601px){body[data-suite].studio:not(.inhome) :is(#lib,#panel){resize:horizontal;min-width:250px;max-width:calc(100% - 72px)}}
 
 /* Keep the stage inside the canvas workspace on every breakpoint. */
-body[data-suite].studio:not(.inhome) .app:not(.nolib) #stage{position:absolute!important;inset:0;width:100%!important;height:100%!important;min-height:0!important;overflow:hidden}
+body[data-suite].studio:not(.inhome) .app #stage{position:absolute!important;inset:0;width:100%!important;height:100%!important;min-height:0!important;overflow:hidden}
 
 body[data-suite] #panel .suite-visual-techniques{margin:6px 0 10px}
 body[data-suite] #panel .suite-visual-techniques summary{padding:7px 8px;border:1px solid var(--line);border-radius:6px;cursor:pointer;color:var(--fg)}
