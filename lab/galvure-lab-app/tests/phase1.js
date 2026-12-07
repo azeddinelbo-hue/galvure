@@ -12,7 +12,7 @@ const state=()=>ev(()=>{const o=__lab.projPack();return JSON.stringify([o.layers
 const settle=()=>wait(800);
 const key=async k=>{await p.keyboard.press(k)};
 const Z=process.platform==='darwin'?'Meta':'Control';
-await p.goto(APP+'#edit');await wait(2500);
+const openApp=async()=>{await p.goto(APP);await wait(1500);await p.getByText('Design Studio').first().click();await wait(2500);await ev(()=>{const t=document.getElementById('suite-effect-tab');if(t)t.click()});await wait(400)};await openApp();
 let h=await H();ok('opens a project with a baseline history entry',h.n===1&&h.i===0&&h.labels[0]==='Open project',JSON.stringify(h.labels));
 ok('undo and redo are disabled at the start',await ev(()=>document.getElementById('undo').disabled&&document.getElementById('redo').disabled));
 
@@ -103,6 +103,7 @@ ok('a PNG exported while zoomed in is exactly the export size (720 x 720)',buf.s
 await p.locator('#zfit').click();
 
 /* 8 exact values on sliders */
+await ev(()=>{const t=document.getElementById('suite-effect-tab');if(t)t.click()});await wait(500);
 const nv=p.locator('#s_dots').locator('xpath=ancestor::div[contains(@class,"sr")]').locator('.nv'),rs=p.locator('#s_dots').locator('xpath=ancestor::div[contains(@class,"sr")]').locator('.rs');
 const get=()=>ev(()=>__lab.S.dots);
 const def=await ev(()=>({d:__lab.TOOL.state.dots}));
@@ -130,9 +131,9 @@ const saved=await ev(async()=>{const r=await __lab.IDB.get('projects',__lab.PRJ.
 const live=await ev(()=>__lab.projPack().layers.list.map(l=>[l.name,l.op]));ok('the saved draft matches what is on screen',JSON.stringify(saved)===JSON.stringify(live));
 const stBefore=await state(),pid=await ev(()=>__lab.PRJ.id);
 await p.goto(APP);await wait(2500);
-const homeOpen=await ev(()=>__lab.HOME.open);ok('after a refresh the Files page offers the saved draft',homeOpen&&await ev(()=>document.querySelectorAll('.hcard:not(.tpl)').length>0));
+ok('after a refresh the home page offers the saved draft',await ev(()=>document.querySelectorAll('.suite-project').length>0));
 await p.screenshot({path:path.join(OUT,'files-after-reload.png')});
-await p.locator('.hcard:not(.tpl)').first().click();await wait(2500);
+await p.locator('.suite-project').first().click();await wait(2500);
 const stAfter=await state();ok('reopening it restores the editing state',stAfter===stBefore);
 ok('the reopened project starts a fresh history',(await H()).n===1);
 
