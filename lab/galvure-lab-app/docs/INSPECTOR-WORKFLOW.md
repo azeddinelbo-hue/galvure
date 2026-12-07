@@ -1,0 +1,7 @@
+# Inspector workflow
+
+References: ASCII Magic interface (https://www.ascii-magic.com/docs/interface), Adobe Effect Controls and interpolation (https://helpx.adobe.com/after-effects/desktop/apply-effects-and-animation-presets/effects-and-animation-presets/effects-animation-presets-overview.html), Rive timeline (https://github.com/rive-app/help-center/blob/master/editor/animate-mode/timeline.md). Design approach: contextual controls, real editable values, restrained interaction motion and explicit timing. Preserve the existing GALVURE design tokens and icon family. No new external assets or paid APIs.
+
+Use Effect to tune the technique, color and variation. CPU effects show normalized percentages and phase degrees without changing the serialized schema. Reset uses selected technique defaults. Design retains transform and compositing. Animate > Animate a property chooses a supported numeric property, starting/ending value, ramp/return/oscillation, start frame, frame duration, easing and cycles. Generated snapshots are editable and follow the existing timeline and export. Replacement of existing layer keys requires confirmation. It is not an independent-track animation system.
+
+Acceptance: verify values at 0/50/100%, phase 0/180/360°, reset against selected technique defaults, layer lock, 24/30/60 fps generation, no duplicate frames, cancellation of replacement, saved/reopened GLV, preview/export parity, compact/wide panels, keyboard focus, and CPU frame timings. These require a real browser; source compilation alone does not certify them.
