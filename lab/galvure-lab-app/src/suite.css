@@ -192,3 +192,49 @@ body[data-suite] .suite-effect-hint{margin:0;padding:12px 14px}
  body[data-suite].studio:not([data-studio=motion]) #tlpanel .lyhd .lyl em{flex:1;min-width:0}
  body[data-suite].studio:not([data-studio=motion]) #tlpanel .lyhd .ib{width:24px;flex:none}
 }
+
+/* Stable-size tiles and compact inspector chrome; scoped to the Lab suite. */
+body[data-suite] #libbody .tiles,
+body[data-suite] #panel .tiles{
+ grid-template-columns:repeat(auto-fill,minmax(min(100%,76px),1fr))!important;
+ gap:6px!important;align-items:start;justify-items:stretch;
+}
+body[data-suite] #libbody .tile,body[data-suite] #panel .tiles .tile{
+ min-width:0;max-width:92px;width:100%;justify-self:start;animation:none;opacity:1;
+}
+body[data-suite] #libbody .tile .th,body[data-suite] #panel .tiles .tile .th{
+ aspect-ratio:1;width:100%;height:auto;max-width:88px;max-height:88px;object-fit:contain;
+}
+body[data-suite] #libbody .libsearch{padding:6px 8px;min-height:30px;font-size:12px;position:sticky;top:0;z-index:4;background:var(--bg)}
+body[data-suite] #libbody .libh{margin:12px 0 6px;font-size:10px;letter-spacing:.08em}
+body[data-suite] #panel #ptabs{
+ display:flex;align-items:center;gap:3px;padding:3px 7px;min-height:35px;flex:none;border-bottom:1px solid var(--line);
+}
+body[data-suite] #panel #ptabs button{
+ display:grid;place-items:center;flex:none;width:30px;height:28px;padding:0;border:1px solid transparent;border-radius:4px;letter-spacing:0;
+}
+body[data-suite] #panel #ptabs button[aria-pressed=true]{border-color:var(--steel);background:var(--surf);color:var(--fg)}
+body[data-suite] #panel #ptabs button:hover:not(:disabled){color:var(--fg)}
+body[data-suite] #panel #ptabs button:active:not(:disabled){transform:scale(.97)}
+body[data-suite] #panel #ptabs button:focus-visible,body[data-suite] #panel #tabs button:focus-visible{outline:2px solid var(--suite-accent);outline-offset:-2px}
+body[data-suite] #panel .laybar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;padding:5px 8px;min-height:0}
+body[data-suite] #panel .laybar #lyname{flex:1 1 90px;min-width:0;width:auto;padding:4px 6px;height:27px;font-size:12px}
+body[data-suite] #panel .lyctl{flex:1 1 155px;min-width:0;display:grid;grid-template-columns:14px minmax(24px,1fr) 30px minmax(54px,auto);gap:4px;font-size:11px}
+body[data-suite] #panel .lyctl select{max-width:100px;padding:3px 2px;height:27px;font-size:11px}
+body[data-suite] #panel .lyctl input[type=range]{min-width:0;margin:0}
+body[data-suite] #panel[data-pt=effect] .suite-fx-inspector #tabs{
+ display:flex;align-items:center;gap:2px;flex:none;padding:3px 6px;min-height:30px;overflow-x:auto;
+}
+body[data-suite] #panel #tabs button{flex:0 0 auto;min-width:28px!important;max-width:94px;padding:4px 6px;min-height:27px;font-size:10px;letter-spacing:0;border:1px solid transparent;border-radius:4px;white-space:nowrap}
+body[data-suite] #panel #tabs button[hidden]{display:none!important}
+body[data-suite] #panel #tabs button[aria-selected=true]{background:var(--surf);border-color:var(--steel);color:var(--fg)}
+body[data-suite] #panel #tabs button:has(svg) span{display:none}
+body[data-suite] #panel #tabs button svg{display:block;width:17px;height:17px}
+body[data-suite] #panel .page.on{animation:none}
+body[data-suite] #panel .suite-fx-inspector #pages{padding:0 10px 10px}
+body[data-suite] #panel .suite-fx-inspector .sec{padding:8px 0}
+body[data-suite] #panel .suite-fx-inspector .sec h3{font-size:11px;margin:4px 0 8px}
+@media(min-width:901px){
+ body[data-suite].studio:not(.inhome):not([data-studio=motion]) .app #left #stage{grid-row:1 / -1!important;grid-column:2!important;align-self:stretch!important;min-height:0!important;height:100%!important}
+}
+@media(prefers-reduced-motion:reduce){body[data-suite] #panel button{transition:none}}

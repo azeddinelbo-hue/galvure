@@ -52,3 +52,6 @@ Four header icons switch the active workspace in place: project ID, layers and h
 
 ### Compact contextual inspector
 Shared asset actions are compact icons in the library header. Effect parameters live in the right inspector's Effect tab alongside Design and (in Motion) Animate; the library uses the remaining left column. Static preview spans both rows using a higher-specificity grid area override. Browser verification pending.
+
+### Compact controls and responsive thumbnail density
+Library and inspector tile grids now add columns as panels widen, with capped thumbnail dimensions. Inspector mode tabs are icon buttons; effect category tabs use existing icons when available. Layer opacity, blend and name use a compact wrapping row. Panel sizing reserves at least 32% of desktop width for the preview. Browser visual regression remains pending.
