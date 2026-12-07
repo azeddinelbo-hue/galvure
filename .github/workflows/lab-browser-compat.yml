@@ -2,7 +2,7 @@ name: Mobile and browser compatibility
 on:
   push:
     branches: [galvure-lab-studios]
-    paths: ['.github/workflows/lab-browser-compat.yml']
+    paths: ['.github/workflows/lab-browser-compat.yml', 'lab/galvure-lab-app/src/suite.css']
 permissions:
   contents: read
 jobs:
