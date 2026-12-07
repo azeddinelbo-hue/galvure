@@ -55,3 +55,6 @@ Shared asset actions are compact icons in the library header. Effect parameters 
 
 ### Compact controls and responsive thumbnail density
 Library and inspector tile grids now add columns as panels widen, with capped thumbnail dimensions. Inspector mode tabs are icon buttons; effect category tabs use existing icons when available. Layer opacity, blend and name use a compact wrapping row. Panel sizing reserves at least 32% of desktop width for the preview. Browser visual regression remains pending.
+
+### Shared compact UI
+All four studios use shared control sizes, fixed-range tile density, compact icon quick tools, tighter settings spacing, and compact import/export and asset dialogs. Typography shortcuts use labeled icons. Home project cards retain bounded width. No engine changes. Browser verification pending.

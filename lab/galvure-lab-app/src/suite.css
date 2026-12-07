@@ -238,3 +238,44 @@ body[data-suite] #panel .suite-fx-inspector .sec h3{font-size:11px;margin:4px 0 
  body[data-suite].studio:not(.inhome):not([data-studio=motion]) .app #left #stage{grid-row:1 / -1!important;grid-column:2!important;align-self:stretch!important;min-height:0!important;height:100%!important}
 }
 @media(prefers-reduced-motion:reduce){body[data-suite] #panel button{transition:none}}
+
+/* Shared compact design system — every studio and shared dialog. */
+body[data-suite]{--suite-tile:84px;--suite-gap:6px;--suite-control:28px;--suite-pad:10px}
+body[data-suite] .suite-library-head{padding:5px 8px;min-height:0}
+body[data-suite] .suite-quick-tools{display:flex;flex-wrap:wrap;align-items:center;gap:3px}
+body[data-suite] .suite-tool-icon{flex:none;display:grid;place-items:center;width:32px;height:30px;padding:0;border:1px solid transparent;border-radius:4px;background:transparent;color:var(--fg);cursor:pointer}
+body[data-suite] .suite-tool-icon:hover{background:var(--surf);border-color:var(--line)}
+body[data-suite] .suite-tool-icon:active{transform:scale(.97)}
+body[data-suite] .suite-tool-icon:focus-visible{outline:2px solid var(--suite-accent);outline-offset:-2px}
+body[data-suite] :is(#libbody,#panel,#impbody,#exbody) .tiles{grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--suite-tile)),1fr))!important;gap:var(--suite-gap)!important;justify-items:start;align-items:start}
+body[data-suite] :is(#libbody,#panel,#impbody,#exbody) .tiles .tile{width:100%;max-width:92px;min-width:0;opacity:1;animation:none}
+body[data-suite] :is(#libbody,#panel,#impbody,#exbody) .tile .th{width:100%;max-width:88px;max-height:88px;height:auto;aspect-ratio:1;object-fit:contain}
+body[data-suite] :is(#libbody,#panel,#impbody,#exbody) .chips{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0;align-items:center}
+body[data-suite] :is(#libbody,#panel,#impbody,#exbody) .chip{flex:0 0 auto;max-width:100%;padding:5px 8px;min-height:var(--suite-control);font-size:11px;white-space:normal}
+body[data-suite] :is(#libbody,#panel,#impbody,#exbody) .sec{padding:10px 0 8px}
+body[data-suite] :is(#libbody,#panel,#impbody,#exbody) .sec h3{margin:0 0 7px;font-size:11px;letter-spacing:.06em;line-height:1.4}
+body[data-suite] :is(#libbody,#panel,#impbody,#exbody) .grp{margin:8px 0 5px}
+body[data-suite] :is(#libbody,#panel,#impbody,#exbody) .sr{margin:5px 0}
+body[data-suite] :is(#libbody,#panel,#impbody,#exbody) .sr label{font-size:11px}
+body[data-suite] :is(#libbody,#panel,#impbody,#exbody) input[type=text],body[data-suite] :is(#libbody,#panel,#impbody,#exbody) input[type=number],body[data-suite] :is(#libbody,#panel,#impbody,#exbody) select{padding:4px 7px;min-height:28px;font-size:12px;max-width:100%;box-sizing:border-box}
+body[data-suite] :is(#libbody,#panel,#impbody,#exbody) .note{font-size:11px;line-height:1.5;margin:6px 0}
+body[data-suite] #panel :is(#elpanel,#projpanel,#animpage){padding:0 10px 10px}
+body[data-suite] #panel #animpage .tlcols{gap:12px}
+body[data-suite] #panel #animpage .tlp{gap:4px;margin:6px 0}
+body[data-suite] #panel #animpage .tpl{flex:none;width:36px;height:32px;padding:4px}
+body[data-suite] #impbody .impgrid{grid-template-columns:repeat(auto-fill,minmax(75px,1fr));gap:6px}
+body[data-suite] #impbody .impb{max-width:95px;min-width:0;padding:7px 4px;gap:4px}
+body[data-suite] #impbody .impb svg{width:22px;height:22px}
+body[data-suite] .suite-dialog{padding:16px;border-radius:8px}
+body[data-suite] .suite-dialog .suite-btn{padding:6px 9px;min-height:30px;font-size:12px;white-space:normal}
+body[data-suite] .suite-dialog :is(input,select){padding:6px 8px;min-height:30px;font-size:12px}
+body[data-suite] .suite-dialog label{margin:9px 0 4px}
+body[data-suite] .suite-dialog footer{margin-top:12px}
+body[data-suite] .suite-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,168px),200px));justify-content:start;gap:10px}
+body[data-suite] .suite-project{width:100%;min-width:0}
+body[data-suite] .suite-nav button{padding:8px 10px}
+body[data-suite] .suite-main .suite-btn{padding:7px 10px;font-size:12px}
+body[data-suite] .suite-head button,body[data-suite] .suite-asset-icons button{transition:background-color 100ms ease,border-color 100ms ease}
+body[data-suite] :is(#libbody,#panel,#impbody,#exbody) .tile:focus-visible{outline:2px solid var(--suite-accent);outline-offset:-2px}
+@media(max-width:900px){body[data-suite]{--suite-control:34px;--suite-tile:78px}body[data-suite] .suite-tool-icon{width:40px;height:40px}body[data-suite] #panel #ptabs button{width:38px;height:36px}}
+@media(prefers-reduced-motion:reduce){body[data-suite] .suite-tool-icon{transition:none}}
