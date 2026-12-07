@@ -147,13 +147,13 @@ function installCanvasWorkspace(){
 function installVisualTechniques(){
  for(const select of by('pages').querySelectorAll('.suite-technique-picker select[aria-label="Technique"]')){
   const parent=select.closest('.page'),prefix=parent?.dataset.t?.startsWith('fx3')?'fx3':'fx2';
-  const entries=Array.from(select.options).map(o=>({value:o.value,label:o.textContent,look:typeof LIB!=='undefined'?LIB.find(l=>l.id===prefix+'-'+o.value):null})).filter(x=>x.look);
+  const entries=Array.from(select.options).map(o=>({value:o.value,label:o.textContent,look:typeof LABX!=='undefined'?LABX.items.find(l=>l.id===prefix+'-'+o.value):null})).filter(x=>x.look);
   if(!entries.length)continue;
   const details=node('details','suite-visual-techniques'),summary=node('summary','','Browse visual presets'),search=node('input'),grid=node('div','suite-visual-grid'),more=btn('Show more',()=>{limit+=18;paint()},'suite-btn');let limit=18,epoch=0;
   search.type='search';search.placeholder='Search presets';search.setAttribute('aria-label','Search visual presets');grid.setAttribute('aria-label','Visual presets');details.append(summary,search,grid,more);select.closest('.suite-technique-picker').after(details);
   function paint(){const token=++epoch,query=search.value.trim().toLowerCase(),list=entries.filter(x=>x.label.toLowerCase().includes(query));grid.replaceChildren();
    for(const [i,item] of list.slice(0,limit).entries()){const b=btn('',()=>{select.value=item.value;select.dispatchEvent(new Event('change',{bubbles:true}));details.open=false},'suite-visual-card'),cv=node('canvas'),label=node('span','',item.label);cv.width=cv.height=72;cv.setAttribute('aria-hidden','true');b.setAttribute('aria-label',item.label);b.setAttribute('aria-pressed',String(select.value===item.value));b.append(cv,label);grid.append(b);
-    setTimeout(()=>{if(token!==epoch||!details.open||!cv.isConnected)return;try{renderLookTo(cv,S,item.look.set,.25)}catch(e){b.title='Preview unavailable'}},i*60)
+    setTimeout(()=>{if(token!==epoch||!details.open||!cv.isConnected)return;try{item.look.preview(cv,S,.25,by('view'))}catch(e){b.title='Preview unavailable'}},i*60)
    }more.hidden=limit>=list.length;if(!list.length)grid.append(node('p','note','No matching presets.'))
   }
   details.addEventListener('toggle',()=>{if(details.open){limit=18;paint()}else epoch++});search.addEventListener('input',()=>{limit=18;paint()});
