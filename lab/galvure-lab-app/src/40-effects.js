@@ -131,6 +131,71 @@ function filtrRender(q,W,H,s,input){
  x.putImageData(im,0,0);q.save();q.globalAlpha=1-amount;q.drawImage(input,0,0,W,H);q.globalCompositeOperation='lighter';q.globalAlpha=amount;q.drawImage(c,0,0,W,H);q.restore();
 }
 
+/* Units system: Shape x Pattern x Mapping x Palette. One engine, many identities. */
+extra.push(['Units system','units','Shape systems']);
+Object.assign(state,{shape:'circle',layout:'grid',shapeSize:.85,shapeRatio:1,shapeRadius:.3,shapeStroke:0,shapeRotate:0,shapeJitter:0,sizeVar:0,mapSource:'luma',mapTarget:'size',mapAmount:1,mapInvert:0,palette:'source'});
+const UNIT_SHAPES=[['Circle','circle'],['Ring','ring'],['Square','square'],['Rounded','rounded'],['Vertical bar','barv'],['Horizontal bar','barh'],['Diamond','diamond'],['Triangle','triangle'],['Hexagon','hexagon'],['Star','star'],['Cross','cross'],['Pill','pill']];
+const UNIT_LAYOUTS=[['Square grid','grid'],['Hex grid','hex'],['Brick','brick'],['Concentric','concentric']];
+const UNIT_SOURCES=[['Brightness','luma'],['Red','red'],['Green','green'],['Blue','blue'],['Hue','hue'],['Saturation','sat'],['Alpha','alpha'],['Edges','edge'],['Centre distance','center'],['Noise','noise']];
+const UNIT_TARGETS=[['Size','size'],['Opacity','opacity'],['Rotation','rotation'],['Colour','color']];
+function unitPath(x,shape,w,h,r,stroke){
+ const a=w/2,b=h/2;x.beginPath();
+ switch(shape){
+  case 'ring':x.ellipse(0,0,a,b,0,0,Math.PI*2);break;
+  case 'square':case 'barv':case 'barh':x.rect(-a,-b,w,h);break;
+  case 'rounded':{const rr=Math.min(a,b)*Math.max(0,Math.min(1,r*2));x.roundRect?x.roundRect(-a,-b,w,h,rr):x.rect(-a,-b,w,h);break}
+  case 'pill':{const rr=Math.min(a,b);x.roundRect?x.roundRect(-a,-b,w,h,rr):x.rect(-a,-b,w,h);break}
+  case 'diamond':x.moveTo(0,-b);x.lineTo(a,0);x.lineTo(0,b);x.lineTo(-a,0);x.closePath();break;
+  case 'triangle':x.moveTo(0,-b);x.lineTo(a,b*.8);x.lineTo(-a,b*.8);x.closePath();break;
+  case 'hexagon':for(let i=0;i<6;i++){const t=i*Math.PI/3;x[i?'lineTo':'moveTo'](Math.cos(t)*a,Math.sin(t)*b)}x.closePath();break;
+  case 'star':for(let i=0;i<10;i++){const t=-Math.PI/2+i*Math.PI/5,m=i%2?.45:1;x[i?'lineTo':'moveTo'](Math.cos(t)*a*m,Math.sin(t)*b*m)}x.closePath();break;
+  case 'cross':{const t=.32;x.rect(-a*t,-b,2*a*t,h);x.rect(-a,-b*t,w,2*b*t);break}
+  default:x.ellipse(0,0,a,b,0,0,Math.PI*2)
+ }
+}
+function unitsRender(q,W,H,s,input){
+ const a=cl(s.amount);if(!a){q.drawImage(input,0,0,W,H);return}
+ const short=Math.min(W,H),step=Math.max(3,short/Math.max(8,Math.min(160,s.scale)));
+ const sr=Math.min(1,700/Math.max(W,H)),sw=Math.max(2,Math.round(W*sr)),sh=Math.max(2,Math.round(H*sr)),sm=document.createElement('canvas');sm.width=sw;sm.height=sh;
+ const sx=sm.getContext('2d',{willReadFrequently:true});sx.drawImage(input,0,0,sw,sh);const p=sx.getImageData(0,0,sw,sh).data;
+ const px=(X,Y)=>(Math.max(0,Math.min(sh-1,Math.round(Y*sr)))*sw+Math.max(0,Math.min(sw-1,Math.round(X*sr))))*4;
+ const lum=i=>(.2126*p[i]+.7152*p[i+1]+.0722*p[i+2])/255;
+ const hsv=i=>{const r=p[i]/255,g=p[i+1]/255,b=p[i+2]/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let h=0;if(d){h=mx===r?((g-b)/d+6)%6:mx===g?(b-r)/d+2:(r-g)/d+4}return [h/6,mx?d/mx:0]};
+ const src=(X,Y)=>{const i=px(X,Y);switch(s.mapSource){case 'red':return p[i]/255;case 'green':return p[i+1]/255;case 'blue':return p[i+2]/255;case 'hue':return hsv(i)[0];case 'sat':return hsv(i)[1];case 'alpha':return p[i+3]/255;
+  case 'edge':{const d=Math.max(1,Math.round(step*sr*.5)*4),L=lum(i),g=Math.abs(lum(Math.max(0,i-d))-L)+Math.abs(lum(Math.min(p.length-4,i+d))-L);return cl(g*3)}
+  case 'center':return cl(1-Math.hypot(X-W/2,Y-H/2)/(Math.hypot(W,H)/2));
+  case 'noise':return rnd(Math.round(X/step),Math.round(Y/step),s.seed);default:return lum(i)}};
+ const bg=rgb(s.dark),c1=rgb(s.light),c2=rgb(s.mid),mixc=(u,v,t)=>[mix(u[0],v[0],t),mix(u[1],v[1],t),mix(u[2],v[2],t)];
+ const art=document.createElement('canvas');art.width=W;art.height=H;const x=art.getContext('2d');
+ x.fillStyle=s.dark;x.fillRect(0,0,W,H);
+ const pts=[];const L=s.layout;
+ if(L==='concentric'){const cx=W/2,cy=H/2,R=Math.hypot(W,H)/2;pts.push([cx,cy,0]);for(let r=step;r<R;r+=step){const n=Math.max(6,Math.round(2*Math.PI*r/step));for(let i=0;i<n;i++){const t=i/n*Math.PI*2+(s.phase||0)*Math.PI*2,X=cx+Math.cos(t)*r,Y=cy+Math.sin(t)*r;if(X>-step&&X<W+step&&Y>-step&&Y<H+step)pts.push([X,Y,t])}}}
+ else{const rowH=L==='hex'?step*.866:step;let j=0;for(let Y=rowH/2;Y<H+rowH;Y+=rowH,j++){const off=(L==='hex'||L==='brick')&&j%2?step/2:0;for(let X=step/2+off,i=0;X<W+step;X+=step,i++)pts.push([X,Y,0,i,j])}}
+ const rot0=s.shapeRotate*Math.PI/180,ratio=Math.max(.2,s.shapeRatio),wk=ratio>1?1:ratio,hk=ratio>1?1/ratio:1,amt=cl(s.mapAmount);
+ x.lineJoin='round';
+ for(let n=0;n<pts.length;n++){
+  const P=pts[n],i=P[3]===undefined?n:P[3],j=P[4]===undefined?0:P[4];
+  let X=P[0],Y=P[1];if(s.shapeJitter){X+=(rnd(i,j+n%7,s.seed)-.5)*step*s.shapeJitter;Y+=(rnd(j,i+n%5,s.seed+1)-.5)*step*s.shapeJitter}
+  const k0=px(X,Y);if(!p[k0+3])continue;
+  let v=src(X,Y);if(s.mapInvert)v=1-v;v=cl(v);
+  let sz=1,op=1,rot=rot0+(L==='concentric'&&s.shape!=='circle'&&s.shape!=='ring'?P[2]:0),col;
+  const tg=s.mapTarget;
+  if(tg==='size')sz=mix(1,Math.max(.06,v),amt);else if(tg==='opacity')op=mix(1,v,amt);else if(tg==='rotation')rot+=v*Math.PI*amt;
+  if(s.sizeVar)sz*=1-s.sizeVar*rnd(i+n,j,s.seed+2);
+  if(s.palette==='source')col=[p[k0],p[k0+1],p[k0+2]];else col=mixc(c1,c2,tg==='color'?mix(0,v,amt):0);
+  if(tg==='color'&&s.palette==='source')col=mixc(col,mixc(c1,c2,v),amt);
+  const size=step*s.shapeSize*sz*(L==='hex'?1.05:1);if(size<.6)continue;
+  const w=size*wk*(s.shape==='barv'?.35:1),h=size*hk*(s.shape==='barh'?.35:1);
+  x.save();x.translate(X,Y);x.rotate(rot);x.globalAlpha=op*(p[k0+3]/255);
+  const css='rgb('+Math.round(col[0])+','+Math.round(col[1])+','+Math.round(col[2])+')';
+  const outline=s.shape==='ring'||s.shapeStroke>0;
+  unitPath(x,s.shape,w,h,s.shapeRadius,s.shapeStroke);
+  if(outline){x.lineWidth=Math.max(.6,size*(s.shapeStroke>0?s.shapeStroke*.5:.18));x.strokeStyle=css;x.stroke()}else{x.fillStyle=css;x.fill()}
+  x.restore();
+ }
+ q.save();q.drawImage(input,0,0,W,H);q.globalAlpha=a;q.drawImage(art,0,0);q.restore();
+}
+
 const extraSet=new Set(extra.map(e=>e[1])),glyphSet=new Set(extra.slice(0,4).map(e=>e[1])),cellSet=new Set(extra.slice(4,15).map(e=>e[1]));
 modes.push(...extra.map(e=>e.slice(0,2)));
 function extendedRender(q,W,H,s,input){
@@ -215,10 +280,10 @@ let cache=null,cacheKey='';
 function render(c,W,H,s,t,input){
  const x=c.getContext('2d');if(!input)return;
  s=Object.assign({},state,s);const k=s.kind,a=cl(s.amount),r=s.angle*Math.PI/180,short=Math.min(W,H),step=Math.max(1,Math.round(short/Math.max(1,s.scale))),phase=s.phase*Math.PI*2;
- const key=input.sig==null?'':JSON.stringify([input.sig,W,H,s.kind,s.dark,s.mid,s.light,s.amount,s.threshold,s.levels,s.scale,s.angle,s.seed,s.phase,s.hue,s.saturation,s.gamma,s.black,s.white,s.warp,s.contrast,s.brightness,s.wrap]);
+ const key=input.sig==null?'':JSON.stringify([input.sig,W,H,s.kind,s.dark,s.mid,s.light,s.amount,s.threshold,s.levels,s.scale,s.angle,s.seed,s.phase,s.hue,s.saturation,s.gamma,s.black,s.white,s.warp,s.contrast,s.brightness,s.wrap,s.shape,s.layout,s.shapeSize,s.shapeRatio,s.shapeRadius,s.shapeStroke,s.shapeRotate,s.shapeJitter,s.sizeVar,s.mapSource,s.mapTarget,s.mapAmount,s.mapInvert,s.palette]);
  if(key&&key===cacheKey&&cache){x.drawImage(cache,0,0);return}
  const out=document.createElement('canvas');out.width=W;out.height=H;const q=out.getContext('2d',{willReadFrequently:true});
- if(extraSet.has(k)){(filtrSet.has(k)?filtrRender:batch8Set.has(k)?batch8Render:extendedRender)(q,W,H,s,input);x.drawImage(out,0,0);cache=out;cacheKey=key;return}
+ if(extraSet.has(k)){(k==='units'?unitsRender:filtrSet.has(k)?filtrRender:batch8Set.has(k)?batch8Render:extendedRender)(q,W,H,s,input);x.drawImage(out,0,0);cache=out;cacheKey=key;return}
  q.drawImage(input,0,0,W,H);
  if(a===0){x.drawImage(input,0,0,W,H);return}
  if(['wave','slice','mirror','kaleido','radial','repeat','shadow'].includes(k)){
@@ -305,9 +370,10 @@ for(const [key,list] of Object.entries({
  warp:'sinedisplace cubicdisplace noisedisplace lumadisplace lensgrid warpgrid1 warpgrid2 warpgridsep stochasticblur lumabands relieflight',
  contrast:'colorcorrect',brightness:'colorcorrect'
 }))controlsByKey[key]=(controlsByKey[key]||[]).concat(list.split(' '));
+controlsByKey.scale.push('units');controlsByKey.seed.push('units');controlsByKey.phase.push('units');
 const modeHas=(kind,key)=>!!controlsByKey[key]?.includes(kind);
 const showKey=(key,filter=()=>true)=>s=>modeHas(s.kind,key)&&filter(s);
-const densityKinds=new Set('ascii asciidense blockglyph braille mosaic hexmosaic brickstud voxel ledmatrix lowpoly stipple pointillism crosscell diamondcell diagcell topography flowfield'.split(' '));
+const densityKinds=new Set('units ascii asciidense blockglyph braille mosaic hexmosaic brickstud voxel ledmatrix lowpoly stipple pointillism crosscell diamondcell diagcell topography flowfield'.split(' '));
 const radiusKinds=new Set('motionblur gaussianblur bloom tiltshift'.split(' '));
 
 const primary=[
@@ -328,14 +394,17 @@ const colorModes={
  mid:'tritone selective tintglass popart colorwash'.split(' '),
  light:'duotone tritone threshold bayer random dust selective leak ascii asciidense blockglyph braille stipple topography edgeglow bayer2 bayer8 bayer16 stucki sierra highpassdither radialdither hdither vdither ddither pencilsketch woodcut forensic neoncontour engraved mezzotint popart signalsweep waterwash marble liquidmetal2d'.split(' ')
 };
-colorModes.dark.push('gradientmap','lumabands');colorModes.mid.push('gradientmap');colorModes.light.push('gradientmap','lumabands');
+colorModes.dark.push('gradientmap','lumabands','units');colorModes.mid.push('units');colorModes.light.push('units');colorModes.mid.push('gradientmap');colorModes.light.push('gradientmap','lumabands');
 const secondary=[sl('angle','Direction (°)',0,360,1,showKey('angle')),sl('phase','Phase (cycle)',0,1,.01,showKey('phase')),sl('seed','Random seed',0,9999,1,showKey('seed'))];
 tabs[0].sections=[
  {title:'Effect',controls:[techniqueControl(modes),...primary]},
+ {title:'Shape',show:is('units'),controls:[{type:'chips',key:'shape',items:UNIT_SHAPES},sl('shapeSize','Size',.1,1.3,.01),sl('shapeRatio','Width / height',.25,3,.01),sl('shapeRadius','Corner radius',0,.5,.01,is('units')),sl('shapeStroke','Outline (0 = solid)',0,1,.01),sl('shapeRotate','Rotation (°)',0,360,1)]},
+ {title:'Pattern',show:is('units'),controls:[{type:'chips',key:'layout',items:UNIT_LAYOUTS},sl('shapeJitter','Scatter',0,1,.01),sl('sizeVar','Size variation',0,1,.01)]},
+ {title:'Mapping',show:is('units'),controls:[{type:'chips',key:'mapSource',items:UNIT_SOURCES},{type:'chips',key:'mapTarget',items:UNIT_TARGETS},sl('mapAmount','Influence',0,1,.01),{type:'chips',key:'mapInvert',items:[['Normal',0],['Invert',1]]},{type:'chips',key:'palette',items:[['Picture colours','source'],['Palette','palette']]}]},
  {title:'Color',show:s=>Object.values(colorModes).some(a=>a.includes(s.kind)),controls:[['dark','Dark / ink'],['mid','Tint / midtone'],['light','Light / highlight']].map(([key,label])=>({type:'color',key,label,show:s=>colorModes[key].includes(s.kind)}))},
  {title:'Direction & variation',fold:true,show:s=>secondary.some(c=>c.show(s)),controls:secondary},
  {title:'Edge handling',show:s=>filtrDisplace.has(s.kind),controls:[{type:'chips',key:'wrap',items:[['Clamp','clamp'],['Repeat','repeat'],['Mirror','mirror'],['Transparent','transparent']]}]}
 ];
 
-return {extra,batch8,filtrModes,modeHas,TOOL:{state,tabs,pose:['amount','threshold','scale','angle','phase','hue','saturation','gamma','black','white','warp','contrast','brightness'],render},modes};
+return {extra,batch8,filtrModes,modeHas,TOOL:{state,tabs,pose:['shapeSize','shapeRotate','mapAmount','shapeJitter','amount','threshold','scale','angle','phase','hue','saturation','gamma','black','white','warp','contrast','brightness'],render},modes};
 })();
