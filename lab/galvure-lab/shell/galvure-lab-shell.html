@@ -830,7 +830,7 @@ const CTRL={
     const k={ArrowUp:1,ArrowDown:-1}[e.key];if(!k)return;e.preventDefault();const cur=parseFloat(nv.value.replace(',','.'));set(snap((isFinite(cur)?cur:+getp(S,c.key))+k*st*(e.shiftKey?10:e.altKey?.1:1),e.altKey&&!e.shiftKey))};
   host.appendChild(d);
   return{sync(){const v=getp(S,c.key);inp.value=v;if(document.activeElement!==nv)nv.value=fmt(v);const df=getp(DEFAULTS,c.key);rs.hidden=df==null||Math.abs(+v-+df)<st/2;const kd=d.querySelector('.kd');if(kd)kd.classList.toggle('on',nearKF()>=0);d.hidden=c.show?!c.show(S):false}}},
- chips(c,host){const box=H('div','chips'),ig=c.items.length>2;if(ig)box.classList.add('ig');c.items.forEach(([lab,val],ix)=>{const b=H('button','chip');if(ig){b.innerHTML=glyph(lab,ix)+'<span>'+lab+'</span>';b.title=lab}else b.textContent=lab;b.type='button';b.dataset.v=val;b.onclick=()=>{setp(S,c.key,val);changed(c.key)};box.appendChild(b)});host.appendChild(box);
+ chips(c,host){const box=H('div','chips'),ig=c.items.length>2;if(ig)box.classList.add('ig');c.items.forEach((it,ix)=>{const lab=it[0],val=it[1];const b=H('button','chip');if(ig){b.innerHTML=(it[2]||glyph(lab,ix))+'<span>'+lab+'</span>';b.title=lab}else b.textContent=lab;b.type='button';b.dataset.v=val;b.onclick=()=>{setp(S,c.key,val);changed(c.key)};box.appendChild(b)});host.appendChild(box);
   return{sync(){press(box,b=>b.dataset.v===String(getp(S,c.key)));box.hidden=c.show?!c.show(S):false}}},
  toggle(c,host){const box=H('div','chips'),b=H('button','chip tg');b.innerHTML=glyph(c.label,0)+'<span>'+c.label+'</span>';b.type='button';b.onclick=()=>{setp(S,c.key,!getp(S,c.key));changed(c.key)};box.appendChild(b);host.appendChild(box);
   return{sync(){b.setAttribute('aria-pressed',!!getp(S,c.key));box.hidden=c.show?!c.show(S):false}}},

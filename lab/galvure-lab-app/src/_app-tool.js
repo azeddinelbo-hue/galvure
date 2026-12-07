@@ -3358,14 +3358,17 @@ function filtrRender(q,W,H,s,input){
 /* Units system: Shape x Pattern x Mapping x Palette. One engine, many identities. */
 extra.push(['Units system','units','Shape systems']);
 Object.assign(state,{shape:'circle',layout:'grid',shapeSize:.85,shapeRatio:1,shapeRadius:.3,shapeStroke:0,shapeRotate:0,shapeJitter:0,sizeVar:0,mapSource:'luma',mapTarget:'size',mapAmount:1,mapInvert:0,palette:'source'});
-const UNIT_SHAPES=[['Circle','circle'],['Ring','ring'],['Square','square'],['Rounded','rounded'],['Vertical bar','barv'],['Horizontal bar','barh'],['Diamond','diamond'],['Triangle','triangle'],['Hexagon','hexagon'],['Star','star'],['Cross','cross'],['Pill','pill']];
-const UNIT_LAYOUTS=[['Square grid','grid'],['Hex grid','hex'],['Brick','brick'],['Concentric','concentric']];
-const UNIT_SOURCES=[['Brightness','luma'],['Red','red'],['Green','green'],['Blue','blue'],['Hue','hue'],['Saturation','sat'],['Alpha','alpha'],['Edges','edge'],['Centre distance','center'],['Noise','noise']];
-const UNIT_TARGETS=[['Size','size'],['Opacity','opacity'],['Rotation','rotation'],['Colour','color']];
+const UNIT_SHAPES=[['Circle','circle'],['Ring','ring'],['Square','square'],['Rounded','rounded'],['Vertical bar','barv'],['Horizontal bar','barh'],['Diamond','diamond'],['Triangle','triangle'],['Hexagon','hexagon'],['Star','star'],['Cross','cross'],['Pill','pill'],['Line','line']];
+const UNIT_ICONS={circle:"<svg width='20' height='20' viewBox='0 0 20 20' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linejoin='round'><circle cx='10' cy='10' r='6' fill='currentColor'/></svg>",ring:"<svg width='20' height='20' viewBox='0 0 20 20' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linejoin='round'><circle cx='10' cy='10' r='6'/></svg>",square:"<svg width='20' height='20' viewBox='0 0 20 20' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linejoin='round'><rect x='4' y='4' width='12' height='12' fill='currentColor'/></svg>",rounded:"<svg width='20' height='20' viewBox='0 0 20 20' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linejoin='round'><rect x='4' y='4' width='12' height='12' rx='4' fill='currentColor'/></svg>",barv:"<svg width='20' height='20' viewBox='0 0 20 20' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linejoin='round'><rect x='7.5' y='3' width='5' height='14' fill='currentColor'/></svg>",barh:"<svg width='20' height='20' viewBox='0 0 20 20' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linejoin='round'><rect x='3' y='7.5' width='14' height='5' fill='currentColor'/></svg>",diamond:"<svg width='20' height='20' viewBox='0 0 20 20' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linejoin='round'><path d='M10 3l7 7-7 7-7-7z' fill='currentColor'/></svg>",triangle:"<svg width='20' height='20' viewBox='0 0 20 20' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linejoin='round'><path d='M10 3l7.5 13h-15z' fill='currentColor'/></svg>",hexagon:"<svg width='20' height='20' viewBox='0 0 20 20' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linejoin='round'><path d='M10 3l6 3.5v7L10 17l-6-3.5v-7z' fill='currentColor'/></svg>",star:"<svg width='20' height='20' viewBox='0 0 20 20' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linejoin='round'><path d='M10 2.5l2.2 4.8 5.2.6-3.9 3.5 1.1 5.2L10 14l-4.6 2.6 1.1-5.2L2.6 7.9l5.2-.6z' fill='currentColor'/></svg>",cross:"<svg width='20' height='20' viewBox='0 0 20 20' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linejoin='round'><path d='M8 3h4v5h5v4h-5v5H8v-5H3V8h5z' fill='currentColor'/></svg>",pill:"<svg width='20' height='20' viewBox='0 0 20 20' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linejoin='round'><rect x='2.5' y='6.5' width='15' height='7' rx='3.5' fill='currentColor'/></svg>",line:"<svg width='20' height='20' viewBox='0 0 20 20' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linejoin='round'><path d='M4 16L16 4'/></svg>"};
+UNIT_SHAPES.forEach(e=>{e[2]=UNIT_ICONS[e[1]]});
+const UNIT_LAYOUTS=[['Square grid','grid'],['Hex grid','hex'],['Brick','brick'],['Concentric','concentric'],['Spiral','spiral'],['Radial','radial'],['Diagonal','diagonal']];
+const UNIT_SOURCES=[['Brightness','luma'],['Red','red'],['Green','green'],['Blue','blue'],['Hue','hue'],['Saturation','sat'],['Alpha','alpha'],['Edges','edge'],['Centre distance','center'],['Angle','angle'],['Top to bottom','ydown'],['Noise','noise']];
+const UNIT_TARGETS=[['Size','size'],['Opacity','opacity'],['Rotation','rotation'],['Colour','color'],['Push out','push']];
 function unitPath(x,shape,w,h,r,stroke){
  const a=w/2,b=h/2;x.beginPath();
  switch(shape){
   case 'ring':x.ellipse(0,0,a,b,0,0,Math.PI*2);break;
+  case 'line':x.moveTo(-a,0);x.lineTo(a,0);break;
   case 'square':case 'barv':case 'barh':x.rect(-a,-b,w,h);break;
   case 'rounded':{const rr=Math.min(a,b)*Math.max(0,Math.min(1,r*2));x.roundRect?x.roundRect(-a,-b,w,h,rr):x.rect(-a,-b,w,h);break}
   case 'pill':{const rr=Math.min(a,b);x.roundRect?x.roundRect(-a,-b,w,h,rr):x.rect(-a,-b,w,h);break}
@@ -3388,12 +3391,15 @@ function unitsRender(q,W,H,s,input){
  const src=(X,Y)=>{const i=px(X,Y);switch(s.mapSource){case 'red':return p[i]/255;case 'green':return p[i+1]/255;case 'blue':return p[i+2]/255;case 'hue':return hsv(i)[0];case 'sat':return hsv(i)[1];case 'alpha':return p[i+3]/255;
   case 'edge':{const d=Math.max(1,Math.round(step*sr*.5)*4),L=lum(i),g=Math.abs(lum(Math.max(0,i-d))-L)+Math.abs(lum(Math.min(p.length-4,i+d))-L);return cl(g*3)}
   case 'center':return cl(1-Math.hypot(X-W/2,Y-H/2)/(Math.hypot(W,H)/2));
-  case 'noise':return rnd(Math.round(X/step),Math.round(Y/step),s.seed);default:return lum(i)}};
+  case 'angle':return (Math.atan2(Y-H/2,X-W/2)/Math.PI+1)/2;case 'ydown':return cl(Y/H);case 'noise':return rnd(Math.round(X/step),Math.round(Y/step),s.seed);default:return lum(i)}};
  const bg=rgb(s.dark),c1=rgb(s.light),c2=rgb(s.mid),mixc=(u,v,t)=>[mix(u[0],v[0],t),mix(u[1],v[1],t),mix(u[2],v[2],t)];
  const art=document.createElement('canvas');art.width=W;art.height=H;const x=art.getContext('2d');
  x.fillStyle=s.dark;x.fillRect(0,0,W,H);
  const pts=[];const L=s.layout;
  if(L==='concentric'){const cx=W/2,cy=H/2,R=Math.hypot(W,H)/2;pts.push([cx,cy,0]);for(let r=step;r<R;r+=step){const n=Math.max(6,Math.round(2*Math.PI*r/step));for(let i=0;i<n;i++){const t=i/n*Math.PI*2+(s.phase||0)*Math.PI*2,X=cx+Math.cos(t)*r,Y=cy+Math.sin(t)*r;if(X>-step&&X<W+step&&Y>-step&&Y<H+step)pts.push([X,Y,t])}}}
+ else if(L==='spiral'){const cx=W/2,cy=H/2,R=Math.hypot(W,H)/2,pitch=step*1.0;let t=Math.PI*2*.5;pts.push([cx,cy,0]);while(true){const r=pitch*t/(Math.PI*2);if(r>R)break;const X=cx+Math.cos(t+(s.phase||0)*6.283)*r,Y=cy+Math.sin(t+(s.phase||0)*6.283)*r;if(X>-step&&X<W+step&&Y>-step&&Y<H+step)pts.push([X,Y,t+(s.phase||0)*6.283]);t+=step/Math.max(step*.5,r)}}
+ else if(L==='radial'){const cx=W/2,cy=H/2,R=Math.hypot(W,H)/2,n=Math.max(6,Math.round(2*Math.PI*(short*.28)/step));for(let k=0;k<n;k++){const t=k/n*Math.PI*2+(s.phase||0)*6.283;for(let r=step;r<R;r+=step){const X=cx+Math.cos(t)*r,Y=cy+Math.sin(t)*r;if(X>-step&&X<W+step&&Y>-step&&Y<H+step)pts.push([X,Y,t])}}}
+ else if(L==='diagonal'){const cx=W/2,cy=H/2,R=Math.hypot(W,H)/2,c=Math.SQRT1_2;let j=0;for(let v=-R;v<R;v+=step,j++)for(let u=-R,i=0;u<R;u+=step,i++){const X=cx+(u-v)*c,Y=cy+(u+v)*c;if(X>-step&&X<W+step&&Y>-step&&Y<H+step)pts.push([X,Y,0,i,j])}}
  else{const rowH=L==='hex'?step*.866:step;let j=0;for(let Y=rowH/2;Y<H+rowH;Y+=rowH,j++){const off=(L==='hex'||L==='brick')&&j%2?step/2:0;for(let X=step/2+off,i=0;X<W+step;X+=step,i++)pts.push([X,Y,0,i,j])}}
  const rot0=s.shapeRotate*Math.PI/180,ratio=Math.max(.2,s.shapeRatio),wk=ratio>1?1:ratio,hk=ratio>1?1/ratio:1,amt=cl(s.mapAmount);
  x.lineJoin='round';
@@ -3402,9 +3408,9 @@ function unitsRender(q,W,H,s,input){
   let X=P[0],Y=P[1];if(s.shapeJitter){X+=(rnd(i,j+n%7,s.seed)-.5)*step*s.shapeJitter;Y+=(rnd(j,i+n%5,s.seed+1)-.5)*step*s.shapeJitter}
   const k0=px(X,Y);if(!p[k0+3])continue;
   let v=src(X,Y);if(s.mapInvert)v=1-v;v=cl(v);
-  let sz=1,op=1,rot=rot0+(L==='concentric'&&s.shape!=='circle'&&s.shape!=='ring'?P[2]:0),col;
+  let sz=1,op=1,rot=rot0+(P[2]&&s.shape!=='circle'&&s.shape!=='ring'?P[2]:0),col;
   const tg=s.mapTarget;
-  if(tg==='size')sz=mix(1,Math.max(.06,v),amt);else if(tg==='opacity')op=mix(1,v,amt);else if(tg==='rotation')rot+=v*Math.PI*amt;
+  if(tg==='size')sz=mix(1,Math.max(.06,v),amt);else if(tg==='opacity')op=mix(1,v,amt);else if(tg==='rotation')rot+=v*Math.PI*amt;else if(tg==='push'){const dx=X-W/2,dy=Y-H/2,d=Math.hypot(dx,dy)||1;X+=dx/d*v*step*2*amt;Y+=dy/d*v*step*2*amt}
   if(s.sizeVar)sz*=1-s.sizeVar*rnd(i+n,j,s.seed+2);
   if(s.palette==='source')col=[p[k0],p[k0+1],p[k0+2]];else col=mixc(c1,c2,tg==='color'?mix(0,v,amt):0);
   if(tg==='color'&&s.palette==='source')col=mixc(col,mixc(c1,c2,v),amt);
@@ -3412,9 +3418,9 @@ function unitsRender(q,W,H,s,input){
   const w=size*wk*(s.shape==='barv'?.35:1),h=size*hk*(s.shape==='barh'?.35:1);
   x.save();x.translate(X,Y);x.rotate(rot);x.globalAlpha=op*(p[k0+3]/255);
   const css='rgb('+Math.round(col[0])+','+Math.round(col[1])+','+Math.round(col[2])+')';
-  const outline=s.shape==='ring'||s.shapeStroke>0;
+  const outline=s.shape==='ring'||s.shape==='line'||s.shapeStroke>0;
   unitPath(x,s.shape,w,h,s.shapeRadius,s.shapeStroke);
-  if(outline){x.lineWidth=Math.max(.6,size*(s.shapeStroke>0?s.shapeStroke*.5:.18));x.strokeStyle=css;x.stroke()}else{x.fillStyle=css;x.fill()}
+  if(outline){x.lineCap='round';x.lineWidth=Math.max(.6,size*(s.shapeStroke>0?s.shapeStroke*.5:s.shape==='line'?.14:.18));x.strokeStyle=css;x.stroke()}else{x.fillStyle=css;x.fill()}
   x.restore();
  }
  q.save();q.drawImage(input,0,0,W,H);q.globalAlpha=a;q.drawImage(art,0,0);q.restore();
