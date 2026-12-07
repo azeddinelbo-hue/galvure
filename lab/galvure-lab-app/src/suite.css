@@ -456,3 +456,10 @@ body[data-suite] #panel .suite-visual-card[aria-pressed=true]{border-color:var(-
 body[data-suite] #panel .suite-visual-card canvas{display:block;width:100%;aspect-ratio:1;border-radius:4px;background:var(--bg)}
 body[data-suite] #panel .suite-visual-card span{display:block;margin-top:4px;font-size:10px;line-height:1.25;overflow-wrap:anywhere}
 body[data-suite] #panel .suite-visual-techniques .suite-btn{margin-top:6px}
+
+/* Override the legacy studio grid placement for every workspace. */
+body[data-suite].studio:not(.inhome):not([data-studio=motion]) .app #left #stage,
+body[data-suite].studio:not(.inhome)[data-studio=motion] .app #left #stage {
+ grid-area:1 / 1 / -1 / -1!important;
+ position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+}
