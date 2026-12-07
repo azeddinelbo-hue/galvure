@@ -441,3 +441,5 @@ body[data-suite] #panel .sr input[type=range]{min-height:14px}
 body[data-suite] #panel .suite-precise-field :is(input,select){min-height:28px}
 @media(max-width:600px){body[data-suite].studio:not(.inhome) :is(#lib,#panel){left:58px;top:8px;bottom:8px;width:calc(100% - 66px)}body[data-suite].studio:not(.inhome) #tlpanel{left:58px;bottom:8px;width:calc(100% - 66px);height:min(300px,calc(100% - 16px))}.suite-float-nav{left:8px;top:8px}.suite-float-button{width:36px;height:36px}}
 @media(prefers-reduced-motion:reduce){.suite-float-nav *, .suite-float-close{animation:none!important;transition:none!important}}
+
+@media(min-width:601px){body[data-suite].studio:not(.inhome) :is(#lib,#panel){resize:horizontal;min-width:250px;max-width:calc(100% - 72px)}}
