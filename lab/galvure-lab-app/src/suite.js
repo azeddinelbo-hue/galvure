@@ -124,8 +124,25 @@ function setupEditor(){suiteHead.setAttribute('role','group');suiteHead.setAttri
  fxHint=node('p','suite-effect-hint','Open Effect to adjust the selected layer.');by('laybar').after(fxHint);
  designTitle=node('div','suite-design-title','Design');by('panel').prepend(designTitle);
  by('projpanel').querySelectorAll('.sec').forEach(x=>{if(x.querySelector('h3')?.textContent==='Length')x.classList.add('suite-time')});
- const originalSelect=lySelect;lySelect=function(i){originalSelect(i);if(!LY.proj&&S.ltype==='effect'&&by('panel').dataset.pt!=='anim')by('suite-effect-tab').click();else if(!LY.proj&&S.ltype==='element'&&by('panel').dataset.pt!=='anim')by('ptabs').querySelector('[data-p=design]').click()};regs.push({sync:syncInspector});resizeGrip('left','vertical',1,by('lib'));resizeGrip('right','vertical',-1,by('panel'));resizeGrip('layers','horizontal',-1,by('tlpanel'));resizeGrip('timeline','horizontal',-1,by('tlpanel'));
- window.addEventListener('resize',sizes);installLayerDrag();installEditing();installCreativeTools();installInspectorPolish();installInspectorPrecision();installFrameTiming();installWorkflowRefinement();const perf=node('button','suite-icon','CPU');perf.type='button';perf.setAttribute('aria-label','Toggle economy preview');perf.title='Economy preview (15 FPS, reduced resolution; export unaffected)';const syncPerf=()=>{perf.setAttribute('aria-pressed',String(PV.m==='auto'));perf.textContent=PV.m==='auto'?'CPU':'HQ'};perf.onclick=()=>{PV.m=PV.m==='auto'?1:'auto';store.set('suite.preview',PV.m);syncPerf();refresh();say(PV.m==='auto'?'Economy preview':'Full preview')};PV.m=store.get('suite.preview','auto')===1?1:'auto';syncPerf();suiteHead.append(perf);regs.push({sync:syncPerf});
+ const originalSelect=lySelect;lySelect=function(i){originalSelect(i);if(canvasWindow!=='panel')openCanvasWindow('panel');if(!LY.proj&&S.ltype==='effect'&&by('panel').dataset.pt!=='anim')by('suite-effect-tab').click();else if(!LY.proj&&S.ltype==='element'&&by('panel').dataset.pt!=='anim')by('ptabs').querySelector('[data-p=design]').click()};regs.push({sync:syncInspector});resizeGrip('left','vertical',1,by('lib'));resizeGrip('right','vertical',-1,by('panel'));resizeGrip('layers','horizontal',-1,by('tlpanel'));resizeGrip('timeline','horizontal',-1,by('tlpanel'));
+ installCanvasWorkspace();window.addEventListener('resize',sizes);installLayerDrag();installEditing();installCreativeTools();installInspectorPolish();installInspectorPrecision();installFrameTiming();installWorkflowRefinement();const perf=node('button','suite-icon','CPU');perf.type='button';perf.setAttribute('aria-label','Toggle economy preview');perf.title='Economy preview (15 FPS, reduced resolution; export unaffected)';const syncPerf=()=>{perf.setAttribute('aria-pressed',String(PV.m==='auto'));perf.textContent=PV.m==='auto'?'CPU':'HQ'};perf.onclick=()=>{PV.m=PV.m==='auto'?1:'auto';store.set('suite.preview',PV.m);syncPerf();refresh();say(PV.m==='auto'?'Economy preview':'Full preview')};PV.m=store.get('suite.preview','auto')===1?1:'auto';syncPerf();suiteHead.append(perf);regs.push({sync:syncPerf});
+}
+let canvasWindow='';
+function openCanvasWindow(id){
+ canvasWindow=canvasWindow===id?'':id;
+ body.dataset.canvasWindow=canvasWindow;
+ document.querySelectorAll('.suite-float-nav button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.window===canvasWindow)));
+ requestAnimationFrame(fitView);
+}
+function installCanvasWorkspace(){
+ const app=document.querySelector('.app'),nav=node('nav','suite-float-nav');
+ nav.setAttribute('aria-label','Workspace panels');
+ const items=[['lib','Effects and assets','<rect x="3" y="3" width="6" height="6" rx="1"/><rect x="11" y="3" width="6" height="6" rx="1"/><rect x="3" y="11" width="6" height="6" rx="1"/><rect x="11" y="11" width="6" height="6" rx="1"/>'],['tlpanel','Layers and timeline','<path d="m10 3 7 4-7 4-7-4zM3 10l7 4 7-4M3 13l7 4 7-4"/>'],['panel','Properties and effects','<path d="M3 5h14M3 10h14M3 15h14"/><circle cx="7" cy="5" r="2" fill="currentColor"/><circle cx="13" cy="10" r="2" fill="currentColor"/><circle cx="8" cy="15" r="2" fill="currentColor"/>']];
+ for(const [id,label,icon] of items){const b=btn('',()=>openCanvasWindow(id),'suite-float-button');b.dataset.window=id;b.setAttribute('aria-label',label);b.setAttribute('aria-controls',id);b.setAttribute('aria-pressed','false');b.title=label;b.innerHTML='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icon+'</svg>';nav.append(b)}
+ app.append(nav);
+ for(const [id,label] of [['lib','Effects and assets'],['panel','Properties'],['tlpanel','Layers and timeline']]){const p=by(id),closeButton=btn('×',()=>{if(canvasWindow===id)openCanvasWindow(id)},'suite-float-close');closeButton.title='Close '+label;closeButton.setAttribute('aria-label','Close '+label);p.prepend(closeButton)}
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&canvasWindow&&!document.querySelector('dialog[open]')){const id=canvasWindow;openCanvasWindow(id);nav.querySelector('[data-window="'+id+'"]').focus()}});
+ body.dataset.canvasWindow='';
 }
 function installLayerDrag(){const list=by('layers');let drag=null;
  const clear=()=>{list.querySelectorAll('.suite-drop-before,.suite-drop-after,.suite-dragging').forEach(r=>r.classList.remove('suite-drop-before','suite-drop-after','suite-dragging'))};

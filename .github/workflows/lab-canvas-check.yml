@@ -1,0 +1,31 @@
+name: Lab canvas workspace checks
+on:
+  push:
+    branches: [galvure-lab-studios]
+    paths:
+      - 'lab/galvure-lab-app/src/suite.js'
+      - 'lab/galvure-lab-app/src/suite.css'
+      - 'lab/galvure-lab-app/tests/canvas-workspace.cjs'
+      - '.github/workflows/lab-canvas-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Check JavaScript syntax
+        run: node --check lab/galvure-lab-app/src/suite.js
+      - name: Install browser test tools
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Exercise floating workspace
+        run: |
+          python3 -m http.server 8765 > /tmp/galvure-http.log 2>&1 &
+          node lab/galvure-lab-app/tests/canvas-workspace.cjs
