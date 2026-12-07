@@ -27,6 +27,7 @@ const oldSet=wsSet;
 wsSet=function(id,quiet){oldSet(mode,true);if(active!=='motion'){stopPlay();TL.auto=false;paused=true}if(!quiet&&active)say(STUDIO[active].name)};
 const oldAuto=libAuto;libAuto=function(){oldAuto();if(active)body.dataset.lib='open'};
 const oldHome=homeOpen;
+let suiteReady=false;
 let hubView='studios',query='',hubEpoch=0;
 const hub=node('main','suite-hub');hub.setAttribute('aria-label','GALVURE Lab home');
 const nav=node('nav','suite-nav');nav.setAttribute('aria-label','Lab navigation');const wm=node('div','suite-wordmark');wm.append('GALVURE ',node('span','','LAB'));nav.append(wm);
@@ -49,15 +50,17 @@ function art(k){const a=node('div','suite-art');a.setAttribute('aria-hidden','tr
 function projectCard(r,action,caption){const b=btn('',safe(action),'suite-project');if(r.thumb||r.preview){const im=node('img');im.alt='';im.src=r.thumb||r.preview;b.append(im)}else b.append(node('div','suite-empty-thumb'));b.append(node('strong','',r.name||'Untitled'),node('small','',caption||STUDIO[typeOf(r)].name+' · '+fmt(r)));return b}
 function setView(v){hubView=v;query='';renderHub()}
 const viewNames={studios:'Studios',projects:'Projects',assets:'Assets',templates:'Templates'};
-const navBtns={};Object.entries(viewNames).forEach(([k,v])=>{const b=btn(v,()=>setView(k),'');navBtns[k]=b;nav.append(b)});nav.append(node('small','','Local creative workspace'));
+const themeButton=btn('Toggle theme',()=>by('theme').click());themeButton.setAttribute('aria-label','Toggle light or dark theme');
+const navBtns={};Object.entries(viewNames).forEach(([k,v])=>{const b=btn(v,()=>setView(k),'');navBtns[k]=b;nav.append(b)});nav.append(themeButton,node('small','','Local creative workspace'));
 async function renderHub(){const e=++hubEpoch;Object.entries(navBtns).forEach(([k,b])=>b.setAttribute('aria-current',k===hubView?'true':'false'));
- const rows=await savedProjects(),assets=await assetRows();if(e!==hubEpoch)return;
+ const rows=await savedProjects(),assets=await assetRows();
+ HOME.user=(await IDB.all('templates')).filter(r=>!r.suiteAsset&&!r.suiteImport).map(r=>({...r,category:r.category||'My templates'}));if(e!==hubEpoch)return;
  const q=query.toLowerCase(),match=r=>!q||String(r.name||'').toLowerCase().includes(q);
  const wasFocused=document.activeElement?.id==='suite-search';const caret=wasFocused?document.activeElement.selectionStart:0;
  main.replaceChildren();const top=node('div','suite-top'),search=node('input');search.id='suite-search';search.type='search';search.placeholder='Search projects, assets, templates…';search.setAttribute('aria-label','Search');search.value=query;search.oninput=()=>{query=search.value;renderHub()};top.append(node('span','suite-eyebrow','CREATIVE WORKSPACE'),search);main.append(top);
  if(hubView==='studios'){
    main.append(node('p','suite-eyebrow','Welcome to'));const title=node('h1');title.append('GALVURE ',node('span','','LAB'));main.append(title,node('p','','A creative suite for brand visuals, motion, 3D and typography.'));
-   const cards=node('div','suite-cards');for(const [k,v] of Object.entries(STUDIO)){const b=btn('',safe(()=>enter(k)),'suite-card');const cp=node('div','suite-card-copy');cp.append(node('strong','',v.name),node('span','desc',v.desc),node('span','open','Open studio →'));b.append(art(k),cp);cards.append(b)}main.append(cards);
+   const cards=node('div','suite-cards');for(const [k,v] of Object.entries(STUDIO)){const b=btn('',safe(()=>enter(k)),'suite-card');b.setAttribute('aria-label','Open '+v.name);const cp=node('div','suite-card-copy');cp.append(node('strong','',v.name),node('span','desc',v.desc),node('span','open','Open studio →'));b.append(art(k),cp);cards.append(b)}main.append(cards);
    const lower=node('div','suite-lower'),recent=node('section','suite-section');recent.append(node('h2','','Recent projects'));const grid=node('div','suite-grid');rows.filter(match).slice(0,4).forEach(r=>grid.append(projectCard(r,()=>go(typeOf(r),r.id))));if(!grid.children.length)recent.append(node('p','suite-note','No saved projects yet. Open a studio to begin.'));else recent.append(grid);lower.append(recent);
    const quick=node('section','suite-section suite-actions');quick.append(node('h2','','Quick actions'),btn('+ New project',()=>chooseStudio('new')),btn('Import project',()=>by('suite-file').click()),btn('Shared assets',()=>setView('assets')),btn('Browse templates',()=>setView('templates')));lower.append(quick);main.append(lower)
  }else{
@@ -74,8 +77,8 @@ async function openTemplate(t){const k=typeOf(t);const id=newId();await write('p
 const input=node('input');input.id='suite-file';input.type='file';input.accept='.glv,.galvure,.json,.psd,image/*';input.hidden=true;body.append(input);
 input.onchange=safe(async()=>{const f=input.files[0];input.value='';if(!f)return;if(/\.(glv|galvure|json)$/i.test(f.name)){const data=JSON.parse(await f.text());if(data._tool&&data._tool!==TOOL.id)throw Error('This project belongs to a different tool.');const id=newId(),k=typeOf({data});await write('projects',{id,name:f.name.replace(/\.[^.]+$/,''),studio:k,data,updated:Date.now()});await go(k,id)}else{const id=newId(),b=await f.arrayBuffer();await write('templates',{id,suiteImport:true,category:'Pending import',name:f.name,bytes:b,mime:f.type});await go('design',null,{import:id})}});
 /* Hub remains separate from the working editor, and never shares its navigation tabs. */
-homeRender=async function(){if(!active)await renderHub();else await renderHub()};
-homeOpen=async function(){await saveCurrent();location.href=url(null)};
+homeRender=async function(){if(!active)await renderHub()};
+homeOpen=async function(){if(!suiteReady)return;if(!active){HOME.open=true;body.classList.add('inhome');by('home').hidden=true;await renderHub();return}await saveCurrent();location.href=url(null)};
 const suiteHead=node('div','suite-head');
 if(active){by('toolname').textContent=STUDIO[active].name;document.title=STUDIO[active].name+' — GALVURE Lab';by('back').title='Back to GALVURE Lab';by('back').setAttribute('aria-label','Back to GALVURE Lab');by('back').onclick=safe(()=>go(null));suiteHead.append(btn('Studios',()=>{const d=modal('Open another studio','Resume its latest project, or start a new one.');for(const [k,v] of Object.entries(STUDIO))if(k!==active)d.append(btn(v.name,safe(()=>enter(k))));d.append(btn('Cancel',close))}),btn('Send to…',()=>transferDialog()));by('histgrp').after(suiteHead);
  by('libtitle').textContent=STUDIO[active].library;
@@ -115,5 +118,7 @@ async function boot(){
   if(active==='3d'){const h=by('layers').querySelector('.lyhd em');if(h)h.textContent='Scene'}
   document.title=STUDIO[active].name+' — GALVURE Lab';requestAnimationFrame(fitView);
 }
-window.addEventListener('galvure-suite-ready',()=>boot().catch(e=>{message(e)}),{once:true});
+window.addEventListener('galvure-suite-ready',()=>{suiteReady=true;boot().catch(e=>{body.dataset.suiteError='true';modal('Studio could not open',e.message||String(e)).append(btn('Return to studios',()=>{location.href=url(null)}),btn('Retry',()=>location.reload()))})},{once:true});
+/* Display the hub before engine initialization completes. No old Files screen flash. */
+if(!active){HOME.open=true;body.classList.add('inhome');by('home').hidden=true;paused=true;renderHub().catch(e=>message(e))}
 })();
