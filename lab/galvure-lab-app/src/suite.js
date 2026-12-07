@@ -152,6 +152,11 @@ function layoutCanvasWindow(){
  for(const [k,v] of Object.entries({left:left+'px',right:right+'px',top:'0px',bottom:bottom+'px',width:'auto',height:'auto',gridArea:'1 / 1 / -1 / -1'}))stage.style.setProperty(k.replace(/[A-Z]/g,m=>'-'+m.toLowerCase()),v,'important');
  requestAnimationFrame(fitView);
 }
+function resizeCanvasPanel(id,w,h){
+ const panel=by(id),r=panel.getBoundingClientRect(),isSide=panel.dataset.dock!=='bottom';
+ if(isSide)for(const other of canvasWindows){const q=by(other).getBoundingClientRect();if(Math.abs(q.left-r.left)<2&&Math.abs(q.width-r.width)<2)canvasPanels[other].w=w}
+ canvasPanels[id].w=w;canvasPanels[id].h=h;canvasPanels[id].resized=true;layoutCanvasWindow();
+}
 function openCanvasWindow(id){
  if(canvasWindows.has(id)){canvasWindows.delete(id);if(canvasWindow===id)canvasWindow=Array.from(canvasWindows).at(-1)||''}
  else{canvasWindows.add(id);canvasWindow=id}
@@ -175,9 +180,9 @@ function installCanvasWorkspace(){
    head.addEventListener('pointermove',move);head.addEventListener('pointerup',done);head.addEventListener('pointercancel',done)
   });
   resize.title='Drag to resize; use arrow keys for precise sizing';resize.setAttribute('aria-label','Resize '+label+' window');
-  resize.addEventListener('keydown',e=>{const d={ArrowLeft:[-16,0],ArrowRight:[16,0],ArrowUp:[0,-16],ArrowDown:[0,16]}[e.key];if(d){e.preventDefault();canvasPanels[id].resized=true;canvasPanels[id].w+=d[0];canvasPanels[id].h+=d[1];layoutCanvasWindow()}});
+  resize.addEventListener('keydown',e=>{const d={ArrowLeft:[-16,0],ArrowRight:[16,0],ArrowUp:[0,-16],ArrowDown:[0,16]}[e.key];if(d){e.preventDefault();const r=p.getBoundingClientRect();resizeCanvasPanel(id,r.width+d[0],canvasPanels[id].h+d[1])}});
   resize.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();resize.setPointerCapture(e.pointerId);const sx=e.clientX,sy=e.clientY,rect=p.getBoundingClientRect(),w=rect.width,h=rect.height;canvasPanels[id].resized=true;
-   const move=ev=>{canvasPanels[id].w=w+ev.clientX-sx;canvasPanels[id].h=h+ev.clientY-sy;layoutCanvasWindow()};
+   const move=ev=>resizeCanvasPanel(id,w+ev.clientX-sx,h+ev.clientY-sy);
    const done=()=>{resize.removeEventListener('pointermove',move);resize.removeEventListener('pointerup',done);resize.removeEventListener('pointercancel',done)};
    resize.addEventListener('pointermove',move);resize.addEventListener('pointerup',done);resize.addEventListener('pointercancel',done)
   });
