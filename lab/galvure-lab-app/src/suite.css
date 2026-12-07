@@ -363,3 +363,7 @@ body[data-suite] #panel #curveall{width:auto;height:auto;padding:6px 8px;min-hei
 body[data-suite] #panel .suite-inspector-tab-label{overflow:hidden;text-overflow:ellipsis}
 @media(max-width:900px){body[data-suite] #panel #ptabs button{height:40px}body[data-suite] #panel .suite-keyframe-row button,body[data-suite] #panel .suite-motion-grid button{min-height:40px}}
 @media(prefers-reduced-motion:reduce){body[data-suite] #panel :is(button,input,select){transition:none!important;animation:none!important}}
+
+body[data-suite] #panel #tlmot{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,76px),1fr));gap:4px}
+body[data-suite] #panel #tlmot button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:42px;width:100%;max-width:110px;font-size:10px;white-space:normal}
+body[data-suite] #panel #tlmot button[hidden],body[data-suite] #panel .tlcols > [hidden],body[data-suite] #panel .suite-motion-grid button[hidden]{display:none!important}

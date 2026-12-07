@@ -4213,7 +4213,7 @@ function techniqueControl(modes){return {type:'html',mount(host,st,api){const ro
 /* Only expose controls actually read by the current renderer. Mode IDs remain stable for saved projects. */
 const controlsByKey={
  amount:modes.map(m=>m[1]),
- scale:'grain bayer scan slice wave random paper dust pixel emboss ascii asciidense blockglyph braille mosaic hexmosaic brickstud voxel ledmatrix lowpoly stipple pointillism crosscell diamondcell diagcell topography flowfield pixelsort motionblur radialblur gaussianblur bloom tiltshift frostglass fluteglass reedglass diamondglass hammerglass pixelglass rippleglass hexglass zigzag bayer2 bayer8 bayer16 stucki sierra highpassdither radialdither hdither vdither ddither shatterglass vitrineglass iceglass chevronglass bubbleglass jellyglass woodcut engraved cmykdots blockglitch compressglitch lofi prism diffuse oilbrush waterwash marble crystal reliefwaves forensic anaglyph'.split(' '),
+ scale:'grain bayer scan slice wave random paper dust pixel emboss ascii asciidense blockglyph braille mosaic hexmosaic brickstud voxel ledmatrix lowpoly stipple pointillism crosscell diamondcell diagcell topography flowfield pixelsort motionblur gaussianblur bloom tiltshift fluteglass reedglass diamondglass hammerglass pixelglass rippleglass hexglass zigzag bayer2 bayer8 bayer16 stucki sierra highpassdither radialdither hdither vdither ddither shatterglass vitrineglass iceglass chevronglass bubbleglass jellyglass woodcut engraved cmykdots blockglitch compressglitch lofi prism diffuse oilbrush waterwash marble crystal reliefwaves forensic anaglyph'.split(' '),
  levels:'posterize wave kaleido radial repeat ripple topography recursive comicink'.split(' '),
  angle:'rgb scan kaleido radial repeat shadow leak emboss crosscell diamondcell diagcell flowfield motionblur shear engraved cmykdots prism lensaberr marble reliefwaves recursive woodcut vitrineglass'.split(' '),
  phase:'wave radial ripple flowfield fluteglass reedglass hammerglass rippleglass zigzag radialdither vitrineglass chevronglass jellyglass signalsweep engraved thinfilm marble liquidmetal2d reliefwaves'.split(' '),
@@ -4225,13 +4225,14 @@ const modeHas=(kind,key)=>!!controlsByKey[key]?.includes(kind);
 const showKey=(key,filter=()=>true)=>s=>modeHas(s.kind,key)&&filter(s);
 const densityKinds=new Set('ascii asciidense blockglyph braille mosaic hexmosaic brickstud voxel ledmatrix lowpoly stipple pointillism crosscell diamondcell diagcell topography flowfield'.split(' '));
 const radiusKinds=new Set('motionblur gaussianblur bloom tiltshift'.split(' '));
-const selectMode=(kind)=>kind;
+
 const primary=[
  sl('amount','Effect strength',0,1,.01),
  sl('scale','Cells across',8,160,1,showKey('scale',s=>densityKinds.has(s.kind))),
  sl('scale','Dither resolution',12,300,1,showKey('scale',s=>dither8.has(s.kind))),
  sl('scale','Radius (inverse scale)',8,160,1,showKey('scale',s=>radiusKinds.has(s.kind))),
- sl('scale','Pattern frequency',8,300,1,showKey('scale',s=>!densityKinds.has(s.kind)&&!dither8.has(s.kind)&&!radiusKinds.has(s.kind))),
+ sl('scale','Pattern frequency',8,300,1,showKey('scale',s=>!densityKinds.has(s.kind)&&!dither8.has(s.kind)&&!radiusKinds.has(s.kind)&&!['pixelsort','anaglyph','prism','diffuse','oilbrush','waterwash'].includes(s.kind))),
+ sl('scale','Detail / offset (inverse scale)',8,160,1,showKey('scale',s=>['pixelsort','anaglyph','prism','diffuse','oilbrush','waterwash'].includes(s.kind))),
  sl('levels','Tonal bands',2,24,1,showKey('levels',s=>['posterize','topography','comicink'].includes(s.kind))),
  sl('levels','Repetitions',2,32,1,showKey('levels',s=>!['posterize','topography','comicink'].includes(s.kind))),
  sl('threshold','Threshold',0,1,.01,showKey('threshold')),
@@ -4344,7 +4345,7 @@ function techniqueControl(modes){return {type:'html',mount(host,st,api){const ro
 
 const fx3Keys={
  amount:modes.map(m=>m[1]),scale:modes.filter(m=>!lines.has(m[1])&&!repeats.has(m[1])&&m[1]!=='blobs').map(m=>m[1]),
- weight:'distress thermal bleed dots lines crosshatch photocopy dotfield checker triangles hex truchet bowties hound rosette diamond scallop ribbons rays contours flower tunnel moire spiralribbon twisted wavegrid logogrid logospiral progressive logoarray perspective blobs'.split(' '),
+ weight:'distress thermal bleed dots lines crosshatch photocopy dotfield triangles hex truchet bowties hound rosette diamond scallop ribbons rays contours flower tunnel moire spiralribbon twisted wavegrid logogrid logospiral progressive logoarray perspective blobs'.split(' '),
  angle:modes.filter(m=>!['atkinson','floyd','photocopy','thermal','distress','bleed'].includes(m[1])).map(m=>m[1]),
  seed:'photocopy thermal distress voronoi truchet blobs'.split(' '),contrast:modes.slice(0,9).map(m=>m[1]),threshold:['thermal','atkinson','floyd'],
  warp:'voronoi bowties dotfield triangles hex truchet hound rosette diamond scallop ribbons rays contours flower tunnel moire spiralribbon twisted wavegrid progressive blobs'.split(' '),
@@ -4356,7 +4357,7 @@ const modeHas=(kind,key)=>!!fx3Keys[key]?.includes(kind);
 const vis=(key,filter=()=>true)=>s=>modeHas(s.kind,key)&&filter(s);
 const colorVisible=s=>!repeats.has(s.kind);
 tabs[0].sections=[
- {title:'Technique',controls:[techniqueControl(modes),sl('amount','Effect strength',0,1,.01),sl('scale','Cells across',4,180,1,vis('scale',s=>s.kind!=='voronoi')),sl('scale','Cells across',4,35,1,vis('scale',s=>s.kind==='voronoi')),sl('weight','Weight / size',.05,1,.01,vis('weight')),sl('count','Number of elements',3,100,1,vis('count')),sl('contrast','Contrast',.5,3,.01,vis('contrast')),sl('threshold','Threshold',0,1,.01,vis('threshold')),sl('warp','Curvature / variation',0,1,.01,vis('warp')),sl('spacing','Spacing',.1,1.5,.01,vis('spacing'))]},
+ {title:'Technique',controls:[techniqueControl(modes),sl('amount','Effect strength',0,1,.01,pr),sl('amount','Pattern / artwork opacity',0,1,.01,s=>!pr(s)),sl('scale','Cells across',4,180,1,vis('scale',s=>s.kind!=='voronoi')),sl('scale','Cells across',4,35,1,vis('scale',s=>s.kind==='voronoi')),sl('weight','Weight / size',.05,1,.01,vis('weight')),sl('count','Number of elements',3,100,1,vis('count')),sl('contrast','Contrast',.5,3,.01,vis('contrast')),sl('threshold','Threshold',0,1,.01,vis('threshold')),sl('warp','Curvature / variation',0,1,.01,vis('warp')),sl('spacing','Spacing',.1,1.5,.01,vis('spacing'))]},
  {title:'Color & background',controls:[{type:'color',key:'ink',label:'Ink / primary',show:colorVisible},{type:'color',key:'accent',label:'Accent',show:s=>!pr(s)&&colorVisible(s)},{type:'color',key:'paper',label:'Paper / background',show:s=>!s.transparent||pr(s)},{type:'toggle',key:'transparent',label:'Transparent background'}]},
  {title:'Direction & variation',fold:true,show:s=>['angle','seed','phase','progress','turn'].some(k=>modeHas(s.kind,k)),controls:[sl('angle','Angle (°)',0,360,1,vis('angle')),sl('phase','Phase (cycle)',0,1,.01,vis('phase')),sl('seed','Random seed',0,9999,1,vis('seed')),sl('progress','Progression',0,1,.01,vis('progress')),sl('turn','Progressive rotation (°)',-360,360,1,vis('turn'))]}
 ];

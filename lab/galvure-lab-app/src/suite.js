@@ -199,7 +199,7 @@ function installCreativeTools(){
  const meta=node('p','note'),form=node('div','suite-motion-fields'),grid=node('div','suite-motion-grid');
  const field=(title,input)=>{const l=node('label');l.append(node('span','',title),input);form.append(l);return input};
  const dur=node('input');dur.type='number';dur.min='.1';dur.step='.1';dur.max='60';dur.value='1';field('Duration (s)',dur);
- const power=node('input');power.type='number';power.min='1';power.max='100';power.step='1';power.value='35';field('Motion amount (%)',power);
+ const power=node('input');power.type='number';power.min='1';power.max='100';power.step='1';power.value='35';field('Travel / amplitude (%)',power);
  const easing=node('select');for(const [v,n] of [['auto','Recommended'],['linear','Linear'],['ease-in','Ease in'],['ease-out','Ease out'],['ease-in-out','Ease in-out'],['galvure','Smooth out'],['back-out','Overshoot']]){const o=node('option','',n);o.value=v;easing.append(o)}field('Easing',easing);
  const start=node('select');for(const [v,n] of [['head','Playhead'],['layer','Layer start']]){const o=node('option','',n);o.value=v;start.append(o)}field('Start at',start);
  motion.append(meta,form,grid);
@@ -216,9 +216,9 @@ function installCreativeTools(){
   for(let i=0;i<=n;i++){const u=i/n,a=u*2*Math.PI,o={};if(k==='slide')o.elx=base.elx-v*.65*(1-u);
    if(k==='orbit'){o.elx=base.elx+v*.35*(Math.cos(a)-1);o.ely=base.ely+v*.35*Math.sin(a)}
    if(k==='float')o.ely=base.ely+v*.18*Math.sin(a);if(k==='pulse')o.els=clamp(base.els*(1+v*.5*Math.sin(a)),.05,4);
-   if(k==='spin')o.elr=base.elr+360*u;if(k==='swing')o.elr=base.elr+v*60*Math.sin(a);
+   if(k==='spin')o.elr=base.elr+360*u*v;if(k==='swing')o.elr=base.elr+v*60*Math.sin(a);
    if(k==='pop')o.els=clamp(base.els*(i===0?1-v*.85:i===1?1+v*.25:1),.05,4);
-   if(k==='typewave')o.elphase=u;if(k==='phase')o[S.fx+'.phase']=u;
+   if(k==='typewave')o.elphase=u*v;if(k==='phase')o[S.fx+'.phase']=u*v;
    if(k==='strength')o[S.fx+'.amount']=clamp(base[S.fx+'.amount']*(1-v*.5+v*.5*Math.cos(a)),0,1);
    const suggested=['spin','phase','typewave','orbit'].includes(k)?'linear':k==='slide'||k==='pop'?'ease-out':'ease-in-out';
    keys.push({t:at+u*D,pose:{...base,...o},ease:easing.value==='auto'?suggested:easing.value})
@@ -257,7 +257,19 @@ function installInspectorPolish(){
  // The existing curve editor is retained; make its preset names visible and keep unused global templates out of this layer-specific view.
  for(const b of by('curvepre').querySelectorAll('button')){b.append(node('span','',b.title));}
  const all=by('curveall');all.textContent='Apply easing to all keyframes';by('tlclear').hidden=true;
- const legacy=by('tlmot'),legacyHost=legacy.parentElement;legacyHost.hidden=true;
+ const legacy=by('tlmot'),legacyHost=legacy.parentElement;
+ const legacyPrefixes={gg:'Gradient:',bp:'Lines:',cg:'Construction:',io:'End card:',foil:'3D:',lc:'Chrome:',ci:'Icons:',ms:'Mockup:',rs:'Riso:'};
+ const legacyButtons=[...legacy.querySelectorAll('button')];
+ const legacyTitle=legacyHost.querySelector('.grp');if(legacyTitle)legacyTitle.textContent='Engine motion presets';
+ for(const b of legacyButtons){const old=b.onclick;if(!old)continue;b.onclick=e=>{if(LY.proj||LY.list[LY.sel]?.locked||busy||rec)return;if(TL.kf.length&&!confirm('Replace all existing keyframes on this layer?'))return;histCommit();stopPlay();const tin=TL.tin,tout=TL.tout;old.call(b,e);TL.tin=tin;TL.tout=tout;TL.playing=false;TL.dirty=true;renderTL();refresh();histCommit('Engine motion: '+b.title)};b.append(node('span','',b.title.replace(/^[^:]+: /,'')))}
+ // Preserve the engine's original, compatible presets as a secondary full-duration option.
+ const enginePresetsSync=()=>{let count=0;for(const b of legacyButtons){const pref=legacyPrefixes[S.fx],visible=!LY.proj&&S.ltype==='effect'&&(pref?b.title.startsWith(pref):S.fx==='halftone'&&!Object.values(legacyPrefixes).some(p=>b.title.startsWith(p)));b.hidden=!visible;if(visible)count++}legacyHost.hidden=count===0};
+ // Changes to the curve should immediately update the playhead and remain undoable.
+ const oldCurve=setCurve;setCurve=function(e){oldCurve(e);if(TL.sel>=0&&TL.kf[TL.sel])TL.dirty=true;LY.ver++};
+ by('curvepre').addEventListener('click',()=>histCommit('Change easing'));
+ for(const event of ['pointerup','pointercancel'])by('curvesvg').addEventListener(event,()=>histCommit('Change easing curve'));
+ const applyAll=all.onclick;all.onclick=e=>{if(!TL.kf.length)return;histCommit();applyAll.call(all,e);TL.dirty=true;refresh();histCommit('Apply easing to all keyframes')};
+ const previousChanged=changed;changed=function(key){if((key==='fx2.kind'||key==='fx3.kind')&&S.fx===key.split('.')[0])S.look=S.fx+'-'+S[S.fx].kind;previousChanged(key)};
  const fields=by('elpanel');const secs=[...fields.querySelectorAll(':scope > .sec')];for(const sec of secs){const h=sec.querySelector('h3');if(!h)continue;if(h.textContent==='Position and size')h.textContent='Transform';if(['Letterform transform','Expressive type'].includes(h.textContent)){const d=node('details','suite-design-detail'),summary=node('summary','',h.textContent);d.append(summary);for(const child of [...sec.children])if(child!==h)d.append(child);h.remove();sec.append(d)}}
  const textSec=secs.find(s=>s.querySelector('h3')?.textContent==='Text');if(textSec)fields.prepend(textSec);
  const fxPages=by('pages');
@@ -268,7 +280,7 @@ function installInspectorPolish(){
  for(const sec of fxPages.querySelectorAll('.page.on > .sec')){const host=sec.querySelector('details')||sec,content=[...host.children].filter(x=>!['H3','SUMMARY'].includes(x.tagName));sec.classList.toggle('suite-empty-section',content.length>0&&content.every(x=>x.hidden))}
  const mask=fxPages.querySelector('.page.on');if(mask&&mask.dataset.t==='mask')mask.classList.remove('suite-empty-section');
  };
- regs.push({sync:inspect});const oldStatus=tlStatus;tlStatus=function(){oldStatus();inspect()};inspect();
+ regs.push({sync(){inspect();enginePresetsSync()}});const oldStatus=tlStatus;tlStatus=function(){oldStatus();inspect()};inspect();enginePresetsSync();
 }
 
 function assertTransferable(data){if((data.layers?.list||[]).some(x=>x.s?.ltype==='element'&&x.s?.elk==='media'&&!x.m))throw Error('A video, camera or other media layer cannot be restored as editable data. Export it as a file and import it in the destination studio.')}

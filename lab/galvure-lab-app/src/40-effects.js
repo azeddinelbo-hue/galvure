@@ -251,7 +251,7 @@ function techniqueControl(modes){return {type:'html',mount(host,st,api){const ro
 /* Only expose controls actually read by the current renderer. Mode IDs remain stable for saved projects. */
 const controlsByKey={
  amount:modes.map(m=>m[1]),
- scale:'grain bayer scan slice wave random paper dust pixel emboss ascii asciidense blockglyph braille mosaic hexmosaic brickstud voxel ledmatrix lowpoly stipple pointillism crosscell diamondcell diagcell topography flowfield pixelsort motionblur radialblur gaussianblur bloom tiltshift frostglass fluteglass reedglass diamondglass hammerglass pixelglass rippleglass hexglass zigzag bayer2 bayer8 bayer16 stucki sierra highpassdither radialdither hdither vdither ddither shatterglass vitrineglass iceglass chevronglass bubbleglass jellyglass woodcut engraved cmykdots blockglitch compressglitch lofi prism diffuse oilbrush waterwash marble crystal reliefwaves forensic anaglyph'.split(' '),
+ scale:'grain bayer scan slice wave random paper dust pixel emboss ascii asciidense blockglyph braille mosaic hexmosaic brickstud voxel ledmatrix lowpoly stipple pointillism crosscell diamondcell diagcell topography flowfield pixelsort motionblur gaussianblur bloom tiltshift fluteglass reedglass diamondglass hammerglass pixelglass rippleglass hexglass zigzag bayer2 bayer8 bayer16 stucki sierra highpassdither radialdither hdither vdither ddither shatterglass vitrineglass iceglass chevronglass bubbleglass jellyglass woodcut engraved cmykdots blockglitch compressglitch lofi prism diffuse oilbrush waterwash marble crystal reliefwaves forensic anaglyph'.split(' '),
  levels:'posterize wave kaleido radial repeat ripple topography recursive comicink'.split(' '),
  angle:'rgb scan kaleido radial repeat shadow leak emboss crosscell diamondcell diagcell flowfield motionblur shear engraved cmykdots prism lensaberr marble reliefwaves recursive woodcut vitrineglass'.split(' '),
  phase:'wave radial ripple flowfield fluteglass reedglass hammerglass rippleglass zigzag radialdither vitrineglass chevronglass jellyglass signalsweep engraved thinfilm marble liquidmetal2d reliefwaves'.split(' '),
@@ -263,13 +263,14 @@ const modeHas=(kind,key)=>!!controlsByKey[key]?.includes(kind);
 const showKey=(key,filter=()=>true)=>s=>modeHas(s.kind,key)&&filter(s);
 const densityKinds=new Set('ascii asciidense blockglyph braille mosaic hexmosaic brickstud voxel ledmatrix lowpoly stipple pointillism crosscell diamondcell diagcell topography flowfield'.split(' '));
 const radiusKinds=new Set('motionblur gaussianblur bloom tiltshift'.split(' '));
-const selectMode=(kind)=>kind;
+
 const primary=[
  sl('amount','Effect strength',0,1,.01),
  sl('scale','Cells across',8,160,1,showKey('scale',s=>densityKinds.has(s.kind))),
  sl('scale','Dither resolution',12,300,1,showKey('scale',s=>dither8.has(s.kind))),
  sl('scale','Radius (inverse scale)',8,160,1,showKey('scale',s=>radiusKinds.has(s.kind))),
- sl('scale','Pattern frequency',8,300,1,showKey('scale',s=>!densityKinds.has(s.kind)&&!dither8.has(s.kind)&&!radiusKinds.has(s.kind))),
+ sl('scale','Pattern frequency',8,300,1,showKey('scale',s=>!densityKinds.has(s.kind)&&!dither8.has(s.kind)&&!radiusKinds.has(s.kind)&&!['pixelsort','anaglyph','prism','diffuse','oilbrush','waterwash'].includes(s.kind))),
+ sl('scale','Detail / offset (inverse scale)',8,160,1,showKey('scale',s=>['pixelsort','anaglyph','prism','diffuse','oilbrush','waterwash'].includes(s.kind))),
  sl('levels','Tonal bands',2,24,1,showKey('levels',s=>['posterize','topography','comicink'].includes(s.kind))),
  sl('levels','Repetitions',2,32,1,showKey('levels',s=>!['posterize','topography','comicink'].includes(s.kind))),
  sl('threshold','Threshold',0,1,.01,showKey('threshold')),
