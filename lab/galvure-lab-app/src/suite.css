@@ -491,3 +491,9 @@ body[data-suite] #panel .suite-precise-field :is(input,select){min-height:27px;p
 body[data-suite].studio #tlpanel .suite-window-head{order:-10;position:relative;z-index:6}
 body[data-suite].studio[data-studio=motion] #tlpanel .tlhead{top:32px!important}
 body[data-suite].studio :is(.suite-window-resize,.suite-float-close){z-index:8}
+
+@media(max-width:900px){
+ body[data-suite].studio:not(.inhome) .mtabs{display:none!important}
+ body[data-suite].studio:not(.inhome) #stage #ftool{display:flex!important;max-width:calc(100% - 12px);overflow-x:auto;bottom:6px;gap:1px}
+ body[data-suite].studio:not(.inhome) #stage #ftool button{width:40px;height:40px;min-width:40px}
+}

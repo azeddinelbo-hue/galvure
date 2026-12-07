@@ -183,7 +183,10 @@ function installCanvasWorkspace(){
  }
  for(const b of by('panel').querySelectorAll('.chips.ig .chip[title]'))b.setAttribute('aria-label',b.title);
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&canvasWindow&&!document.querySelector('dialog[open]')){const id=canvasWindow;openCanvasWindow(id);nav.querySelector('[data-window="'+id+'"]').focus()}});
- body.dataset.canvasWindow='';window.addEventListener('resize',layoutCanvasWindow);requestAnimationFrame(layoutCanvasWindow);
+ body.dataset.canvasWindow='';
+ const originalFit=fitView;
+ fitView=function(){originalFit();if(!ST||!matchMedia('(max-width:900px)').matches)return;const r=by('stage').getBoundingClientRect();if(!r.width||!r.height)return;const [a,b]=RATIOS[EX.ratio],pad=14,padB=64,k=Math.min((r.width-pad*2)/a,(r.height-pad-padB)/b),w=Math.max(40,a*k),h=Math.max(40,b*k);cv.style.cssText='left:'+Math.round((r.width-w)/2)+'px;top:'+Math.round(pad+(r.height-pad-padB-h)/2)+'px;width:'+Math.round(w)+'px;height:'+Math.round(h)+'px;right:auto;bottom:auto';if(VIEW)applyView()};
+ window.addEventListener('resize',layoutCanvasWindow);requestAnimationFrame(layoutCanvasWindow);
 }
 function installVisualTechniques(){
  for(const select of by('pages').querySelectorAll('.suite-technique-picker select[aria-label="Technique"]')){
