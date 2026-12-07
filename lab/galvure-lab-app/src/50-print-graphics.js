@@ -85,5 +85,26 @@ function pattern(q,W,H,s,input){
 function render(c,W,H,s,t,input){s=Object.assign({},state,s);const isPrint=printKinds.has(s.kind),usesInput=isPrint||repeats.has(s.kind);if(usesInput&&!input)return;const key=(!usesInput||input.sig!=null)?JSON.stringify([usesInput?input.sig:null,W,H,s.kind,s.ink,s.paper,s.accent,s.amount,s.scale,s.angle,s.seed,s.phase,s.weight,s.warp,s.contrast,s.threshold,s.count,s.transparent,s.progress,s.spacing,s.turn]):'';const x=c.getContext('2d');if(key&&key===ck&&cached){x.drawImage(cached,0,0);return}const out=document.createElement('canvas');out.width=W;out.height=H;const q=out.getContext('2d',{willReadFrequently:isPrint});if(isPrint)print(q,W,H,s,input);else pattern(q,W,H,s,input);x.drawImage(out,0,0);cached=out;ck=key}
 const sl=(key,label,min,max,step,show)=>({type:'slider',key,label,min,max,step,show}),pr=s=>printKinds.has(s.kind),gp=s=>!pr(s),ribbon=s=>lines.has(s.kind)||repeats.has(s.kind)||s.kind==='blobs';
 const tabs=[{id:'effect',label:'Technique',sections:[{title:'Technique',controls:[{type:'chips',key:'kind',items:modes},sl('amount','Strength',0,1,.01),sl('scale','Cells across',4,180,1,s=>!ribbon(s)&&s.kind!=='voronoi'),sl('scale','Cells across',4,35,1,s=>s.kind==='voronoi'),sl('weight','Weight',.05,1,.01),sl('angle','Angle',0,360,1),sl('seed','Seed',0,9999,1),sl('contrast','Contrast',.5,3,.01,pr),sl('threshold','Threshold',0,1,.01,pr),sl('warp','Variation / curvature',0,1,.01,gp),sl('count','Line count',3,100,1,ribbon),sl('phase','Phase',0,1,.01,ribbon),sl('progress','Progression',0,1,.01,s=>repeats.has(s.kind)),sl('spacing','Spacing',.1,1.5,.01,s=>repeats.has(s.kind)),sl('turn','Progressive rotation',-360,360,1,s=>repeats.has(s.kind))]},{title:'Palette',controls:[{type:'color',key:'ink',label:'Ink / primary'},{type:'color',key:'accent',label:'Accent',show:gp},{type:'color',key:'paper',label:'Paper / background'},{type:'toggle',key:'transparent',label:'Transparent paper / background'}]}]}];
-return {TOOL:{state,tabs,pose:['amount','weight','angle','phase','warp','contrast','threshold','progress','spacing','turn'],render},modes,printKinds};
+function techniqueControl(modes){return {type:'html',mount(host,st,api){const row=document.createElement('label'),label=document.createElement('span'),select=document.createElement('select');row.className='suite-technique-picker';label.textContent='Technique';select.setAttribute('aria-label','Technique');for(const [name,id] of modes){const o=document.createElement('option');o.value=id;o.textContent=name;select.append(o)}row.append(label,select);host.append(row);select.onchange=()=>{st.kind=select.value;api.changed('kind')};return {sync(){select.value=st.kind}}}}}
+
+const fx3Keys={
+ amount:modes.map(m=>m[1]),scale:modes.filter(m=>!lines.has(m[1])&&!repeats.has(m[1])&&m[1]!=='blobs').map(m=>m[1]),
+ weight:'distress thermal bleed dots lines crosshatch photocopy dotfield checker triangles hex truchet bowties hound rosette diamond scallop ribbons rays contours flower tunnel moire spiralribbon twisted wavegrid logogrid logospiral progressive logoarray perspective blobs'.split(' '),
+ angle:modes.filter(m=>!['atkinson','floyd','photocopy','thermal','distress','bleed'].includes(m[1])).map(m=>m[1]),
+ seed:'photocopy thermal distress voronoi truchet blobs'.split(' '),contrast:modes.slice(0,9).map(m=>m[1]),threshold:['thermal','atkinson','floyd'],
+ warp:'voronoi bowties dotfield triangles hex truchet hound rosette diamond scallop ribbons rays contours flower tunnel moire spiralribbon twisted wavegrid progressive blobs'.split(' '),
+ count:modes.filter(m=>ribbon({kind:m[1]})).map(m=>m[1]),
+ phase:'ribbons rays contours flower tunnel moire spiralribbon twisted wavegrid logospiral progressive logoarray blobs'.split(' '),
+ progress:[...repeats],spacing:[...repeats],turn:[...repeats]
+};
+const modeHas=(kind,key)=>!!fx3Keys[key]?.includes(kind);
+const vis=(key,filter=()=>true)=>s=>modeHas(s.kind,key)&&filter(s);
+const colorVisible=s=>!repeats.has(s.kind);
+tabs[0].sections=[
+ {title:'Technique',controls:[techniqueControl(modes),sl('amount','Effect strength',0,1,.01),sl('scale','Cells across',4,180,1,vis('scale',s=>s.kind!=='voronoi')),sl('scale','Cells across',4,35,1,vis('scale',s=>s.kind==='voronoi')),sl('weight','Weight / size',.05,1,.01,vis('weight')),sl('count','Number of elements',3,100,1,vis('count')),sl('contrast','Contrast',.5,3,.01,vis('contrast')),sl('threshold','Threshold',0,1,.01,vis('threshold')),sl('warp','Curvature / variation',0,1,.01,vis('warp')),sl('spacing','Spacing',.1,1.5,.01,vis('spacing'))]},
+ {title:'Color & background',controls:[{type:'color',key:'ink',label:'Ink / primary',show:colorVisible},{type:'color',key:'accent',label:'Accent',show:s=>!pr(s)&&colorVisible(s)},{type:'color',key:'paper',label:'Paper / background',show:s=>!s.transparent||pr(s)},{type:'toggle',key:'transparent',label:'Transparent background'}]},
+ {title:'Direction & variation',fold:true,show:s=>['angle','seed','phase','progress','turn'].some(k=>modeHas(s.kind,k)),controls:[sl('angle','Angle (°)',0,360,1,vis('angle')),sl('phase','Phase (cycle)',0,1,.01,vis('phase')),sl('seed','Random seed',0,9999,1,vis('seed')),sl('progress','Progression',0,1,.01,vis('progress')),sl('turn','Progressive rotation (°)',-360,360,1,vis('turn'))]}
+];
+
+return {modeHas,TOOL:{state,tabs,pose:['amount','weight','angle','phase','warp','contrast','threshold','progress','spacing','turn','scale'],render},modes,printKinds};
 })();

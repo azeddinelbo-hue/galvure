@@ -323,3 +323,43 @@ body[data-suite] .suite-tool-icon:disabled{opacity:.35;cursor:default}
 .suite-font-nav button{padding:4px 6px!important}
 .suite-font-nav button[aria-pressed=true]{border-color:var(--suite-accent)}
 .suite-dialog .suite-font-footer{flex-wrap:wrap}
+
+
+/* Practical inspector hierarchy — shared across studios. */
+body[data-suite] #panel #ptabs{display:flex;gap:3px;padding:5px 8px}
+body[data-suite] #panel #ptabs button{display:flex!important;align-items:center;justify-content:center;gap:5px;width:auto!important;min-width:0;flex:1;height:32px;padding:3px 5px;white-space:nowrap;letter-spacing:0;font-size:11px}
+body[data-suite] #panel #ptabs button[hidden]{display:none!important}
+body[data-suite] #panel #ptabs button svg{width:15px;height:15px;flex:none}
+body[data-suite] #panel #ptabs button:disabled{opacity:.38}
+body[data-suite] #panel .suite-inspector-identity{display:flex;flex-direction:column;gap:1px;padding:8px 10px;border-bottom:1px solid var(--line);min-width:0;flex:none}
+body[data-suite] #panel .suite-inspector-identity strong{font-size:13px;overflow-wrap:anywhere}
+body[data-suite] #panel .suite-inspector-identity .note{margin:0;font-size:10px;color:var(--muted)}
+body[data-suite] #panel .suite-design-title{display:none}
+body[data-suite] #panel .suite-technique-picker{display:grid;grid-template-columns:1fr;gap:4px;margin:0 0 12px}
+body[data-suite] #panel .suite-technique-picker select{width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--steel);min-height:32px}
+body[data-suite] #panel .suite-empty-section{display:none!important}
+body[data-suite] #panel .sec h3{font-size:12px;letter-spacing:0;text-transform:none}
+body[data-suite] #panel .sr{margin:8px 0}
+body[data-suite] #panel .srh{gap:4px}
+body[data-suite] #panel .srh label{min-width:0;flex:1;white-space:normal;font-size:12px}
+body[data-suite] #panel .srh .nv{width:62px;flex:none;text-align:right;font-variant-numeric:tabular-nums}
+body[data-suite] #panel .sr input[type=range]{min-height:18px}
+body[data-suite] #panel :is(button,input,select,summary):focus-visible{outline:2px solid var(--suite-accent);outline-offset:1px}
+body[data-suite] #panel details summary{cursor:pointer;padding:5px 0;font-size:12px;font-weight:600;list-style-position:inside}
+body[data-suite] #panel .suite-motion-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr));gap:8px;margin:8px 0}
+body[data-suite] #panel .suite-motion-fields label{display:flex;flex-direction:column;gap:3px;font-size:11px}
+body[data-suite] #panel .suite-motion-fields :is(input,select){width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--steel);min-width:0}
+body[data-suite] #panel .suite-motion-fields[hidden],body[data-suite] #panel .suite-motion-grid[hidden]{display:none!important}
+body[data-suite] #panel .suite-motion-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,86px),1fr));gap:5px}
+body[data-suite] #panel .suite-motion-grid button{min-height:32px;white-space:normal}
+body[data-suite] #panel .suite-keyframe-tools{padding:10px 0;border-bottom:1px solid var(--line)}
+body[data-suite] #panel .suite-keyframe-tools h3{font-size:12px;margin:0 0 5px}
+body[data-suite] #panel .suite-keyframe-row{display:flex;flex-wrap:wrap;gap:4px}
+body[data-suite] #panel .suite-keyframe-row button{min-height:30px;padding:4px 7px;font-size:11px}
+body[data-suite] #panel #curvepre{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,66px),1fr));gap:4px}
+body[data-suite] #panel #curvepre button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:100%;max-width:90px;min-height:42px;white-space:normal;font-size:10px}
+body[data-suite] #panel #curvepre button svg{height:20px;width:32px}
+body[data-suite] #panel #curveall{width:auto;height:auto;padding:6px 8px;min-height:30px}
+body[data-suite] #panel .suite-inspector-tab-label{overflow:hidden;text-overflow:ellipsis}
+@media(max-width:900px){body[data-suite] #panel #ptabs button{height:40px}body[data-suite] #panel .suite-keyframe-row button,body[data-suite] #panel .suite-motion-grid button{min-height:40px}}
+@media(prefers-reduced-motion:reduce){body[data-suite] #panel :is(button,input,select){transition:none!important;animation:none!important}}

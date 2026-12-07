@@ -125,7 +125,7 @@ function setupEditor(){suiteHead.setAttribute('role','group');suiteHead.setAttri
  designTitle=node('div','suite-design-title','Design');by('panel').prepend(designTitle);
  by('projpanel').querySelectorAll('.sec').forEach(x=>{if(x.querySelector('h3')?.textContent==='Length')x.classList.add('suite-time')});
  const originalSelect=lySelect;lySelect=function(i){originalSelect(i);if(!LY.proj&&S.ltype==='effect'&&by('panel').dataset.pt!=='anim')by('suite-effect-tab').click();else if(!LY.proj&&S.ltype==='element'&&by('panel').dataset.pt!=='anim')by('ptabs').querySelector('[data-p=design]').click()};regs.push({sync:syncInspector});resizeGrip('left','vertical',1,by('lib'));resizeGrip('right','vertical',-1,by('panel'));resizeGrip('layers','horizontal',-1,by('tlpanel'));resizeGrip('timeline','horizontal',-1,by('tlpanel'));
- window.addEventListener('resize',sizes);installLayerDrag();installEditing();installCreativeTools();const perf=node('button','suite-icon','CPU');perf.type='button';perf.setAttribute('aria-label','Toggle economy preview');perf.title='Economy preview (15 FPS, reduced resolution; export unaffected)';const syncPerf=()=>{perf.setAttribute('aria-pressed',String(PV.m==='auto'));perf.textContent=PV.m==='auto'?'CPU':'HQ'};perf.onclick=()=>{PV.m=PV.m==='auto'?1:'auto';store.set('suite.preview',PV.m);syncPerf();refresh();say(PV.m==='auto'?'Economy preview':'Full preview')};PV.m=store.get('suite.preview','auto')===1?1:'auto';syncPerf();suiteHead.append(perf);regs.push({sync:syncPerf});
+ window.addEventListener('resize',sizes);installLayerDrag();installEditing();installCreativeTools();installInspectorPolish();const perf=node('button','suite-icon','CPU');perf.type='button';perf.setAttribute('aria-label','Toggle economy preview');perf.title='Economy preview (15 FPS, reduced resolution; export unaffected)';const syncPerf=()=>{perf.setAttribute('aria-pressed',String(PV.m==='auto'));perf.textContent=PV.m==='auto'?'CPU':'HQ'};perf.onclick=()=>{PV.m=PV.m==='auto'?1:'auto';store.set('suite.preview',PV.m);syncPerf();refresh();say(PV.m==='auto'?'Economy preview':'Full preview')};PV.m=store.get('suite.preview','auto')===1?1:'auto';syncPerf();suiteHead.append(perf);regs.push({sync:syncPerf});
 }
 function installLayerDrag(){const list=by('layers');let drag=null;
  const clear=()=>{list.querySelectorAll('.suite-drop-before,.suite-drop-after,.suite-dragging').forEach(r=>r.classList.remove('suite-drop-before','suite-drop-after','suite-dragging'))};
@@ -195,13 +195,37 @@ function installCreativeTools(){
  const paste=icon('Paste compatible properties','<rect x="4" y="5" width="12" height="12"/><path d="M7 3h6v4H7z"/>',()=>{const L=current();if(!L||L.locked||!copied||copied.kind!==S.ltype||(S.ltype==='element'&&copied.elk!==S.elk)||(S.ltype==='effect'&&copied.fx!==S.fx)){say('Select an unlocked compatible layer first.',1);return}if(TL.kf.length){say('Paste is available on non-keyframed layers.',1);return}histCommit();if(S.ltype==='element'){for(const k of ['elx','ely','els','elr','elflip','elfit','elcol','elbold',...TYPE_KEYS])if(copied.s[k]!==undefined)S[k]=clone(copied.s[k])}else if(['fx2','fx3'].includes(S.fx))S[S.fx]=clone(copied.s[S.fx]);else{say('Property paste currently supports elements and CPU effects.',1);return}L.op=copied.op;L.bl=copied.bl;renderLayers();refresh();histCommit('Paste properties')});
  const vary=icon('Explore effect variations','<rect x="3" y="3" width="14" height="14" rx="2"/><circle cx="7" cy="7" r="1"/><circle cx="13" cy="13" r="1"/><circle cx="10" cy="10" r="1"/>',()=>variations());
  const before=icon('Compare selected effect','<rect x="3" y="3" width="14" height="14"/><path d="M10 3v14"/>',()=>{const L=current();if(!L||S.ltype!=='effect')return;const d=modal('Before / after','Selected effect, with the layers below it. Preview only.');const grid=node('div','suite-compare');const t=TL.head||0,sz=220,[a,b]=RATIOS[EX.ratio],w=Math.max(2,Math.round(sz*a/Math.max(a,b))),h=Math.max(2,Math.round(sz*b/Math.max(a,b)));const mk=()=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};const ls=lyStates(t),i=ls.findIndex(q=>q.L===L);if(i<0){d.append(node('p','','The selected effect is hidden.'));return}for(const [label,stack] of [['Before',ls.slice(0,i)],['After',ls.slice(0,i+1)]]){const c=mk();lyComposeS(c,c.getContext('2d'),w,h,t,stack);const item=node('div');item.append(node('p','',label),c);grid.append(item)}d.append(grid,btn('Close',close))});
- const motion=node('section','suite-motion-tools');motion.append(node('h3','','Layer motion'));by('animpage').prepend(motion);const grid=node('div','suite-motion-grid');motion.append(grid);
- const presets=[['Slide in','slide'],['Orbit','orbit'],['Float','float'],['Pulse','pulse'],['Spin','spin'],['Swing','swing'],['Pop','pop'],['Type wave','typewave'],['Effect phase','phase'],['Effect strength','strength']];
- for(const [label,k] of presets){const b=btn(label,()=>{const L=current();if(!L||L.locked)return;const isElement=S.ltype==='element',isFx=['fx2','fx3'].includes(S.fx)&&!isElement;
- if((k==='phase'||k==='strength')?!isFx:!isElement){say('Choose a compatible layer.',1);return}if(k==='typewave'&&S.elk!=='text'){say('Select a text layer.',1);return}if(TL.kf.length&&!confirm('Replace the selected layer’s existing keyframes?'))return;
- histCommit();stopPlay();if(k==='typewave')S.elstyle='wave';const base=capture(),D=TL.dur,n=k==='orbit'||k==='float'||k==='swing'?8:4,keys=[];
- for(let i=0;i<=n;i++){const u=i/n,a=u*2*Math.PI,o={};if(k==='slide')o.elx=base.elx-.6*(1-u);if(k==='orbit'){o.elx=base.elx+.15*(Math.cos(a)-1);o.ely=base.ely+.15*Math.sin(a)}if(k==='float')o.ely=base.ely+.08*Math.sin(a);if(k==='pulse')o.els=Math.max(.05,base.els*(1+.2*Math.sin(a)));if(k==='spin')o.elr=base.elr+360*u;if(k==='swing')o.elr=base.elr+25*Math.sin(a);if(k==='pop')o.els=Math.max(.05,base.els*(u===0?.1:u===.25?1.15:1));if(k==='typewave')o.elphase=u;if(k==='phase')o[S.fx+'.phase']=u;if(k==='strength')o[S.fx+'.amount']=Math.max(0,Math.min(1,base[S.fx+'.amount']*(.65+.35*Math.cos(a))));keys.push({t:u*D,pose:{...base,...o},ease:k==='spin'||k==='phase'||k==='typewave'?'linear':'ease-in-out'})}
- TL.kf=keys;TL.tin=0;TL.tout=D;TL.head=0;TL.sel=0;TL.live=true;TL.dirty=true;applyPose(keys[0].pose);renderTL();renderCurve();refresh();histCommit('Motion: '+label);say(label+' applied')});grid.append(b)}
+ const motion=node('section','suite-motion-tools');motion.append(node('h3','','Motion presets'));by('animpage').prepend(motion);
+ const meta=node('p','note'),form=node('div','suite-motion-fields'),grid=node('div','suite-motion-grid');
+ const field=(title,input)=>{const l=node('label');l.append(node('span','',title),input);form.append(l);return input};
+ const dur=node('input');dur.type='number';dur.min='.1';dur.step='.1';dur.max='60';dur.value='1';field('Duration (s)',dur);
+ const power=node('input');power.type='number';power.min='1';power.max='100';power.step='1';power.value='35';field('Motion amount (%)',power);
+ const easing=node('select');for(const [v,n] of [['auto','Recommended'],['linear','Linear'],['ease-in','Ease in'],['ease-out','Ease out'],['ease-in-out','Ease in-out'],['galvure','Smooth out'],['back-out','Overshoot']]){const o=node('option','',n);o.value=v;easing.append(o)}field('Easing',easing);
+ const start=node('select');for(const [v,n] of [['head','Playhead'],['layer','Layer start']]){const o=node('option','',n);o.value=v;start.append(o)}field('Start at',start);
+ motion.append(meta,form,grid);
+ const presets=[['Slide in','slide'],['Orbit','orbit'],['Float','float'],['Pulse','pulse'],['Spin','spin'],['Swing','swing'],['Pop in','pop'],['Type wave','typewave'],['Effect phase','phase'],['Effect strength','strength']];
+ const modeHas=(key)=>S.fx==='fx2'?FX2.modeHas(S.fx2.kind,key):S.fx==='fx3'?FX3.modeHas(S.fx3.kind,key):false;
+ const compatible=k=>!LY.proj&&(k==='phase'?S.ltype==='effect'&&modeHas('phase'):k==='strength'?S.ltype==='effect'&&modeHas('amount'):S.ltype==='element'&&(k!=='typewave'||S.elk==='text'));
+ const buttons=[];
+ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+ for(const [label,k] of presets){const b=btn(label,()=>{const L=current();if(!L||L.locked||!compatible(k)||busy||rec)return;
+  const a0=Math.max(0,L.a||0),b0=Math.min(TL.dur,L.b==null?TL.dur:L.b),at=start.value==='layer'?a0:Math.max(a0,TL.head),D=Math.min(clamp(Number(dur.value)||1,.1,60),b0-at);
+  if(D<.099){say('Move the playhead earlier in this layer or extend its duration.',1);return}
+  if(TL.kf.length&&!confirm('Replace all existing keyframes on this layer? Other layers are unchanged.'))return;
+  histCommit();stopPlay();if(k==='typewave')S.elstyle='wave';const base=capture(),v=clamp((Number(power.value)||35)/100,.01,1),n=['orbit','float','swing','pulse','strength'].includes(k)?8:k==='pop'?3:1,keys=[];
+  for(let i=0;i<=n;i++){const u=i/n,a=u*2*Math.PI,o={};if(k==='slide')o.elx=base.elx-v*.65*(1-u);
+   if(k==='orbit'){o.elx=base.elx+v*.35*(Math.cos(a)-1);o.ely=base.ely+v*.35*Math.sin(a)}
+   if(k==='float')o.ely=base.ely+v*.18*Math.sin(a);if(k==='pulse')o.els=clamp(base.els*(1+v*.5*Math.sin(a)),.05,4);
+   if(k==='spin')o.elr=base.elr+360*u;if(k==='swing')o.elr=base.elr+v*60*Math.sin(a);
+   if(k==='pop')o.els=clamp(base.els*(i===0?1-v*.85:i===1?1+v*.25:1),.05,4);
+   if(k==='typewave')o.elphase=u;if(k==='phase')o[S.fx+'.phase']=u;
+   if(k==='strength')o[S.fx+'.amount']=clamp(base[S.fx+'.amount']*(1-v*.5+v*.5*Math.cos(a)),0,1);
+   const suggested=['spin','phase','typewave','orbit'].includes(k)?'linear':k==='slide'||k==='pop'?'ease-out':'ease-in-out';
+   keys.push({t:at+u*D,pose:{...base,...o},ease:easing.value==='auto'?suggested:easing.value})
+  }
+  TL.kf=keys;TL.head=at;TL.sel=0;TL.live=true;TL.dirty=true;TL.pending=false;applyPose(keys[0].pose);renderTL();renderCurve();refresh();histCommit('Motion: '+label);say(label+' applied · '+D.toFixed(2)+' s')
+ });grid.append(b);buttons.push([k,b])}
+ regs.push({sync(){const L=current(),n=buttons.filter(([k,b])=>{b.hidden=!compatible(k);b.disabled=!L||L.locked;return !b.hidden}).length;form.hidden=!n;grid.hidden=!n;const msg=n?'Applies to the selected layer. Existing keyframes require confirmation.':'Use the timeline keyframe controls to animate this effect.';if(meta.textContent!==msg)meta.textContent=msg}});
  function variations(){
  const L=current(),id=S.fx;if(!L||L.locked||S.ltype!=='effect'||!['fx2','fx3'].includes(id)||TL.kf.length){say('Select an unlocked CPU effect without keyframes.',1);return}
  const origin=clone(S[id]),sid=L.id,prefix=id+'.',sliders=TOOL.tabs.filter(t=>t.id.startsWith(id+'-')).flatMap(t=>t.sections.flatMap(s=>s.controls)).filter(c=>c.type==='slider'&&c.key.startsWith(prefix)&&(!c.show||c.show(S))&&Number.isFinite(origin[c.key.slice(prefix.length)]));
@@ -214,6 +238,37 @@ function installCreativeTools(){
  const footer=node('footer');footer.append(btn('Generate',()=>{seed+=101;generate()}),btn('Close',close));d.append(footer);generate()
  }
  regs.push({sync(){const L=current();copy.disabled=!L;paste.disabled=!L||!!L.locked;vary.disabled=!L||L.locked||S.ltype!=='effect'||!['fx2','fx3'].includes(S.fx)||!!TL.kf.length;before.disabled=!L||S.ltype!=='effect';motion.hidden=!L;toolbar.hidden=!L}});refresh()
+}
+
+
+function installInspectorPolish(){
+ const p=by('panel'),tabs=by('ptabs'),names={design:'Design',effect:'Effect',anim:'Animate'};
+ for(const b of tabs.querySelectorAll('[data-p]')){const label=node('span','suite-inspector-tab-label',names[b.dataset.p]);b.append(label)}
+ const identity=node('div','suite-inspector-identity'),title=node('strong'),sub=node('span','note');identity.append(title,sub);by('ptabs').after(identity);
+ const opacity=by('laybar').querySelector('label');opacity.textContent='Opacity';
+ // Keep the timeline's snapshot model explicit. No misleading per-property tracks.
+ const keys=node('section','suite-keyframe-tools'),h=node('h3','','Keyframes'),hint=node('p','note'),row=node('div','suite-keyframe-row');
+ const act=(label,fn)=>btn(label,()=>{if(LY.proj||LY.list[LY.sel]?.locked||busy||rec)return;fn()});
+ const prev=act('Previous',()=>seek(-1)),next=act('Next',()=>seek(1)),add=act('Add / update',()=>{histCommit();stopPlay();addKF();TL.pending=false;renderTL();refresh();histCommit('Set keyframe')});
+ const remove=act('Delete',()=>{if(TL.sel<0)return;histCommit();stopPlay();by('tldel').click();refresh();histCommit('Delete keyframe')});
+ const clear=act('Clear all',()=>{if(!TL.kf.length||!confirm('Remove all keyframes from this layer?'))return;histCommit();by('tlclear').click();refresh();histCommit('Clear keyframes')});
+ function seek(d){stopPlay();const arr=TL.kf,eps=.001;let i=d<0?arr.findLastIndex(k=>k.t<TL.head-eps):arr.findIndex(k=>k.t>TL.head+eps);if(i<0)return;TL.sel=i;TL.head=arr[i].t;TL.live=true;TL.dirty=true;renderTL();refresh()}
+ row.append(prev,next,add,remove,clear);keys.append(h,hint,row);by('animpage').prepend(keys);
+ // The existing curve editor is retained; make its preset names visible and keep unused global templates out of this layer-specific view.
+ for(const b of by('curvepre').querySelectorAll('button')){b.append(node('span','',b.title));}
+ const all=by('curveall');all.textContent='Apply easing to all keyframes';by('tlclear').hidden=true;
+ const legacy=by('tlmot'),legacyHost=legacy.parentElement;legacyHost.hidden=true;
+ const fields=by('elpanel');const secs=[...fields.querySelectorAll(':scope > .sec')];for(const sec of secs){const h=sec.querySelector('h3');if(!h)continue;if(h.textContent==='Position and size')h.textContent='Transform';if(['Letterform transform','Expressive type'].includes(h.textContent)){const d=node('details','suite-design-detail'),summary=node('summary','',h.textContent);d.append(summary);for(const child of [...sec.children])if(child!==h)d.append(child);h.remove();sec.append(d)}}
+ const textSec=secs.find(s=>s.querySelector('h3')?.textContent==='Text');if(textSec)fields.prepend(textSec);
+ const fxPages=by('pages');
+ // Remove empty sections and hide the legacy duplicate whole-catalog controls without modifying original engine tabs.
+ const inspect=()=>{if(!active)return;const L=LY.proj?null:LY.list[LY.sel],effect=L&&S.ltype==='effect',label=LY.proj?'Project':L?.name||'No selection',desc=LY.proj?'Canvas & output':effect?'Effect layer':S.elk==='text'?'Text layer':S.elk==='shape'?'Shape layer':'Media layer';
+ if(title.textContent!==label)title.textContent=label;if(sub.textContent!==desc)sub.textContent=desc;
+ const s=TL.kf.length?TL.kf.length+' keyframe'+(TL.kf.length===1?'':'s')+' · '+TL.head.toFixed(2)+' s':'No keyframes · add one at the playhead';if(hint.textContent!==s)hint.textContent=s;prev.disabled=!L||!TL.kf.some(k=>k.t<TL.head-.001);next.disabled=!L||!TL.kf.some(k=>k.t>TL.head+.001);add.disabled=!L||!!L.locked;remove.disabled=!L||TL.sel<0;clear.disabled=!L||!TL.kf.length;
+ for(const sec of fxPages.querySelectorAll('.page.on > .sec')){const host=sec.querySelector('details')||sec,content=[...host.children].filter(x=>!['H3','SUMMARY'].includes(x.tagName));sec.classList.toggle('suite-empty-section',content.length>0&&content.every(x=>x.hidden))}
+ const mask=fxPages.querySelector('.page.on');if(mask&&mask.dataset.t==='mask')mask.classList.remove('suite-empty-section');
+ };
+ regs.push({sync:inspect});const oldStatus=tlStatus;tlStatus=function(){oldStatus();inspect()};inspect();
 }
 
 function assertTransferable(data){if((data.layers?.list||[]).some(x=>x.s?.ltype==='element'&&x.s?.elk==='media'&&!x.m))throw Error('A video, camera or other media layer cannot be restored as editable data. Export it as a file and import it in the destination studio.')}

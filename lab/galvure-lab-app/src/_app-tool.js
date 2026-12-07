@@ -17,7 +17,7 @@ function wrapCtl(id,c){const P=PX(id),o=Object.assign({},c);
   if(c.onfile)o.onfile=(f,_S,api)=>c.onfile(f,P,wapi(id,api));
   if(c.mount)o.mount=(d,_S,api)=>{const r=c.mount(d,P,wapi(id,api))||{};return r};
   return o}
-function wrapSec(id,s,extra){return Object.assign({},s,{show:S=>(S.fx||'halftone')===id,controls:s.controls.map(c=>wrapCtl(id,c))},extra||{})}
+function wrapSec(id,s,extra){return Object.assign({},s,{show:S=>(S.fx||'halftone')===id&&(!s.show||s.show(PX(id))),controls:s.controls.map(c=>wrapCtl(id,c))},extra||{})}
 function wrapMotion(id,label,[lab,fn]){return [label+': '+lab,(c,D,mk)=>{const cp=new Proxy({},{get:(_,k)=>c[id+'.'+k]});
   return fn(cp,D,(t,o,e)=>{const q={};for(const k in o)q[id+'.'+k]=o[k];return mk(t,q,e)})}]}
 const ENGCV={};
@@ -3470,7 +3470,49 @@ const ex=s=>extraSet.has(s.kind);
 tabs[0].sections[0].controls.push(sl('scale','Cell density / radius',8,160,1,s=>ex(s)&&!dither8.has(s.kind)),sl('scale','Dither resolution',12,300,1,s=>dither8.has(s.kind)),sl('levels','Contour bands',2,24,1,is('topography','recursive','comicink')),sl('angle','Direction',0,360,1,is('crosscell','diamondcell','diagcell','flowfield','motionblur','shear','engraved','cmykdots','prism','lensaberr','marble','reliefwaves','recursive')),sl('seed','Seed',0,9999,1,is('braille','stipple','pointillism','flowfield','frostglass','highpassdither','shatterglass','iceglass','bubbleglass','crystal','blockglitch','compressglitch','lofi','diffuse','pencilsketch','mezzotint','waterwash')),sl('phase','Phase',0,1,.01,is('flowfield','fluteglass','reedglass','hammerglass','rippleglass','zigzag','radialdither','vitrineglass','chevronglass','jellyglass','signalsweep','engraved','thinfilm','marble','liquidmetal2d','reliefwaves')),sl('threshold','Threshold',0,1,.01,s=>dither8.has(s.kind)||['pixelsort','bloom','blockglitch','compressglitch'].includes(s.kind)));
 tabs[0].sections.push({title:'Glyph and contour colors',show:is('ascii','asciidense','blockglyph','braille','stipple','ledmatrix','topography','edgeglow'),controls:[{type:'color',key:'dark',label:'Ink / background',show:is('ascii','asciidense','blockglyph','braille','stipple','ledmatrix')},{type:'color',key:'light',label:'Glyph / highlight',show:is('ascii','asciidense','blockglyph','braille','stipple','topography','edgeglow')}]});
 tabs[0].sections.push({title:'Ink and material palette',show:s=>dither8.has(s.kind)||['tintglass','pencilsketch','woodcut','forensic','neoncontour','engraved','mezzotint','popart','signalsweep','colorwash','waterwash','marble','liquidmetal2d'].includes(s.kind),controls:[{type:'color',key:'dark',label:'Dark ink',show:s=>dither8.has(s.kind)||['pencilsketch','woodcut','forensic','neoncontour','engraved','mezzotint','popart','marble','liquidmetal2d'].includes(s.kind)},{type:'color',key:'mid',label:'Tint / midtone',show:is('tintglass','popart','colorwash')},{type:'color',key:'light',label:'Light ink',show:s=>dither8.has(s.kind)||['pencilsketch','woodcut','forensic','neoncontour','engraved','mezzotint','popart','signalsweep','waterwash','marble','liquidmetal2d'].includes(s.kind)}]});
-return {extra,batch8,TOOL:{state,tabs,pose:['amount','threshold','scale','angle','phase','hue','saturation','gamma','black','white'],render},modes};
+function techniqueControl(modes){return {type:'html',mount(host,st,api){const row=document.createElement('label'),label=document.createElement('span'),select=document.createElement('select');row.className='suite-technique-picker';label.textContent='Technique';select.setAttribute('aria-label','Technique');for(const [name,id] of modes){const o=document.createElement('option');o.value=id;o.textContent=name;select.append(o)}row.append(label,select);host.append(row);select.onchange=()=>{st.kind=select.value;api.changed('kind')};return {sync(){select.value=st.kind}}}}}
+
+/* Only expose controls actually read by the current renderer. Mode IDs remain stable for saved projects. */
+const controlsByKey={
+ amount:modes.map(m=>m[1]),
+ scale:'grain bayer scan slice wave random paper dust pixel emboss ascii asciidense blockglyph braille mosaic hexmosaic brickstud voxel ledmatrix lowpoly stipple pointillism crosscell diamondcell diagcell topography flowfield pixelsort motionblur radialblur gaussianblur bloom tiltshift frostglass fluteglass reedglass diamondglass hammerglass pixelglass rippleglass hexglass zigzag bayer2 bayer8 bayer16 stucki sierra highpassdither radialdither hdither vdither ddither shatterglass vitrineglass iceglass chevronglass bubbleglass jellyglass woodcut engraved cmykdots blockglitch compressglitch lofi prism diffuse oilbrush waterwash marble crystal reliefwaves forensic anaglyph'.split(' '),
+ levels:'posterize wave kaleido radial repeat ripple topography recursive comicink'.split(' '),
+ angle:'rgb scan kaleido radial repeat shadow leak emboss crosscell diamondcell diagcell flowfield motionblur shear engraved cmykdots prism lensaberr marble reliefwaves recursive woodcut vitrineglass'.split(' '),
+ phase:'wave radial ripple flowfield fluteglass reedglass hammerglass rippleglass zigzag radialdither vitrineglass chevronglass jellyglass signalsweep engraved thinfilm marble liquidmetal2d reliefwaves'.split(' '),
+ threshold:'threshold solarize bayer random selective leak pixelsort bloom blockglitch compressglitch bayer2 bayer8 bayer16 stucki sierra highpassdither radialdither hdither vdither ddither'.split(' '),
+ seed:'grain slice random paper dust braille stipple pointillism flowfield frostglass highpassdither shatterglass iceglass bubbleglass crystal blockglitch compressglitch lofi diffuse pencilsketch mezzotint waterwash'.split(' '),
+ hue:['hue'],saturation:['sat'],gamma:['gamma'],black:['levels'],white:['levels']
+};
+const modeHas=(kind,key)=>!!controlsByKey[key]?.includes(kind);
+const showKey=(key,filter=()=>true)=>s=>modeHas(s.kind,key)&&filter(s);
+const densityKinds=new Set('ascii asciidense blockglyph braille mosaic hexmosaic brickstud voxel ledmatrix lowpoly stipple pointillism crosscell diamondcell diagcell topography flowfield'.split(' '));
+const radiusKinds=new Set('motionblur gaussianblur bloom tiltshift'.split(' '));
+const selectMode=(kind)=>kind;
+const primary=[
+ sl('amount','Effect strength',0,1,.01),
+ sl('scale','Cells across',8,160,1,showKey('scale',s=>densityKinds.has(s.kind))),
+ sl('scale','Dither resolution',12,300,1,showKey('scale',s=>dither8.has(s.kind))),
+ sl('scale','Radius (inverse scale)',8,160,1,showKey('scale',s=>radiusKinds.has(s.kind))),
+ sl('scale','Pattern frequency',8,300,1,showKey('scale',s=>!densityKinds.has(s.kind)&&!dither8.has(s.kind)&&!radiusKinds.has(s.kind))),
+ sl('levels','Tonal bands',2,24,1,showKey('levels',s=>['posterize','topography','comicink'].includes(s.kind))),
+ sl('levels','Repetitions',2,32,1,showKey('levels',s=>!['posterize','topography','comicink'].includes(s.kind))),
+ sl('threshold','Threshold',0,1,.01,showKey('threshold')),
+ sl('hue','Hue (°)',-180,180,1,showKey('hue')),sl('saturation','Saturation',0,3,.01,showKey('saturation')),sl('gamma','Gamma',.2,3,.01,showKey('gamma')),
+ sl('black','Black point',0,.95,.01,showKey('black')),sl('white','White point',.05,1,.01,showKey('white'))
+];
+const colorModes={
+ dark:'duotone tritone threshold bayer shadow random dust ascii asciidense blockglyph braille stipple ledmatrix bayer2 bayer8 bayer16 stucki sierra highpassdither radialdither hdither vdither ddither pencilsketch woodcut forensic neoncontour engraved mezzotint popart marble liquidmetal2d'.split(' '),
+ mid:'tritone selective tintglass popart colorwash'.split(' '),
+ light:'duotone tritone threshold bayer random dust selective leak ascii asciidense blockglyph braille stipple topography edgeglow bayer2 bayer8 bayer16 stucki sierra highpassdither radialdither hdither vdither ddither pencilsketch woodcut forensic neoncontour engraved mezzotint popart signalsweep waterwash marble liquidmetal2d'.split(' ')
+};
+const secondary=[sl('angle','Direction (°)',0,360,1,showKey('angle')),sl('phase','Phase (cycle)',0,1,.01,showKey('phase')),sl('seed','Random seed',0,9999,1,showKey('seed'))];
+tabs[0].sections=[
+ {title:'Effect',controls:[techniqueControl(modes),...primary]},
+ {title:'Color',show:s=>Object.values(colorModes).some(a=>a.includes(s.kind)),controls:[['dark','Dark / ink'],['mid','Tint / midtone'],['light','Light / highlight']].map(([key,label])=>({type:'color',key,label,show:s=>colorModes[key].includes(s.kind)}))},
+ {title:'Direction & variation',fold:true,show:s=>secondary.some(c=>c.show(s)),controls:secondary}
+];
+
+return {extra,batch8,modeHas,TOOL:{state,tabs,pose:['amount','threshold','scale','angle','phase','hue','saturation','gamma','black','white'],render},modes};
 })();
 
 /* Phase 2: print treatments and procedural graphics. No external dependencies. */
@@ -3560,7 +3602,28 @@ function pattern(q,W,H,s,input){
 function render(c,W,H,s,t,input){s=Object.assign({},state,s);const isPrint=printKinds.has(s.kind),usesInput=isPrint||repeats.has(s.kind);if(usesInput&&!input)return;const key=(!usesInput||input.sig!=null)?JSON.stringify([usesInput?input.sig:null,W,H,s.kind,s.ink,s.paper,s.accent,s.amount,s.scale,s.angle,s.seed,s.phase,s.weight,s.warp,s.contrast,s.threshold,s.count,s.transparent,s.progress,s.spacing,s.turn]):'';const x=c.getContext('2d');if(key&&key===ck&&cached){x.drawImage(cached,0,0);return}const out=document.createElement('canvas');out.width=W;out.height=H;const q=out.getContext('2d',{willReadFrequently:isPrint});if(isPrint)print(q,W,H,s,input);else pattern(q,W,H,s,input);x.drawImage(out,0,0);cached=out;ck=key}
 const sl=(key,label,min,max,step,show)=>({type:'slider',key,label,min,max,step,show}),pr=s=>printKinds.has(s.kind),gp=s=>!pr(s),ribbon=s=>lines.has(s.kind)||repeats.has(s.kind)||s.kind==='blobs';
 const tabs=[{id:'effect',label:'Technique',sections:[{title:'Technique',controls:[{type:'chips',key:'kind',items:modes},sl('amount','Strength',0,1,.01),sl('scale','Cells across',4,180,1,s=>!ribbon(s)&&s.kind!=='voronoi'),sl('scale','Cells across',4,35,1,s=>s.kind==='voronoi'),sl('weight','Weight',.05,1,.01),sl('angle','Angle',0,360,1),sl('seed','Seed',0,9999,1),sl('contrast','Contrast',.5,3,.01,pr),sl('threshold','Threshold',0,1,.01,pr),sl('warp','Variation / curvature',0,1,.01,gp),sl('count','Line count',3,100,1,ribbon),sl('phase','Phase',0,1,.01,ribbon),sl('progress','Progression',0,1,.01,s=>repeats.has(s.kind)),sl('spacing','Spacing',.1,1.5,.01,s=>repeats.has(s.kind)),sl('turn','Progressive rotation',-360,360,1,s=>repeats.has(s.kind))]},{title:'Palette',controls:[{type:'color',key:'ink',label:'Ink / primary'},{type:'color',key:'accent',label:'Accent',show:gp},{type:'color',key:'paper',label:'Paper / background'},{type:'toggle',key:'transparent',label:'Transparent paper / background'}]}]}];
-return {TOOL:{state,tabs,pose:['amount','weight','angle','phase','warp','contrast','threshold','progress','spacing','turn'],render},modes,printKinds};
+function techniqueControl(modes){return {type:'html',mount(host,st,api){const row=document.createElement('label'),label=document.createElement('span'),select=document.createElement('select');row.className='suite-technique-picker';label.textContent='Technique';select.setAttribute('aria-label','Technique');for(const [name,id] of modes){const o=document.createElement('option');o.value=id;o.textContent=name;select.append(o)}row.append(label,select);host.append(row);select.onchange=()=>{st.kind=select.value;api.changed('kind')};return {sync(){select.value=st.kind}}}}}
+
+const fx3Keys={
+ amount:modes.map(m=>m[1]),scale:modes.filter(m=>!lines.has(m[1])&&!repeats.has(m[1])&&m[1]!=='blobs').map(m=>m[1]),
+ weight:'distress thermal bleed dots lines crosshatch photocopy dotfield checker triangles hex truchet bowties hound rosette diamond scallop ribbons rays contours flower tunnel moire spiralribbon twisted wavegrid logogrid logospiral progressive logoarray perspective blobs'.split(' '),
+ angle:modes.filter(m=>!['atkinson','floyd','photocopy','thermal','distress','bleed'].includes(m[1])).map(m=>m[1]),
+ seed:'photocopy thermal distress voronoi truchet blobs'.split(' '),contrast:modes.slice(0,9).map(m=>m[1]),threshold:['thermal','atkinson','floyd'],
+ warp:'voronoi bowties dotfield triangles hex truchet hound rosette diamond scallop ribbons rays contours flower tunnel moire spiralribbon twisted wavegrid progressive blobs'.split(' '),
+ count:modes.filter(m=>ribbon({kind:m[1]})).map(m=>m[1]),
+ phase:'ribbons rays contours flower tunnel moire spiralribbon twisted wavegrid logospiral progressive logoarray blobs'.split(' '),
+ progress:[...repeats],spacing:[...repeats],turn:[...repeats]
+};
+const modeHas=(kind,key)=>!!fx3Keys[key]?.includes(kind);
+const vis=(key,filter=()=>true)=>s=>modeHas(s.kind,key)&&filter(s);
+const colorVisible=s=>!repeats.has(s.kind);
+tabs[0].sections=[
+ {title:'Technique',controls:[techniqueControl(modes),sl('amount','Effect strength',0,1,.01),sl('scale','Cells across',4,180,1,vis('scale',s=>s.kind!=='voronoi')),sl('scale','Cells across',4,35,1,vis('scale',s=>s.kind==='voronoi')),sl('weight','Weight / size',.05,1,.01,vis('weight')),sl('count','Number of elements',3,100,1,vis('count')),sl('contrast','Contrast',.5,3,.01,vis('contrast')),sl('threshold','Threshold',0,1,.01,vis('threshold')),sl('warp','Curvature / variation',0,1,.01,vis('warp')),sl('spacing','Spacing',.1,1.5,.01,vis('spacing'))]},
+ {title:'Color & background',controls:[{type:'color',key:'ink',label:'Ink / primary',show:colorVisible},{type:'color',key:'accent',label:'Accent',show:s=>!pr(s)&&colorVisible(s)},{type:'color',key:'paper',label:'Paper / background',show:s=>!s.transparent||pr(s)},{type:'toggle',key:'transparent',label:'Transparent background'}]},
+ {title:'Direction & variation',fold:true,show:s=>['angle','seed','phase','progress','turn'].some(k=>modeHas(s.kind,k)),controls:[sl('angle','Angle (°)',0,360,1,vis('angle')),sl('phase','Phase (cycle)',0,1,.01,vis('phase')),sl('seed','Random seed',0,9999,1,vis('seed')),sl('progress','Progression',0,1,.01,vis('progress')),sl('turn','Progressive rotation (°)',-360,360,1,vis('turn'))]}
+];
+
+return {modeHas,TOOL:{state,tabs,pose:['amount','weight','angle','phase','warp','contrast','threshold','progress','spacing','turn','scale'],render},modes,printKinds};
 })();
 
 /* ===== GALVURE Lab app: engine registry and extra library entries (read by the Halftone library) ===== */

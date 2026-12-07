@@ -15,7 +15,7 @@ function wrapCtl(id,c){const P=PX(id),o=Object.assign({},c);
   if(c.onfile)o.onfile=(f,_S,api)=>c.onfile(f,P,wapi(id,api));
   if(c.mount)o.mount=(d,_S,api)=>{const r=c.mount(d,P,wapi(id,api))||{};return r};
   return o}
-function wrapSec(id,s,extra){return Object.assign({},s,{show:S=>(S.fx||'halftone')===id,controls:s.controls.map(c=>wrapCtl(id,c))},extra||{})}
+function wrapSec(id,s,extra){return Object.assign({},s,{show:S=>(S.fx||'halftone')===id&&(!s.show||s.show(PX(id))),controls:s.controls.map(c=>wrapCtl(id,c))},extra||{})}
 function wrapMotion(id,label,[lab,fn]){return [label+': '+lab,(c,D,mk)=>{const cp=new Proxy({},{get:(_,k)=>c[id+'.'+k]});
   return fn(cp,D,(t,o,e)=>{const q={};for(const k in o)q[id+'.'+k]=o[k];return mk(t,q,e)})}]}
 const ENGCV={};

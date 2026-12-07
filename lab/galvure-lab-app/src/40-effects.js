@@ -246,5 +246,47 @@ const ex=s=>extraSet.has(s.kind);
 tabs[0].sections[0].controls.push(sl('scale','Cell density / radius',8,160,1,s=>ex(s)&&!dither8.has(s.kind)),sl('scale','Dither resolution',12,300,1,s=>dither8.has(s.kind)),sl('levels','Contour bands',2,24,1,is('topography','recursive','comicink')),sl('angle','Direction',0,360,1,is('crosscell','diamondcell','diagcell','flowfield','motionblur','shear','engraved','cmykdots','prism','lensaberr','marble','reliefwaves','recursive')),sl('seed','Seed',0,9999,1,is('braille','stipple','pointillism','flowfield','frostglass','highpassdither','shatterglass','iceglass','bubbleglass','crystal','blockglitch','compressglitch','lofi','diffuse','pencilsketch','mezzotint','waterwash')),sl('phase','Phase',0,1,.01,is('flowfield','fluteglass','reedglass','hammerglass','rippleglass','zigzag','radialdither','vitrineglass','chevronglass','jellyglass','signalsweep','engraved','thinfilm','marble','liquidmetal2d','reliefwaves')),sl('threshold','Threshold',0,1,.01,s=>dither8.has(s.kind)||['pixelsort','bloom','blockglitch','compressglitch'].includes(s.kind)));
 tabs[0].sections.push({title:'Glyph and contour colors',show:is('ascii','asciidense','blockglyph','braille','stipple','ledmatrix','topography','edgeglow'),controls:[{type:'color',key:'dark',label:'Ink / background',show:is('ascii','asciidense','blockglyph','braille','stipple','ledmatrix')},{type:'color',key:'light',label:'Glyph / highlight',show:is('ascii','asciidense','blockglyph','braille','stipple','topography','edgeglow')}]});
 tabs[0].sections.push({title:'Ink and material palette',show:s=>dither8.has(s.kind)||['tintglass','pencilsketch','woodcut','forensic','neoncontour','engraved','mezzotint','popart','signalsweep','colorwash','waterwash','marble','liquidmetal2d'].includes(s.kind),controls:[{type:'color',key:'dark',label:'Dark ink',show:s=>dither8.has(s.kind)||['pencilsketch','woodcut','forensic','neoncontour','engraved','mezzotint','popart','marble','liquidmetal2d'].includes(s.kind)},{type:'color',key:'mid',label:'Tint / midtone',show:is('tintglass','popart','colorwash')},{type:'color',key:'light',label:'Light ink',show:s=>dither8.has(s.kind)||['pencilsketch','woodcut','forensic','neoncontour','engraved','mezzotint','popart','signalsweep','waterwash','marble','liquidmetal2d'].includes(s.kind)}]});
-return {extra,batch8,TOOL:{state,tabs,pose:['amount','threshold','scale','angle','phase','hue','saturation','gamma','black','white'],render},modes};
+function techniqueControl(modes){return {type:'html',mount(host,st,api){const row=document.createElement('label'),label=document.createElement('span'),select=document.createElement('select');row.className='suite-technique-picker';label.textContent='Technique';select.setAttribute('aria-label','Technique');for(const [name,id] of modes){const o=document.createElement('option');o.value=id;o.textContent=name;select.append(o)}row.append(label,select);host.append(row);select.onchange=()=>{st.kind=select.value;api.changed('kind')};return {sync(){select.value=st.kind}}}}}
+
+/* Only expose controls actually read by the current renderer. Mode IDs remain stable for saved projects. */
+const controlsByKey={
+ amount:modes.map(m=>m[1]),
+ scale:'grain bayer scan slice wave random paper dust pixel emboss ascii asciidense blockglyph braille mosaic hexmosaic brickstud voxel ledmatrix lowpoly stipple pointillism crosscell diamondcell diagcell topography flowfield pixelsort motionblur radialblur gaussianblur bloom tiltshift frostglass fluteglass reedglass diamondglass hammerglass pixelglass rippleglass hexglass zigzag bayer2 bayer8 bayer16 stucki sierra highpassdither radialdither hdither vdither ddither shatterglass vitrineglass iceglass chevronglass bubbleglass jellyglass woodcut engraved cmykdots blockglitch compressglitch lofi prism diffuse oilbrush waterwash marble crystal reliefwaves forensic anaglyph'.split(' '),
+ levels:'posterize wave kaleido radial repeat ripple topography recursive comicink'.split(' '),
+ angle:'rgb scan kaleido radial repeat shadow leak emboss crosscell diamondcell diagcell flowfield motionblur shear engraved cmykdots prism lensaberr marble reliefwaves recursive woodcut vitrineglass'.split(' '),
+ phase:'wave radial ripple flowfield fluteglass reedglass hammerglass rippleglass zigzag radialdither vitrineglass chevronglass jellyglass signalsweep engraved thinfilm marble liquidmetal2d reliefwaves'.split(' '),
+ threshold:'threshold solarize bayer random selective leak pixelsort bloom blockglitch compressglitch bayer2 bayer8 bayer16 stucki sierra highpassdither radialdither hdither vdither ddither'.split(' '),
+ seed:'grain slice random paper dust braille stipple pointillism flowfield frostglass highpassdither shatterglass iceglass bubbleglass crystal blockglitch compressglitch lofi diffuse pencilsketch mezzotint waterwash'.split(' '),
+ hue:['hue'],saturation:['sat'],gamma:['gamma'],black:['levels'],white:['levels']
+};
+const modeHas=(kind,key)=>!!controlsByKey[key]?.includes(kind);
+const showKey=(key,filter=()=>true)=>s=>modeHas(s.kind,key)&&filter(s);
+const densityKinds=new Set('ascii asciidense blockglyph braille mosaic hexmosaic brickstud voxel ledmatrix lowpoly stipple pointillism crosscell diamondcell diagcell topography flowfield'.split(' '));
+const radiusKinds=new Set('motionblur gaussianblur bloom tiltshift'.split(' '));
+const selectMode=(kind)=>kind;
+const primary=[
+ sl('amount','Effect strength',0,1,.01),
+ sl('scale','Cells across',8,160,1,showKey('scale',s=>densityKinds.has(s.kind))),
+ sl('scale','Dither resolution',12,300,1,showKey('scale',s=>dither8.has(s.kind))),
+ sl('scale','Radius (inverse scale)',8,160,1,showKey('scale',s=>radiusKinds.has(s.kind))),
+ sl('scale','Pattern frequency',8,300,1,showKey('scale',s=>!densityKinds.has(s.kind)&&!dither8.has(s.kind)&&!radiusKinds.has(s.kind))),
+ sl('levels','Tonal bands',2,24,1,showKey('levels',s=>['posterize','topography','comicink'].includes(s.kind))),
+ sl('levels','Repetitions',2,32,1,showKey('levels',s=>!['posterize','topography','comicink'].includes(s.kind))),
+ sl('threshold','Threshold',0,1,.01,showKey('threshold')),
+ sl('hue','Hue (°)',-180,180,1,showKey('hue')),sl('saturation','Saturation',0,3,.01,showKey('saturation')),sl('gamma','Gamma',.2,3,.01,showKey('gamma')),
+ sl('black','Black point',0,.95,.01,showKey('black')),sl('white','White point',.05,1,.01,showKey('white'))
+];
+const colorModes={
+ dark:'duotone tritone threshold bayer shadow random dust ascii asciidense blockglyph braille stipple ledmatrix bayer2 bayer8 bayer16 stucki sierra highpassdither radialdither hdither vdither ddither pencilsketch woodcut forensic neoncontour engraved mezzotint popart marble liquidmetal2d'.split(' '),
+ mid:'tritone selective tintglass popart colorwash'.split(' '),
+ light:'duotone tritone threshold bayer random dust selective leak ascii asciidense blockglyph braille stipple topography edgeglow bayer2 bayer8 bayer16 stucki sierra highpassdither radialdither hdither vdither ddither pencilsketch woodcut forensic neoncontour engraved mezzotint popart signalsweep waterwash marble liquidmetal2d'.split(' ')
+};
+const secondary=[sl('angle','Direction (°)',0,360,1,showKey('angle')),sl('phase','Phase (cycle)',0,1,.01,showKey('phase')),sl('seed','Random seed',0,9999,1,showKey('seed'))];
+tabs[0].sections=[
+ {title:'Effect',controls:[techniqueControl(modes),...primary]},
+ {title:'Color',show:s=>Object.values(colorModes).some(a=>a.includes(s.kind)),controls:[['dark','Dark / ink'],['mid','Tint / midtone'],['light','Light / highlight']].map(([key,label])=>({type:'color',key,label,show:s=>colorModes[key].includes(s.kind)}))},
+ {title:'Direction & variation',fold:true,show:s=>secondary.some(c=>c.show(s)),controls:secondary}
+];
+
+return {extra,batch8,modeHas,TOOL:{state,tabs,pose:['amount','threshold','scale','angle','phase','hue','saturation','gamma','black','white'],render},modes};
 })();
