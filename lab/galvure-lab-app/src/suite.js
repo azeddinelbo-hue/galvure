@@ -128,11 +128,34 @@ function setupEditor(){suiteHead.setAttribute('role','group');suiteHead.setAttri
  installCanvasWorkspace();window.addEventListener('resize',sizes);installLayerDrag();installEditing();installCreativeTools();installInspectorPolish();installInspectorPrecision();installFrameTiming();installWorkflowRefinement();installVisualTechniques();installStartingLooks();const perf=node('button','suite-icon','CPU');perf.type='button';perf.setAttribute('aria-label','Toggle economy preview');perf.title='Economy preview (15 FPS, reduced resolution; export unaffected)';const syncPerf=()=>{perf.setAttribute('aria-pressed',String(PV.m==='auto'));perf.textContent=PV.m==='auto'?'CPU':'HQ'};perf.onclick=()=>{PV.m=PV.m==='auto'?1:'auto';store.set('suite.preview',PV.m);syncPerf();refresh();say(PV.m==='auto'?'Economy preview':'Full preview')};PV.m=store.get('suite.preview','auto')===1?1:'auto';syncPerf();suiteHead.append(perf);regs.push({sync:syncPerf});
 }
 let canvasWindow='';
+const canvasPanels={lib:{dock:null,w:280,h:490},panel:{dock:null,w:285,h:520},tlpanel:{dock:null,w:300,h:260}};
+function layoutCanvasWindow(){
+ const app=document.querySelector('.app'),stage=by('stage');if(!app||!stage)return;
+ const W=app.clientWidth,H=app.clientHeight;if(!W||!H)return;
+ let left=Math.min(56,Math.round(W*.15)),right=0,bottom=0;
+ if(canvasWindow){
+  const p=by(canvasWindow),state=canvasPanels[canvasWindow],small=W<700;
+  let dock=small?'bottom':state.dock||(canvasWindow==='panel'?'right':canvasWindow==='tlpanel'&&active==='motion'?'bottom':'left');
+  const widthMax=Math.max(100,Math.min(W-72,Math.floor(W*(dock==='bottom'?.86:.4))));
+  const heightMax=Math.max(90,Math.min(H-20,Math.floor(H*(dock==='bottom'?.38:.78))));
+  const width=Math.min(widthMax,Math.max(Math.min(200,widthMax),state.w));
+  const height=Math.min(heightMax,Math.max(Math.min(110,heightMax),state.h));
+  let x=dock==='right'?W-width-12:60,y=dock==='bottom'?H-height-12:12;
+  x=Math.max(0,Math.min(x,W-width));y=Math.max(0,Math.min(y,H-height));
+  for(const [k,v] of Object.entries({left:x+'px',top:y+'px',width:width+'px',height:height+'px',right:'auto',bottom:'auto'}))p.style.setProperty(k,v,'important');
+  if(dock==='left')left=Math.min(W-100,x+width+12);
+  else if(dock==='right')right=Math.min(W-left-100,W-x+12);
+  else bottom=Math.min(H-100,H-y+12);
+  p.dataset.dock=dock;
+ }
+ for(const [k,v] of Object.entries({left:left+'px',right:right+'px',top:'0px',bottom:bottom+'px',width:'auto',height:'auto',gridArea:'1 / 1 / -1 / -1'}))stage.style.setProperty(k.replace(/[A-Z]/g,m=>'-'+m.toLowerCase()),v,'important');
+ requestAnimationFrame(fitView);
+}
 function openCanvasWindow(id){
  canvasWindow=canvasWindow===id?'':id;
  body.dataset.canvasWindow=canvasWindow;
  document.querySelectorAll('.suite-float-nav button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.window===canvasWindow)));
- requestAnimationFrame(fitView);
+ layoutCanvasWindow();
 }
 function installCanvasWorkspace(){
  const app=document.querySelector('.app'),nav=node('nav','suite-float-nav');
@@ -140,9 +163,27 @@ function installCanvasWorkspace(){
  const items=[['lib','Effects and assets','<rect x="3" y="3" width="6" height="6" rx="1"/><rect x="11" y="3" width="6" height="6" rx="1"/><rect x="3" y="11" width="6" height="6" rx="1"/><rect x="11" y="11" width="6" height="6" rx="1"/>'],['tlpanel','Layers and timeline','<path d="m10 3 7 4-7 4-7-4zM3 10l7 4 7-4M3 13l7 4 7-4"/>'],['panel','Properties and effects','<path d="M3 5h14M3 10h14M3 15h14"/><circle cx="7" cy="5" r="2" fill="currentColor"/><circle cx="13" cy="10" r="2" fill="currentColor"/><circle cx="8" cy="15" r="2" fill="currentColor"/>']];
  for(const [id,label,icon] of items){const b=btn('',()=>openCanvasWindow(id),'suite-float-button');b.dataset.window=id;b.setAttribute('aria-label',label);b.setAttribute('aria-controls',id);b.setAttribute('aria-pressed','false');b.title=label;b.innerHTML='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icon+'</svg>';nav.append(b)}
  app.append(nav);
- for(const [id,label] of [['lib','Effects and assets'],['panel','Properties'],['tlpanel','Layers and timeline']]){const p=by(id),closeButton=btn('×',()=>{if(canvasWindow===id)openCanvasWindow(id)},'suite-float-close');closeButton.title='Close '+label;closeButton.setAttribute('aria-label','Close '+label);p.prepend(closeButton)}
+ for(const [id,label] of [['lib','Effects and assets'],['panel','Properties'],['tlpanel','Layers and timeline']]){
+  const p=by(id),head=node('div','suite-window-head',label),resize=btn('Resize',()=>{},'suite-window-resize'),closeButton=btn('×',()=>{if(canvasWindow===id)openCanvasWindow(id)},'suite-float-close');
+  head.tabIndex=0;head.setAttribute('role','button');head.setAttribute('aria-label','Move '+label+' window. Use left, right or down arrow keys.');head.title='Drag to move, or use arrow keys';
+  head.addEventListener('keydown',e=>{const dock={ArrowLeft:'left',ArrowRight:'right',ArrowDown:'bottom'}[e.key];if(dock){e.preventDefault();canvasPanels[id].dock=dock;layoutCanvasWindow()}});
+  head.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();head.setPointerCapture(e.pointerId);const r=p.getBoundingClientRect(),ar=app.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;let moved=false;
+   const move=ev=>{moved=true;p.style.setProperty('left',Math.max(0,Math.min(ar.width-r.width,ev.clientX-ar.left-dx))+'px','important');p.style.setProperty('top',Math.max(0,Math.min(ar.height-r.height,ev.clientY-ar.top-dy))+'px','important')};
+   const done=ev=>{head.removeEventListener('pointermove',move);head.removeEventListener('pointerup',done);head.removeEventListener('pointercancel',done);if(moved){const xx=ev.clientX-ar.left,yy=ev.clientY-ar.top;canvasPanels[id].dock=yy>ar.height*.68&&xx>ar.width*.25&&xx<ar.width*.75?'bottom':xx<ar.width/2?'left':'right'}layoutCanvasWindow()};
+   head.addEventListener('pointermove',move);head.addEventListener('pointerup',done);head.addEventListener('pointercancel',done)
+  });
+  resize.title='Drag to resize; use arrow keys for precise sizing';resize.setAttribute('aria-label','Resize '+label+' window');
+  resize.addEventListener('keydown',e=>{const d={ArrowLeft:[-16,0],ArrowRight:[16,0],ArrowUp:[0,-16],ArrowDown:[0,16]}[e.key];if(d){e.preventDefault();canvasPanels[id].w+=d[0];canvasPanels[id].h+=d[1];layoutCanvasWindow()}});
+  resize.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();resize.setPointerCapture(e.pointerId);const sx=e.clientX,sy=e.clientY,w=canvasPanels[id].w,h=canvasPanels[id].h;
+   const move=ev=>{canvasPanels[id].w=w+ev.clientX-sx;canvasPanels[id].h=h+ev.clientY-sy;layoutCanvasWindow()};
+   const done=()=>{resize.removeEventListener('pointermove',move);resize.removeEventListener('pointerup',done);resize.removeEventListener('pointercancel',done)};
+   resize.addEventListener('pointermove',move);resize.addEventListener('pointerup',done);resize.addEventListener('pointercancel',done)
+  });
+  closeButton.title='Close '+label;closeButton.setAttribute('aria-label','Close '+label);p.prepend(head,resize,closeButton)
+ }
+ for(const b of by('panel').querySelectorAll('.chips.ig .chip[title]'))b.setAttribute('aria-label',b.title);
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&canvasWindow&&!document.querySelector('dialog[open]')){const id=canvasWindow;openCanvasWindow(id);nav.querySelector('[data-window="'+id+'"]').focus()}});
- body.dataset.canvasWindow='';
+ body.dataset.canvasWindow='';window.addEventListener('resize',layoutCanvasWindow);requestAnimationFrame(layoutCanvasWindow);
 }
 function installVisualTechniques(){
  for(const select of by('pages').querySelectorAll('.suite-technique-picker select[aria-label="Technique"]')){
