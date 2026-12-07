@@ -499,3 +499,33 @@ body[data-suite].studio :is(.suite-window-resize,.suite-float-close){z-index:8}
 }
 
 @media(max-width:900px){body[data-suite].studio:not(.inhome) header{overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}body[data-suite].studio:not(.inhome) header>*{flex-shrink:0}}
+
+/* Multiple independent bento windows. */
+body[data-suite].studio:not(.inhome)[data-canvas-windows~="lib"] #lib,
+body[data-suite].studio:not(.inhome)[data-canvas-windows~="panel"] #panel,
+body[data-suite].studio:not(.inhome)[data-canvas-windows~="tlpanel"] #tlpanel{display:flex!important;flex-direction:column}
+body[data-suite] #panel[data-pt=anim] #animpage{flex:1 1 auto!important;min-height:0!important;max-height:none!important}
+@media(max-width:700px){
+ body[data-suite].studio #tlpanel{--tlw:min(45%,160px)}
+ body[data-suite].studio[data-studio=motion] #tlpanel .tlhead{width:var(--tlw);overflow-x:auto;padding-left:5px;padding-right:5px}
+}
+
+/* Keep layer identity and opacity on one compact line when space allows. */
+body[data-suite] #panel{container-type:inline-size}
+body[data-suite] #panel #ptabs{padding:2px 5px;gap:2px}
+body[data-suite] #panel #ptabs button{height:26px;padding:2px 4px;font-size:10px}
+body[data-suite] #panel .suite-creative-actions{padding:1px 5px;gap:2px}
+body[data-suite] #panel .suite-creative-actions .suite-tool-icon{width:24px;height:24px}
+body[data-suite] #panel .laybar{display:grid;grid-template-columns:minmax(60px,1fr) minmax(132px,1.5fr);align-items:center;gap:5px;padding:3px 6px}
+body[data-suite] #panel .laybar #lyname{width:100%;min-width:0;height:25px;padding:2px 5px;flex:none}
+body[data-suite] #panel .laybar .lyctl{display:grid;grid-template-columns:minmax(26px,1fr) 30px 66px;gap:3px;min-width:0;align-items:center;flex:none}
+body[data-suite] #panel .lyctl label{display:none}
+body[data-suite] #panel .lyctl input[type=range]{width:100%;min-width:0}
+body[data-suite] #panel .lyctl select{width:100%;height:25px;min-height:25px;padding:2px;font-size:10px}
+body[data-suite] #panel .lyctl output{font-size:10px;text-align:right}
+body[data-suite] #panel[data-pt=effect] .suite-fx-inspector #tabs{padding:3px 5px;gap:2px}
+body[data-suite] #panel[data-pt=effect] .suite-fx-inspector #tabs button{height:25px;min-height:25px;padding:0 7px;font-size:10px}
+body[data-suite] #panel .suite-precise-effect{padding:3px 0;gap:2px 5px}
+body[data-suite] #panel .suite-precise-effect strong{font-size:11px}
+body[data-suite] #panel .suite-precise-effect button{min-height:24px;padding:2px 5px;font-size:10px}
+@container (max-width:240px){body[data-suite] #panel .laybar{grid-template-columns:minmax(0,1fr)}body[data-suite] #panel .laybar .lyctl{grid-template-columns:minmax(24px,1fr) 30px 66px}}
