@@ -40,3 +40,6 @@ UI-only rebuild: `python -I build-suite.py`. The full `build.py` also attaches t
 
 ## Phase 1: image treatments
 16 stackable Canvas 2D treatments in Design and Motion: duotone, tritone, posterize, threshold, solarize, grain, Bayer dither, scanlines, RGB split, slice glitch, wave warp, mirror, kaleidoscope, long shadow, radial repeat and linear repeat. Use an image, logo or text layer below the effect. Existing masks, blending, history, presets and export apply. Numeric strength, threshold, scale, angle and phase can be keyframed in Motion. No new external dependencies. Browser regression and visual review pending.
+
+## Phase 2: print and procedural graphics
+22 additional looks: nine print treatments, seven procedural patterns and six ribbon/line systems. Print treatments require artwork below; patterns and line systems generate artwork directly. Controls include palette, transparency, scale, weight, angle, seed, contrast, curvature and phase. All integrate with existing effect layers and Motion keyframe parameters. No new dependencies. Browser regression and visual review pending.

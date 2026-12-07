@@ -38,3 +38,7 @@ FOILE.FX.SHAPES.filter(s=>s.id!=='cut').forEach(sh=>{const ap=s=>{s.shape=sh.id}
 ENGX.fx2={T:FX2.TOOL,name:'Image treatment'};
 LABX.cats.push({name:'Image treatments'},{name:'Distortion & repetition'});
 FX2.modes.forEach(([name,kind],i)=>{const id='fx2-'+kind,ap=s=>Object.assign(s,jclone(FX2.TOOL.state),{kind,levels:kind==='posterize'?4:kind==='kaleido'?8:kind==='radial'?6:kind==='repeat'?5:4,scale:kind==='grain'?300:kind==='bayer'?180:80});LABX.items.push({id,cat:i<10?'Image treatments':'Distortion & repetition',name,fx:'fx2',apply:engUse('fx2',id,ap),preview:engPreview('fx2',ap)})});
+
+ENGX.fx3={T:FX3.TOOL,name:'Print & procedural graphics'};
+LABX.cats.push({name:'Print treatments'},{name:'Procedural patterns'},{name:'Ribbons & line systems'});
+FX3.modes.forEach(([name,kind],i)=>{const id='fx3-'+kind,ap=s=>Object.assign(s,jclone(FX3.TOOL.state),{kind,scale:i<9?120:i===15?12:18,count:kind==='flower'?12:32});LABX.items.push({id,cat:i<9?'Print treatments':i<16?'Procedural patterns':'Ribbons & line systems',name,fx:'fx3',apply:engUse('fx3',id,ap),preview:engPreview('fx3',ap)})});
