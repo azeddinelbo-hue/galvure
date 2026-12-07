@@ -34,3 +34,8 @@ Custom glyph/SVG shapes, nesting, flocking, node maps, 3D-like materials (sphere
 
 ## Constraints
 CPU-first, render kernel capped at ~960 px long edge then resampled, deterministic by seed, no dependencies.
+
+## Status (built on galvure-lab-studios)
+Done in the Units system (FX2 `units`): shapes (12 + line, glyph, image/logo), layouts (square, hex, brick, concentric, spiral, radial, diagonal, wave rows, flow field, scan lines), mapping sources (brightness, channels, hue, saturation, alpha, edges, centre distance, angle, top-to-bottom, fake lighting, noise) and targets (size, opacity, rotation, colour, push out), palette roles with lock, style (flat, glossy, neon, embossed, nested layers, glow, edge softness, grain), variation (mirror, progressive scale, alternate rows, dropout, scatter, size variation, seed), seven starting looks, presets with rename and JSON export, undo, project save, motion-builder parameters.
+Checked: Phase 1 tests 61/61, PNG export matches preview, no slowdown seen at 160 cells in headless Chrome, 390 px width has no horizontal overflow.
+Not done: mask/text/layer-as-source mapping, per-layer variation rules, existing cellular modes sharing these controls, true 3D materials, light theme and Safari checks.

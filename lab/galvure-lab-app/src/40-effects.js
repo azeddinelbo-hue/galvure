@@ -133,14 +133,14 @@ function filtrRender(q,W,H,s,input){
 
 /* Units system: Shape x Pattern x Mapping x Palette. One engine, many identities. */
 extra.push(['Units system','units','Shape systems']);
-Object.assign(state,{shape:'circle',layout:'grid',shapeSize:.85,shapeRatio:1,shapeRadius:.3,shapeStroke:0,shapeRotate:0,shapeJitter:0,sizeVar:0,mapSource:'luma',mapTarget:'size',mapAmount:1,mapInvert:0,palette:'source',nest:1,material:'flat',glow:0,edge:0,grain:0,layoutWarp:.5,glyph:'A',shapeImg:''});
+Object.assign(state,{shape:'circle',layout:'grid',shapeSize:.85,shapeRatio:1,shapeRadius:.3,shapeStroke:0,shapeRotate:0,shapeJitter:0,sizeVar:0,mapSource:'luma',mapTarget:'size',mapAmount:1,mapInvert:0,palette:'source',nest:1,material:'flat',glow:0,edge:0,grain:0,layoutWarp:.5,glyph:'A',shapeImg:'',mirror:'none',progress:0,altRows:0,dropout:0,paletteLock:0});
 const UNIT_SHAPES=[['Circle','circle'],['Ring','ring'],['Square','square'],['Rounded','rounded'],['Vertical bar','barv'],['Horizontal bar','barh'],['Diamond','diamond'],['Triangle','triangle'],['Hexagon','hexagon'],['Star','star'],['Cross','cross'],['Pill','pill'],['Line','line'],['Glyph','glyph'],['Image / logo','image']];
 const UNIT_ICONS={circle:"<svg width='20' height='20' viewBox='0 0 20 20' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linejoin='round'><circle cx='10' cy='10' r='6' fill='currentColor'/></svg>",ring:"<svg width='20' height='20' viewBox='0 0 20 20' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linejoin='round'><circle cx='10' cy='10' r='6'/></svg>",square:"<svg width='20' height='20' viewBox='0 0 20 20' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linejoin='round'><rect x='4' y='4' width='12' height='12' fill='currentColor'/></svg>",rounded:"<svg width='20' height='20' viewBox='0 0 20 20' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linejoin='round'><rect x='4' y='4' width='12' height='12' rx='4' fill='currentColor'/></svg>",barv:"<svg width='20' height='20' viewBox='0 0 20 20' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linejoin='round'><rect x='7.5' y='3' width='5' height='14' fill='currentColor'/></svg>",barh:"<svg width='20' height='20' viewBox='0 0 20 20' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linejoin='round'><rect x='3' y='7.5' width='14' height='5' fill='currentColor'/></svg>",diamond:"<svg width='20' height='20' viewBox='0 0 20 20' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linejoin='round'><path d='M10 3l7 7-7 7-7-7z' fill='currentColor'/></svg>",triangle:"<svg width='20' height='20' viewBox='0 0 20 20' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linejoin='round'><path d='M10 3l7.5 13h-15z' fill='currentColor'/></svg>",hexagon:"<svg width='20' height='20' viewBox='0 0 20 20' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linejoin='round'><path d='M10 3l6 3.5v7L10 17l-6-3.5v-7z' fill='currentColor'/></svg>",star:"<svg width='20' height='20' viewBox='0 0 20 20' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linejoin='round'><path d='M10 2.5l2.2 4.8 5.2.6-3.9 3.5 1.1 5.2L10 14l-4.6 2.6 1.1-5.2L2.6 7.9l5.2-.6z' fill='currentColor'/></svg>",cross:"<svg width='20' height='20' viewBox='0 0 20 20' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linejoin='round'><path d='M8 3h4v5h5v4h-5v5H8v-5H3V8h5z' fill='currentColor'/></svg>",pill:"<svg width='20' height='20' viewBox='0 0 20 20' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linejoin='round'><rect x='2.5' y='6.5' width='15' height='7' rx='3.5' fill='currentColor'/></svg>",line:"<svg width='20' height='20' viewBox='0 0 20 20' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linejoin='round'><path d='M4 16L16 4'/></svg>"};
 UNIT_ICONS.glyph="<svg width='20' height='20' viewBox='0 0 20 20' fill='currentColor'><text x='10' y='15' font-size='14' font-weight='700' text-anchor='middle'>A</text></svg>";UNIT_ICONS.image="<svg width='20' height='20' viewBox='0 0 20 20' fill='none' stroke='currentColor' stroke-width='1.6'><rect x='3' y='4' width='14' height='12'/><path d='M3 14l4-4 3 3 3-3 4 4'/></svg>";
 UNIT_SHAPES.forEach(e=>{e[2]=UNIT_ICONS[e[1]]});
 let unitImgVer=0;const unitImgs=new Map();function unitImg(src){if(!src)return null;let e=unitImgs.get(src);if(!e){e={img:new Image(),ok:false};e.img.onload=()=>{e.ok=true;unitImgVer++;try{TL.dirty=true}catch(err){}};e.img.src=src;unitImgs.set(src,e)}return e.ok?e.img:null}
 const UNIT_LAYOUTS=[['Square grid','grid'],['Hex grid','hex'],['Brick','brick'],['Concentric','concentric'],['Spiral','spiral'],['Radial','radial'],['Diagonal','diagonal'],['Wave rows','wave'],['Flow field','flow'],['Scan lines','lines']];
-const UNIT_SOURCES=[['Brightness','luma'],['Red','red'],['Green','green'],['Blue','blue'],['Hue','hue'],['Saturation','sat'],['Alpha','alpha'],['Edges','edge'],['Centre distance','center'],['Angle','angle'],['Top to bottom','ydown'],['Noise','noise']];
+const UNIT_SOURCES=[['Brightness','luma'],['Red','red'],['Green','green'],['Blue','blue'],['Hue','hue'],['Saturation','sat'],['Alpha','alpha'],['Edges','edge'],['Centre distance','center'],['Angle','angle'],['Fake lighting','light'],['Top to bottom','ydown'],['Noise','noise']];
 const UNIT_MATERIALS=[['Flat','flat'],['Glossy','glossy'],['Neon','neon'],['Embossed','emboss']];
 const UNIT_TARGETS=[['Size','size'],['Opacity','opacity'],['Rotation','rotation'],['Colour','color'],['Push out','push']];
 function unitPath(x,shape,w,h,r,stroke){
@@ -172,7 +172,7 @@ function unitsRender(q,W,H,s,input){
  const src=(X,Y)=>{const i=px(X,Y);switch(s.mapSource){case 'red':return p[i]/255;case 'green':return p[i+1]/255;case 'blue':return p[i+2]/255;case 'hue':return hsv(i)[0];case 'sat':return hsv(i)[1];case 'alpha':return p[i+3]/255;
   case 'edge':{const d=Math.max(1,Math.round(step*sr*.5)*4),L=lum(i),g=Math.abs(lum(Math.max(0,i-d))-L)+Math.abs(lum(Math.min(p.length-4,i+d))-L);return cl(g*3)}
   case 'center':return cl(1-Math.hypot(X-W/2,Y-H/2)/(Math.hypot(W,H)/2));
-  case 'angle':return (Math.atan2(Y-H/2,X-W/2)/Math.PI+1)/2;case 'ydown':return cl(Y/H);case 'noise':return rnd(Math.round(X/step),Math.round(Y/step),s.seed);default:return lum(i)}};
+  case 'light':{const d=Math.max(1,Math.round(step*sr*.5))*4,i1=Math.max(0,i-d),i2=Math.min(p.length-4,i+d),i3=Math.max(0,i-d*sw),i4=Math.min(p.length-4,i+d*sw);return cl(.5+((lum(i1)-lum(i2))+(lum(i3)-lum(i4)))*1.6)}case 'angle':return (Math.atan2(Y-H/2,X-W/2)/Math.PI+1)/2;case 'ydown':return cl(Y/H);case 'noise':return rnd(Math.round(X/step),Math.round(Y/step),s.seed);default:return lum(i)}};
  const bg=rgb(s.dark),c1=rgb(s.light),c2=rgb(s.mid),mixc=(u,v,t)=>[mix(u[0],v[0],t),mix(u[1],v[1],t),mix(u[2],v[2],t)];
  const art=document.createElement('canvas');art.width=W;art.height=H;const x=art.getContext('2d');
  x.fillStyle=s.dark;x.fillRect(0,0,W,H);
@@ -188,12 +188,16 @@ function unitsRender(q,W,H,s,input){
  for(let n=0;n<pts.length;n++){
   const P=pts[n],i=P[3]===undefined?n:P[3],j=P[4]===undefined?0:P[4];
   let X=P[0],Y=P[1];if(s.shapeJitter){X+=(rnd(i,j+n%7,s.seed)-.5)*step*s.shapeJitter;Y+=(rnd(j,i+n%5,s.seed+1)-.5)*step*s.shapeJitter}
-  const k0=px(X,Y);if(!p[k0+3])continue;
-  let v=src(X,Y);if(s.mapInvert)v=1-v;v=cl(v);
+  if(s.dropout&&rnd(i+n,j,s.seed+5)<s.dropout)continue;
+  let SX=X,SY=Y;if(s.mirror==='h'||s.mirror==='quad'){if(SX>W/2)SX=W-SX}if(s.mirror==='v'||s.mirror==='quad'){if(SY>H/2)SY=H-SY}
+  const k0=px(SX,SY);if(!p[k0+3])continue;
+  let v=src(SX,SY);if(s.mapInvert)v=1-v;v=cl(v);
   let sz=1,op=1,rot=rot0+(P[2]&&s.shape!=='circle'&&s.shape!=='ring'?P[2]:0),col;
   const tg=s.mapTarget;
   if(tg==='size')sz=mix(1,Math.max(.06,v),amt);else if(tg==='opacity')op=mix(1,v,amt);else if(tg==='rotation')rot+=v*Math.PI*amt;else if(tg==='push'){const dx=X-W/2,dy=Y-H/2,d=Math.hypot(dx,dy)||1;X+=dx/d*v*step*2*amt;Y+=dy/d*v*step*2*amt}
   if(s.sizeVar)sz*=1-s.sizeVar*rnd(i+n,j,s.seed+2);
+  if(s.progress)sz*=mix(1,.25+1.5*(Y/H),Math.abs(s.progress))*(s.progress<0?1:1);
+  if(s.altRows&&(j%2||(L==='concentric'&&n%2)))sz*=1-s.altRows*.6;
   if(s.palette==='source')col=[p[k0],p[k0+1],p[k0+2]];else col=mixc(c1,c2,tg==='color'?mix(0,v,amt):0);
   if(tg==='color'&&s.palette==='source')col=mixc(col,mixc(c1,c2,v),amt);
   const size=step*s.shapeSize*sz*(L==='hex'?1.05:1);if(size<.6)continue;
@@ -306,7 +310,7 @@ let cache=null,cacheKey='';
 function render(c,W,H,s,t,input){
  const x=c.getContext('2d');if(!input)return;
  s=Object.assign({},state,s);const k=s.kind,a=cl(s.amount),r=s.angle*Math.PI/180,short=Math.min(W,H),step=Math.max(1,Math.round(short/Math.max(1,s.scale))),phase=s.phase*Math.PI*2;
- const key=input.sig==null?'':JSON.stringify([input.sig,W,H,s.kind,s.dark,s.mid,s.light,s.amount,s.threshold,s.levels,s.scale,s.angle,s.seed,s.phase,s.hue,s.saturation,s.gamma,s.black,s.white,s.warp,s.contrast,s.brightness,s.wrap,s.shape,s.layout,s.shapeSize,s.shapeRatio,s.shapeRadius,s.shapeStroke,s.shapeRotate,s.shapeJitter,s.sizeVar,s.mapSource,s.mapTarget,s.mapAmount,s.mapInvert,s.palette,s.nest,s.material,s.glow,s.edge,s.grain,s.layoutWarp,s.glyph,s.shapeImg&&s.shapeImg.length,unitImgVer]);
+ const key=input.sig==null?'':JSON.stringify([input.sig,W,H,s.kind,s.dark,s.mid,s.light,s.amount,s.threshold,s.levels,s.scale,s.angle,s.seed,s.phase,s.hue,s.saturation,s.gamma,s.black,s.white,s.warp,s.contrast,s.brightness,s.wrap,s.shape,s.layout,s.shapeSize,s.shapeRatio,s.shapeRadius,s.shapeStroke,s.shapeRotate,s.shapeJitter,s.sizeVar,s.mapSource,s.mapTarget,s.mapAmount,s.mapInvert,s.palette,s.nest,s.material,s.glow,s.edge,s.grain,s.layoutWarp,s.glyph,s.shapeImg&&s.shapeImg.length,unitImgVer,s.mirror,s.progress,s.altRows,s.dropout]);
  if(key&&key===cacheKey&&cache){x.drawImage(cache,0,0);return}
  const out=document.createElement('canvas');out.width=W;out.height=H;const q=out.getContext('2d',{willReadFrequently:true});
  if(extraSet.has(k)){(k==='units'?unitsRender:filtrSet.has(k)?filtrRender:batch8Set.has(k)?batch8Render:extendedRender)(q,W,H,s,input);x.drawImage(out,0,0);cache=out;cacheKey=key;return}
@@ -388,7 +392,7 @@ function unitsExtras(){return {type:'html',mount(host,st,api){
  const box=document.createElement('div');box.className='suite-units-extras';
  const mk=(label,el)=>{const l=document.createElement('label');l.className='suite-technique-picker';const sp=document.createElement('span');sp.textContent=label;l.append(sp,el);box.append(l)};
  const look=document.createElement('select');look.setAttribute('aria-label','Starting look');look.append(new Option('Choose a starting look…',''));UNIT_LOOKS.forEach(([n])=>look.append(new Option(n,n)));
- look.onchange=()=>{const f=UNIT_LOOKS.find(l=>l[0]===look.value);if(!f)return;Object.assign(st,f[1]);look.value='';api.changed('kind')};mk('Starting look',look);
+ look.onchange=()=>{const f=UNIT_LOOKS.find(l=>l[0]===look.value);if(!f)return;const lk=Object.assign({},f[1]);if(st.paletteLock){delete lk.dark;delete lk.mid;delete lk.light;delete lk.palette}Object.assign(st,lk);look.value='';api.changed('kind')};mk('Starting look',look);
  const g=document.createElement('input');g.type='text';g.maxLength=2;g.setAttribute('aria-label','Glyph character');g.oninput=()=>{st.glyph=g.value||'A';api.changed('glyph')};mk('Glyph (for Glyph shape)',g);
  const f=document.createElement('input');f.type='file';f.accept='image/png,image/svg+xml,image/jpeg,image/webp';f.setAttribute('aria-label','Logo or image for shape');
  f.onchange=()=>{const file=f.files[0];if(!file)return;if(file.size>600000){alert('Use an image under 600 KB.');return}const r=new FileReader();r.onload=()=>{const src=String(r.result),im=new Image();im.onload=()=>{unitImgs.set(src,{img:im,ok:true});unitImgVer++;st.shapeImg=src;st.shape='image';api.changed('shapeImg')};im.onerror=()=>alert('That image could not be read.');im.src=src};r.readAsDataURL(file)};mk('Logo / image (for Image shape)',f);
@@ -446,12 +450,13 @@ tabs[0].sections=[
  {title:'Starting look and custom units',show:is('units'),controls:[unitsExtras()]},
  {title:'Shape',show:is('units'),controls:[{type:'chips',key:'shape',items:UNIT_SHAPES},sl('shapeSize','Size',.1,1.3,.01),sl('shapeRatio','Width / height',.25,3,.01),sl('shapeRadius','Corner radius',0,.5,.01,is('units')),sl('shapeStroke','Outline (0 = solid)',0,1,.01),sl('shapeRotate','Rotation (°)',0,360,1)]},
  {title:'Style',show:is('units'),controls:[{type:'chips',key:'material',items:UNIT_MATERIALS},sl('nest','Nested layers',1,5,1),sl('glow','Glow',0,1,.01),sl('edge','Edge softness',0,1,.01),sl('grain','Grain',0,1,.01)]},
+ {title:'Variation and symmetry',show:is('units'),controls:[{type:'chips',key:'mirror',items:[['No mirror','none'],['Mirror left-right','h'],['Mirror top-bottom','v'],['Four-way','quad']]},sl('progress','Progressive scale (top to bottom)',0,1,.01),sl('altRows','Alternate rows smaller',0,1,.01),sl('dropout','Broken / dissolving',0,.9,.01)]},
  {title:'Pattern',show:is('units'),controls:[{type:'chips',key:'layout',items:UNIT_LAYOUTS},sl('shapeJitter','Scatter',0,1,.01),sl('layoutWarp','Wave / flow strength',0,1,.01,s=>['wave','flow'].includes(s.layout)),sl('sizeVar','Size variation',0,1,.01)]},
- {title:'Mapping',show:is('units'),controls:[{type:'chips',key:'mapSource',items:UNIT_SOURCES},{type:'chips',key:'mapTarget',items:UNIT_TARGETS},sl('mapAmount','Influence',0,1,.01),{type:'chips',key:'mapInvert',items:[['Normal',0],['Invert',1]]},{type:'chips',key:'palette',items:[['Picture colours','source'],['Palette','palette']]}]},
+ {title:'Mapping',show:is('units'),controls:[{type:'chips',key:'mapSource',items:UNIT_SOURCES},{type:'chips',key:'mapTarget',items:UNIT_TARGETS},sl('mapAmount','Influence',0,1,.01),{type:'chips',key:'mapInvert',items:[['Normal',0],['Invert',1]]},{type:'chips',key:'palette',items:[['Picture colours','source'],['Palette','palette']]},{type:'chips',key:'paletteLock',items:[['Palette unlocked',0],['Palette locked',1]]}]},
  {title:'Color',show:s=>Object.values(colorModes).some(a=>a.includes(s.kind)),controls:[['dark','Dark / ink'],['mid','Tint / midtone'],['light','Light / highlight']].map(([key,label])=>({type:'color',key,label,show:s=>colorModes[key].includes(s.kind)}))},
  {title:'Direction & variation',fold:true,show:s=>secondary.some(c=>c.show(s)),controls:secondary},
  {title:'Edge handling',show:s=>filtrDisplace.has(s.kind),controls:[{type:'chips',key:'wrap',items:[['Clamp','clamp'],['Repeat','repeat'],['Mirror','mirror'],['Transparent','transparent']]}]}
 ];
 
-return {extra,batch8,filtrModes,modeHas,TOOL:{state,tabs,pose:['layoutWarp','glow','edge','shapeSize','shapeRotate','mapAmount','shapeJitter','amount','threshold','scale','angle','phase','hue','saturation','gamma','black','white','warp','contrast','brightness'],render},modes};
+return {extra,batch8,filtrModes,modeHas,TOOL:{state,tabs,pose:['progress','altRows','dropout','layoutWarp','glow','edge','shapeSize','shapeRotate','mapAmount','shapeJitter','amount','threshold','scale','angle','phase','hue','saturation','gamma','black','white','warp','contrast','brightness'],render},modes};
 })();
