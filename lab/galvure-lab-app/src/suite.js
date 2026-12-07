@@ -138,7 +138,7 @@ function layoutCanvasWindow(){
   let dock=small?'bottom':state.dock||(canvasWindow==='panel'?'right':canvasWindow==='tlpanel'&&active==='motion'?'bottom':'left');
   const widthMax=Math.max(100,Math.min(W-72,Math.floor(W*(dock==='bottom'?.86:.4))));
   const heightMax=Math.max(90,Math.min(H-20,Math.floor(H*(dock==='bottom'?.38:.78))));
-  const width=Math.min(widthMax,Math.max(Math.min(200,widthMax),state.w));
+  const preferred=(canvasWindow==='tlpanel'&&active==='motion'&&dock==='bottom'&&!state.resized)?Math.min(720,W-72):state.w;const width=Math.min(widthMax,Math.max(Math.min(200,widthMax),preferred));
   const height=Math.min(heightMax,Math.max(Math.min(110,heightMax),state.h));
   let x=dock==='right'?W-width-12:60,y=dock==='bottom'?H-height-12:12;
   x=Math.max(0,Math.min(x,W-width));y=Math.max(0,Math.min(y,H-height));
@@ -173,8 +173,8 @@ function installCanvasWorkspace(){
    head.addEventListener('pointermove',move);head.addEventListener('pointerup',done);head.addEventListener('pointercancel',done)
   });
   resize.title='Drag to resize; use arrow keys for precise sizing';resize.setAttribute('aria-label','Resize '+label+' window');
-  resize.addEventListener('keydown',e=>{const d={ArrowLeft:[-16,0],ArrowRight:[16,0],ArrowUp:[0,-16],ArrowDown:[0,16]}[e.key];if(d){e.preventDefault();canvasPanels[id].w+=d[0];canvasPanels[id].h+=d[1];layoutCanvasWindow()}});
-  resize.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();resize.setPointerCapture(e.pointerId);const sx=e.clientX,sy=e.clientY,w=canvasPanels[id].w,h=canvasPanels[id].h;
+  resize.addEventListener('keydown',e=>{const d={ArrowLeft:[-16,0],ArrowRight:[16,0],ArrowUp:[0,-16],ArrowDown:[0,16]}[e.key];if(d){e.preventDefault();canvasPanels[id].resized=true;canvasPanels[id].w+=d[0];canvasPanels[id].h+=d[1];layoutCanvasWindow()}});
+  resize.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();resize.setPointerCapture(e.pointerId);const sx=e.clientX,sy=e.clientY,rect=p.getBoundingClientRect(),w=rect.width,h=rect.height;canvasPanels[id].resized=true;
    const move=ev=>{canvasPanels[id].w=w+ev.clientX-sx;canvasPanels[id].h=h+ev.clientY-sy;layoutCanvasWindow()};
    const done=()=>{resize.removeEventListener('pointermove',move);resize.removeEventListener('pointerup',done);resize.removeEventListener('pointercancel',done)};
    resize.addEventListener('pointermove',move);resize.addEventListener('pointerup',done);resize.addEventListener('pointercancel',done)
