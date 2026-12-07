@@ -110,3 +110,48 @@ body[data-suite]:not([data-studio=motion]) #projpanel .suite-time {display:none}
 @media(max-width:900px){body[data-suite]:not([data-studio=motion]) .mtabs{grid-template-columns:repeat(3,1fr)}}
 
 .suite-type-presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.suite-type-presets button{white-space:normal;font-size:12px;padding:7px 8px}
+
+/* Unified live project workspace — resizable desktop docks. */
+body[data-suite] .suite-head{margin-left:auto;gap:3px}
+body[data-suite] .suite-head .suite-icon{display:grid;place-items:center;width:35px;height:35px;padding:0;flex:none;background:transparent;border:1px solid transparent;color:var(--sub)}
+body[data-suite] .suite-head .suite-icon[aria-pressed=true]{background:var(--surf);border-color:var(--suite-accent);color:var(--fg)}
+.suite-design-title,.suite-fx-heading{font-size:12px;font-weight:600;padding:12px 14px;margin:0;border-bottom:1px solid var(--line);color:var(--fg)}
+.suite-effect-hint{font-size:12px;color:var(--sub);padding:8px 14px;line-height:1.5}
+.suite-fx-browser{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.suite-fx-inspector{position:relative;flex:0 0 var(--suite-effects,270px);min-height:100px;display:flex;flex-direction:column;border-top:1px solid var(--line);overflow:visible}
+.suite-fx-inspector[hidden],.suite-effect-hint[hidden]{display:none!important}
+.suite-fx-inspector #tabs{flex:none;overflow-x:auto}
+.suite-fx-inspector #pages{flex:1;min-height:0;overflow:auto;padding:0 12px 12px}
+.suite-fx-inspector .page:not(.on){display:none}
+.suite-fx-inspector .sec{padding:10px 0}
+.suite-grip{display:none}
+#layers .lyrow[data-i]:not(.lyproj) .lyl{cursor:grab;touch-action:none}
+#layers .suite-dragging{opacity:.45}
+#layers .suite-drop-before{box-shadow:inset 0 2px var(--suite-accent)}
+#layers .suite-drop-after{box-shadow:inset 0 -2px var(--suite-accent)}
+@media(min-width:901px){
+ body[data-suite].studio:not(.inhome) .app:not(.nolib){grid-template-columns:var(--suite-left,300px) minmax(0,1fr) var(--suite-right,320px)!important;grid-template-rows:minmax(0,1fr) var(--suite-layers,260px)!important;overflow:hidden}
+ body[data-suite].studio:not(.inhome):not([data-studio=motion]) #lib{grid-column:1;grid-row:1/3;position:relative;overflow:visible;display:flex}
+ body[data-suite].studio:not(.inhome):not([data-studio=motion]) #stage{grid-column:2;grid-row:1/3}
+ body[data-suite].studio:not(.inhome):not([data-studio=motion]) #panel{grid-column:3;grid-row:1;position:relative;overflow:visible}
+ body[data-suite].studio:not(.inhome):not([data-studio=motion]) #tlpanel{grid-column:3;grid-row:2;position:relative;height:100%;max-height:none;border:1px solid var(--line);overflow:visible}
+ body[data-suite].studio[data-studio=motion] .app:not(.nolib){grid-template-rows:minmax(0,1fr) var(--suite-timeline,220px)!important}
+ body[data-suite].studio[data-studio=motion] #lib{grid-column:1;grid-row:1;position:relative;overflow:visible}
+ body[data-suite].studio[data-studio=motion] #stage{grid-column:2;grid-row:1}
+ body[data-suite].studio[data-studio=motion] #panel{grid-column:3;grid-row:1;position:relative;overflow:visible}
+ body[data-suite].studio[data-studio=motion] #tlpanel{grid-column:1/-1;grid-row:2;position:relative;height:100%;max-height:none}
+ body[data-suite].studio #libbody{min-height:0;overflow:auto}
+ body[data-suite].studio #layers{overflow:auto}
+ body[data-suite].studio .suite-grip{display:block;position:absolute;z-index:45;touch-action:none;background:transparent;outline-offset:-2px}
+ .suite-grip:hover,.suite-grip:focus-visible{background:var(--suite-accent)!important;opacity:.75}
+ .suite-grip-left{width:8px;right:-4px;top:0;bottom:0;cursor:col-resize}
+ .suite-grip-right{width:8px;left:-4px;top:0;bottom:0;cursor:col-resize}
+ .suite-grip-layers,.suite-grip-timeline,.suite-grip-effects{height:8px;left:0;right:0;top:-4px;cursor:row-resize}
+ body[data-suite]:not([data-studio=motion]) .suite-grip-timeline,body[data-suite][data-studio=motion] .suite-grip-layers{display:none!important}
+}
+@media(max-width:900px){
+ body[data-suite] .suite-head .suite-icon{width:29px;height:30px}
+ body[data-suite] .suite-head .suite-icon svg{width:17px;height:17px}
+ .suite-fx-inspector{flex:1;min-height:0}
+ .suite-fx-browser:has(+.suite-fx-inspector:not([hidden])){flex:0 1 42%}
+}

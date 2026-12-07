@@ -9,13 +9,13 @@ const STUDIO={
  '3d':{name:'3D Studio',mode:'3d',desc:'Build dimensional objects, materials and mockups.',library:'Objects & materials'},
  type:{name:'Typography Studio',mode:'static',desc:'Compose and manipulate typographic assets.',library:'Type & effects'}
 };
-const params=new URLSearchParams(location.search),route=params.get('studio'),active=Object.hasOwn(STUDIO,route)?route:null;
+const params=new URLSearchParams(location.search),route=params.get('studio');let active=Object.hasOwn(STUDIO,route)?route:null;
 const body=document.body;body.dataset.suite='1';body.dataset.studio=active||'home';
 const by=id=>document.getElementById(id);
 const node=(tag,cl,txt)=>{const n=document.createElement(tag);if(cl)n.className=cl;if(txt!==undefined)n.textContent=txt;return n};
 const btn=(txt,fn,cl='suite-btn')=>{const b=node('button',cl,txt);b.type='button';b.onclick=fn;return b};
 const url=(studio,id,extra)=>{const u=new URL(location.href);u.search='';u.hash='';if(studio)u.searchParams.set('studio',studio);if(id)u.searchParams.set('project',id);if(extra)Object.entries(extra).forEach(([k,v])=>u.searchParams.set(k,v));return u.href};
-const mode=active?STUDIO[active].mode:'static';
+const mode=()=>active?STUDIO[active].mode:'static';
 const typeOf=r=>{if(r.studio&&STUDIO[r.studio])return r.studio;const ls=r.data?.layers?.list||[];if(ls.some(x=>['foil','lc','ci','ms'].includes(x.s?.fx)&&x.s?.ltype==='effect'))return '3d';if(ls.some(x=>x.kf?.length)||r.data?.tl?.kf?.length)return 'motion';if(ls.some(x=>x.s?.elk==='text')&&ls.every(x=>x.s?.elk==='text'||x.s?.ltype==='effect'))return 'type';return 'design'};
 const fmt=r=>r.updated?new Date(r.updated).toLocaleDateString(undefined,{month:'short',day:'numeric'}):'Template';
 const savedProjects=async()=>{const rows=await IDB.all('projects');return rows.sort((a,b)=>(b.updated||0)-(a.updated||0))};
@@ -23,8 +23,8 @@ const assetRows=async()=> (await IDB.all('templates')).filter(r=>r.suiteAsset===
 const write=IDB.put.bind(IDB);IDB.put=async function(storeName,record){if(storeName==='projects'&&active&&record.id===PRJ.id&&!record.studio)record={...record,studio:active};return write(storeName,record)};
 /* Never add an object just by entering a studio. */
 TOOL.onWorkspace=()=>{};
-const oldSet=wsSet;
-wsSet=function(id,quiet){oldSet(mode,true);if(active!=='motion'){stopPlay();TL.auto=false;paused=true}if(!quiet&&active)say(STUDIO[active].name)};
+const oldSet=wsSet;let motionTime=null;
+wsSet=function(id,quiet){oldSet(mode(),true);if(active!=='motion'){stopPlay();TL.auto=false;paused=true}if(!quiet&&active)say(STUDIO[active].name)};
 const oldAuto=libAuto;libAuto=function(){oldAuto();if(active)body.dataset.lib='open'};
 const oldHome=homeOpen;
 let suiteReady=false;
@@ -80,43 +80,68 @@ input.onchange=safe(async()=>{const f=input.files[0];input.value='';if(!f)return
 homeRender=async function(){if(!active)await renderHub()};
 homeOpen=async function(){if(!suiteReady)return;if(!active){HOME.open=true;body.classList.add('inhome');by('home').hidden=true;await renderHub();return}await saveCurrent();location.href=url(null)};
 const suiteHead=node('div','suite-head');
-if(active){by('toolname').textContent=STUDIO[active].name;document.title=STUDIO[active].name+' — GALVURE Lab';by('back').title='Back to GALVURE Lab';by('back').setAttribute('aria-label','Back to GALVURE Lab');by('back').onclick=safe(()=>go(null));suiteHead.append(btn('Studios',()=>{const d=modal('Open another studio','Resume its latest project, or start a new one.');for(const [k,v] of Object.entries(STUDIO))if(k!==active)d.append(btn(v.name,safe(()=>enter(k))));d.append(btn('Cancel',close))}),btn('Send to…',()=>transferDialog()));by('histgrp').after(suiteHead);
- by('libtitle').textContent=STUDIO[active].library;
- const libtools=node('div','suite-library-head');
- if(active==='type'){libtools.append(btn('+ Add text',()=>lyAddEl('text',null,'Text')));const presets=node('div','suite-type-presets');for(const [label,style] of [['Outline','outline'],['Stretch','plain'],['Gradient','gradient'],['Wave','wave'],['Repeat','repeat'],['Extrude','extrude']])presets.append(btn(label,()=>{if(LY.proj||S.elk!=='text')lyAddEl('text',null,'Text');S.elstyle=style;if(label==='Stretch'){S.elwide=1.65;S.eltall=.85}changed('elstyle');histCommit('Typography: '+label)}));libtools.append(presets,node('span','suite-note','Select a text layer to edit type, spacing and expressive styles.'))}
- if(active==='3d')libtools.append(node('span','suite-note','Select an object or material below to add it.'));
- if(active==='motion')libtools.append(btn('Animation presets',()=>{by('ptabs').querySelector('[data-p=anim]').click();by('animpage').scrollIntoView({block:'nearest'})}));
- libtools.append(btn('Shared assets',()=>assetsDialog()));by('libtitle').after(libtools);
- by('reset').title='Reset selected settings';by('reset').setAttribute('aria-label','Reset selected settings');
- by('projpanel').querySelectorAll('.sec').forEach(x=>{if(x.querySelector('h3')?.textContent==='Length')x.classList.add('suite-time');const p=x.querySelector('p.note');if(p)p.textContent='Select a layer to edit it. Use Export to save your artwork.'});
- const h=by('tlpanel');if(active!=='motion')h.setAttribute('aria-label',active==='3d'?'Scene layers':active==='type'?'Typography layers':'Layers');
+const studioIcons={design:'<rect x="3" y="3" width="14" height="14" rx="2"/><path d="M5 14l4-5 3 3 2-2 3 4"/>',motion:'<rect x="3" y="4" width="14" height="12" rx="2"/><path d="m8 7 5 3-5 3z"/>','3d':'<path d="m10 2 7 4v8l-7 4-7-4V6zM3 6l7 4 7-4M10 10v8"/>',type:'<path d="M4 5h12M10 5v12M7 17h6"/>'};
+const studioButtons={};
+let libtools,fxInspector,fxHint,fxBrowser,fxTabs,fxSettings,designTitle,resizeHandles=[];
+const layout=()=>store.get('suite.layout.'+active,{left:300,right:320,layers:260,timeline:220,effects:270});
+function sizes(){const app=document.querySelector('.app'),w=app.clientWidth,h=app.clientHeight,p=layout(),max=Math.max(180,w-420);const l=Math.max(180,Math.min(p.left,max-180)),r=Math.max(180,Math.min(p.right,w-l-240));app.style.setProperty('--suite-left',l+'px');app.style.setProperty('--suite-right',r+'px');app.style.setProperty('--suite-layers',Math.max(115,Math.min(p.layers,h-180))+'px');app.style.setProperty('--suite-timeline',Math.max(120,Math.min(p.timeline,h-180))+'px');app.style.setProperty('--suite-effects',Math.max(100,Math.min(p.effects,h-150))+'px');requestAnimationFrame(fitView)}
+function resizeGrip(key,orientation,sign,host){const grip=node('div','suite-grip suite-grip-'+key);grip.tabIndex=0;grip.setAttribute('role','separator');grip.setAttribute('aria-orientation',orientation);grip.setAttribute('aria-label','Resize '+key+' panel');const move=d=>{const p=layout();p[key]=Math.max(100,Math.min(2000,p[key]+d*sign));store.set('suite.layout.'+active,p);sizes()};grip.addEventListener('keydown',e=>{const d=orientation==='vertical'?{ArrowLeft:-12,ArrowRight:12}[e.key]:{ArrowUp:-12,ArrowDown:12}[e.key];if(d){e.preventDefault();move(d)}});grip.addEventListener('pointerdown',e=>{if(!matchMedia('(min-width:901px)').matches)return;e.preventDefault();grip.setPointerCapture(e.pointerId);let last=orientation==='vertical'?e.clientX:e.clientY;const drag=e=>{const n=orientation==='vertical'?e.clientX:e.clientY;move(n-last);last=n};const done=()=>{grip.removeEventListener('pointermove',drag);grip.removeEventListener('pointerup',done);grip.removeEventListener('pointercancel',done)};grip.addEventListener('pointermove',drag);grip.addEventListener('pointerup',done);grip.addEventListener('pointercancel',done)});host.append(grip);return grip}
+function syncInspector(){if(!active||!fxInspector)return;const selected=!LY.proj&&S.ltype==='effect';fxInspector.hidden=!selected;fxHint.hidden=!selected;by('panel').dataset.suiteEffect=selected?'1':'0';if(designTitle)designTitle.textContent=active==='type'?'Typography':active==='3d'?'Design / scene':'Design';}
+function refreshTools(){libtools.replaceChildren();if(active==='type'){libtools.append(btn('+ Add text',()=>lyAddEl('text',null,'Text')));const presets=node('div','suite-type-presets');for(const [label,style] of [['Outline','outline'],['Stretch','plain'],['Gradient','gradient'],['Wave','wave'],['Repeat','repeat'],['Extrude','extrude']])presets.append(btn(label,()=>{if(LY.proj||S.elk!=='text')lyAddEl('text',null,'Text');S.elstyle=style;if(label==='Stretch'){S.elwide=1.65;S.eltall=.85}changed('elstyle');histCommit('Typography: '+label)}));libtools.append(presets)}
+ if(active==='motion')libtools.append(btn('Animation presets',()=>{by('ptabs').querySelector('[data-p=anim]').click()}));
+ libtools.append(btn('Shared assets',()=>assetsDialog()),btn('Save asset',()=>transferDialog('library')));
+}
+function applyStudio(k,initial=false){if(!STUDIO[k]||(!initial&&k===active))return;if(!initial&&(busy||rec)){say('Finish the current export before switching workspace.',1);return}
+ if(!initial&&active==='motion'){motionTime={head:TL.head,auto:TL.auto};stopPlay()}
+ active=k;body.dataset.studio=k;body.dataset.lib='open';by('toolname').textContent=STUDIO[k].name;by('libtitle').textContent=k==='3d'?'Objects & materials':'Effects & graphics';document.title=STUDIO[k].name+' — GALVURE Lab';
+ for(const [id,b] of Object.entries(studioButtons))b.setAttribute('aria-pressed',String(id===k));
+ wsSet(mode(),true);if(k==='motion'){if(motionTime){TL.head=motionTime.head;TL.auto=motionTime.auto}paused=false}else{stopPlay();paused=true;TL.auto=false}
+ by('ptabs').querySelector('[data-p=design]').click();body.dataset.mp='';by('mtabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed','false'));
+ by('tlpanel').setAttribute('aria-label',k==='motion'?'Motion timeline':'Layers');refreshTools();syncInspector();sizes();
+ if(!initial){try{history.replaceState(null,'',url(k,PRJ.id))}catch(e){}autosave(true)}
+}
+function setupEditor(){suiteHead.setAttribute('role','group');suiteHead.setAttribute('aria-label','Switch workspace');for(const k of ['motion','3d','type','design']){const b=btn('',()=>applyStudio(k),'suite-icon');b.innerHTML='<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+studioIcons[k]+'</svg>';b.title=STUDIO[k].name;b.setAttribute('aria-label',STUDIO[k].name);studioButtons[k]=b;suiteHead.append(b)}by('histgrp').after(suiteHead);
+ by('back').title='Back to GALVURE Lab';by('back').setAttribute('aria-label','Back to GALVURE Lab');by('back').onclick=safe(()=>go(null));
+ libtools=node('div','suite-library-head');by('libtitle').after(libtools);
+ fxBrowser=node('div','suite-fx-browser');by('libbody').before(fxBrowser);fxBrowser.append(by('libbody'));
+ fxInspector=node('section','suite-fx-inspector');fxInspector.setAttribute('aria-label','Selected effect settings');fxInspector.append(node('h3','suite-fx-heading','Selected effect settings'),by('tabs'),by('pages'));by('lib').append(fxInspector);
+ fxHint=node('p','suite-effect-hint','Select a design or Project layer to edit its design settings. Effect parameters are in Effects & graphics.');by('laybar').after(fxHint);
+ designTitle=node('div','suite-design-title','Design');by('panel').prepend(designTitle);
+ by('projpanel').querySelectorAll('.sec').forEach(x=>{if(x.querySelector('h3')?.textContent==='Length')x.classList.add('suite-time')});
+ regs.push({sync:syncInspector});resizeGrip('left','vertical',1,by('lib'));resizeGrip('right','vertical',-1,by('panel'));resizeGrip('layers','horizontal',-1,by('tlpanel'));resizeGrip('timeline','horizontal',-1,by('tlpanel'));resizeGrip('effects','horizontal',-1,fxInspector);
+ window.addEventListener('resize',sizes);installLayerDrag();
+}
+function installLayerDrag(){const list=by('layers');let drag=null;
+ const clear=()=>{list.querySelectorAll('.suite-drop-before,.suite-drop-after,.suite-dragging').forEach(r=>r.classList.remove('suite-drop-before','suite-drop-after','suite-dragging'))};
+ const rowAt=e=>{const row=document.elementFromPoint(e.clientX,e.clientY)?.closest('.lyrow');return row&&list.contains(row)&&+row.dataset.i>=0?row:null};
+ list.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('button,input,.lyb'))return;const row=e.target.closest('.lyrow');if(!row||+row.dataset.i<0||!e.target.closest('.lyl'))return;e.stopImmediatePropagation();drag={id:e.pointerId,from:+row.dataset.i,x:e.clientX,y:e.clientY,row,moved:false};list.setPointerCapture(e.pointerId)},true);
+ list.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5)return;drag.moved=true;clear();drag.row.classList.add('suite-dragging');const row=rowAt(e);if(row){const before=e.clientY<row.getBoundingClientRect().top+row.offsetHeight/2;row.classList.add(before?'suite-drop-before':'suite-drop-after')}const r=list.getBoundingClientRect();if(e.clientY<r.top+25)list.scrollTop-=12;else if(e.clientY>r.bottom-25)list.scrollTop+=12},true);
+ const finish=(e,cancel=false)=>{if(!drag||drag.id!==e.pointerId)return;const d=drag;drag=null;const target=rowAt(e);clear();if(cancel)return;if(!d.moved){if(d.from===LY.sel&&LY.proj)lySelect(d.from);else lySelect(d.from);return}if(!target)return;let j=+target.dataset.i+(e.clientY<target.getBoundingClientRect().top+target.offsetHeight/2?1:0);if(d.from<j)j--;j=Math.max(0,Math.min(LY.list.length-1,j));if(j===d.from)return;const selected=LY.list[LY.sel];const [layer]=LY.list.splice(d.from,1);LY.list.splice(j,0,layer);LY.sel=LY.list.indexOf(selected);LY.ver++;TL.dirty=true;renderLayers();renderTL();refresh();histCommit('Reorder layer');say('Layer reordered')};
+ list.addEventListener('pointerup',finish,true);list.addEventListener('pointercancel',e=>finish(e,true),true)
 }
 function assertTransferable(data){if((data.layers?.list||[]).some(x=>x.s?.ltype==='element'&&x.s?.elk==='media'&&!x.m))throw Error('A video, camera or other media layer cannot be restored as editable data. Export it as a file and import it in the destination studio.')}
 function selectedBundle(data){const layers=data.layers;if(!layers?.list?.length)throw Error('There are no layers to transfer.');if(LY.proj)throw Error('Select a layer first.');const i=layers.sel,selected=layers.list[i];if(!selected)throw Error('Select a layer first.');const list=selected.s?.ltype==='effect'?layers.list.slice(0,i+1):[selected];return {...data,layers:{sel:list.length-1,list}}}
 async function captureBundle(scope){if(busy||rec)throw Error('Finish or cancel the current export first.');histCommit();const pack=clone(projPack()),data=scope==='layer'?selectedBundle(pack):pack;assertTransferable(data);return data}
-function transferDialog(){const d=modal('Send to studio','Create an editable copy. The original project stays in this studio. Selected effects include the layers below them.');const s=node('select');s.id='suite-target';for(const [k,v] of Object.entries(STUDIO))if(k!==active){const o=node('option','',v.name);o.value=k;s.append(o)}const lib=node('option','','Shared asset library');lib.value='library';s.append(lib);const label=node('label','','Destination');label.htmlFor=s.id;d.append(label,s);
+function transferDialog(only){const d=modal('Save shared asset','Save an editable layer bundle. Selected effects include the layers below them.');const s=node('select');s.id='suite-target';if(!only)for(const [k,v] of Object.entries(STUDIO))if(k!==active){const o=node('option','',v.name);o.value=k;s.append(o)}const lib=node('option','','Shared asset library');lib.value='library';s.append(lib);const label=node('label','','Destination');label.htmlFor=s.id;d.append(label,s);
  const scope=node('select');scope.id='suite-scope';[['project','Entire project'],['layer','Selected layer / dependent stack']].forEach(([v,l])=>{const o=node('option','',l);o.value=v;scope.append(o)});const sl=node('label','','Transfer');sl.htmlFor=scope.id;d.append(sl,scope);
  const foot=node('footer');const send=btn('Send copy',safe(async()=>{send.disabled=true;try{await saveCurrent();const data=await captureBundle(scope.value),name=scope.value==='layer'?LY.list[LY.sel].name:PRJ.name,id=newId(),thumb=thumbNow();
  if(s.value==='library'){await write('templates',{id,name,category:'Shared assets',suiteAsset:true,studio:active,data,thumb,updated:Date.now()});close();say('Saved to shared assets.')}
  else{await write('projects',{id,name:name+' — '+STUDIO[s.value].name,studio:s.value,data,thumb,updated:Date.now()});close();location.href=url(s.value,id)}
  }finally{send.disabled=false}}),'suite-btn suite-primary');foot.append(btn('Cancel',close),send);d.append(foot)}
-async function assetsDialog(){const d=modal('Shared assets','Import a reusable layer bundle into this project.');const rows=await assetRows(),g=node('div','suite-grid');for(const r of rows)g.append(projectCard(r,async()=>{assertTransferable(r.data);const now=clone(projPack()),incoming=clone(r.data.layers?.list||[]);if(!incoming.length)throw Error('This asset contains no transferable layers.');const old=now.layers.list;await lyUnpack({sel:old.length+incoming.length-1,list:old.concat(incoming)});histCommit('Import shared asset');close();say('Added '+r.name+'.')},'Layer bundle · '+fmt(r)));if(!g.children.length)d.append(node('p','suite-note','Use Send to… → Shared asset library to save your first asset.'));else d.append(g);d.append(btn('Close',close))}
+async function assetsDialog(){const d=modal('Shared assets','Import a reusable layer bundle into this project.');const rows=await assetRows(),g=node('div','suite-grid');for(const r of rows)g.append(projectCard(r,async()=>{assertTransferable(r.data);const now=clone(projPack()),incoming=clone(r.data.layers?.list||[]);if(!incoming.length)throw Error('This asset contains no transferable layers.');const old=now.layers.list;await lyUnpack({sel:old.length+incoming.length-1,list:old.concat(incoming)});histCommit('Import shared asset');close();say('Added '+r.name+'.')},'Layer bundle · '+fmt(r)));if(!g.children.length)d.append(node('p','suite-note','Use Save asset in Effects & graphics to save your first asset.'));else d.append(g);d.append(btn('Close',close))}
 function blankLayer(kind){return {name:kind==='text'?'Text':'Background',auto:false,vis:kind==='text',op:1,bl:'source-over',a:0,b:null,s:elState(kind,kind==='text'?{eltext:'TYPE'}:{elshape:'rect'}),kf:[],m:null}}
 async function newProject(){await startProject(null,'Untitled '+STUDIO[active].name.replace(' Studio',''));if(active==='type'||active==='3d'){await lyUnpack({sel:0,list:[blankLayer(active==='type'?'text':'shape')]});histReset()}await autosave(true)}
 async function boot(){
   /* Keep the original runtime's initialization, but replace its home and mode switch. */
   if(!active){HOME.open=true;body.classList.add('inhome');by('home').hidden=true;stopPlay();paused=true;await renderHub();loadScript('lib/templates.js').then(()=>{if(HOME.open&&hubView==='templates')renderHub()}).catch(()=>{});return}
-  HOME.open=false;body.classList.remove('inhome');by('home').hidden=true;wsSet(mode,true);
+  HOME.open=false;body.classList.remove('inhome');by('home').hidden=true;wsSet(mode(),true);
   const project=params.get('project'),asset=params.get('asset'),imp=params.get('import');
   if(project){const r=await IDB.get('projects',project);if(!r)throw Error('Saved project not found in this browser.');await openDraft(project)}
   else if(asset){const r=await IDB.get('templates',asset);if(!r?.suiteAsset)throw Error('Shared asset not found.');await startProject(clone(r.data),r.name);await autosave(true)}
   else if(imp){const r=await IDB.get('templates',imp);if(!r?.suiteImport)throw Error('Import file not found.');await newProject();await lyAddFile(new File([r.bytes],r.name,{type:r.mime}));await autosave(true);await IDB.del('templates',imp)}
   else await newProject();
-  body.dataset.studio=active;by('toolname').textContent=STUDIO[active].name;by('libtitle').textContent=STUDIO[active].library;wsSet(mode,true);
-  if(active==='motion'){paused=false;by('ptabs').querySelector('[data-p=anim]').click()}
-  else{paused=true;TL.auto=false;stopPlay()}
-  if(active==='3d'){const h=by('layers').querySelector('.lyhd em');if(h)h.textContent='Scene'}
-  document.title=STUDIO[active].name+' — GALVURE Lab';requestAnimationFrame(fitView);
+  setupEditor();applyStudio(active,true);try{history.replaceState(null,'',url(active,PRJ.id))}catch(e){}
+
 }
 window.addEventListener('galvure-suite-ready',()=>{suiteReady=true;boot().catch(e=>{body.dataset.suiteError='true';modal('Studio could not open',e.message||String(e)).append(btn('Return to studios',()=>{location.href=url(null)}),btn('Retry',()=>location.reload()))})},{once:true});
 /* Display the hub before engine initialization completes. No old Files screen flash. */

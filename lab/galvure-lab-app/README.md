@@ -46,3 +46,6 @@ UI-only rebuild: `python -I build-suite.py`. The full `build.py` also attaches t
 
 ## Phase 3: expressive typography
 Editable text layers now have local font-family choices, alignment, tracking, line height, independent width/height, skew, outline, fill and stroke, two-color gradient, shadow, pseudo-extrusion, outline repetition, wave and arc. GLV preserves settings. Styled text is rasterized in SVG/PDF/PSD to match preview; plain text retains legacy export. Joining scripts retain whole-line shaping. No actual font creation, glyph outline editor, font-file export or variable font axes yet. Browser testing pending.
+
+## Unified workspace layout
+Four header icons switch the active workspace in place: project ID, layers and history remain live. No duplicate project is created. Desktop panel splitters resize left effects, right design, layers/timeline and selected-effect settings; sizes are stored per studio. Effect controls are docked in the left library. Layer names can be dragged to reorder the live stack; arrow buttons remain for accessibility. Shared asset saving is separate from workspace switching. Browser tests pending.
