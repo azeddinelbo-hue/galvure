@@ -537,3 +537,21 @@ body[data-suite].studio #panel .laybar{padding:3px 6px!important}
 @media(max-width:900px){
  body[data-suite].studio #tlpanel .layers{display:block!important;position:static!important;left:auto;right:auto;bottom:auto;height:auto;max-height:none;min-height:0;flex:1;overflow:auto;border:0;border-radius:0;box-shadow:none;margin:0}
 }
+
+/* Compact timeline: playback, playhead and ruler share one strip. */
+body[data-suite].studio .suite-window-head{min-height:28px}
+body[data-suite].studio :is(.suite-window-resize,.suite-float-close){top:2px}
+body[data-suite].studio[data-studio=motion] #tlpanel .tlhead{top:28px!important;height:36px!important;padding:2px 5px!important;gap:2px!important;overflow-x:auto}
+body[data-suite].studio[data-studio=motion] #tlpanel .tlhead :is(.ib,.chip){width:28px!important;min-width:28px!important;height:28px!important;min-height:28px!important;padding:4px!important;display:grid;place-items:center;flex:none}
+body[data-suite].studio[data-studio=motion] #tlpanel #tlauto{position:relative;font-size:0}
+body[data-suite].studio[data-studio=motion] #tlpanel #tlauto svg{width:13px;height:13px}
+body[data-suite].studio[data-studio=motion] #tlpanel #tlauto::after{content:'A';position:absolute;right:2px;bottom:1px;font:700 8px/1 sans-serif;color:currentColor}
+body[data-suite].studio[data-studio=motion] #tlpanel .keyrow{height:36px!important;min-height:36px!important;align-items:start}
+body[data-suite].studio[data-studio=motion] #tlpanel .track{height:4px!important;margin:14px 14px 0 0!important}
+body[data-suite].studio[data-studio=motion] #tlpanel .track .hd{top:-14px;bottom:-14px}
+body[data-suite].studio[data-studio=motion] #tlpanel .track .hd::after{font-size:9px;padding:1px 5px;margin-bottom:1px}
+body[data-suite].studio[data-studio=motion] #tlpanel .ticks{position:absolute;top:50px;left:var(--tlw);right:14px;height:13px;margin:0;border:0;font-size:9px;pointer-events:none}
+body[data-suite] #panel .suite-keyframe-row button,body[data-suite] #panel .suite-motion-grid button{min-height:26px;padding:3px 5px;font-size:10px}
+body[data-suite] #panel .suite-keyframe-tools,body[data-suite] #panel .suite-frame-timing,body[data-suite] #panel .suite-parameter-motion{padding:6px 0}
+body[data-suite] #panel .suite-precise-field{gap:2px;font-size:10px}
+@media(max-width:700px){body[data-suite].studio[data-studio=motion] #tlpanel .tlhead :is(.ib,.chip){width:36px!important;min-width:36px!important;height:32px!important;min-height:32px!important}body[data-suite] #panel .suite-keyframe-row button,body[data-suite] #panel .suite-motion-grid button{min-height:36px}}

@@ -189,6 +189,7 @@ function installCanvasWorkspace(){
   closeButton.title='Close '+label;closeButton.setAttribute('aria-label','Close '+label);p.prepend(head,resize,closeButton)
  }
  for(const b of by('panel').querySelectorAll('.chips.ig .chip[title]'))b.setAttribute('aria-label',b.title);
+ const autoKey=by('tlauto'),keyIcon=by('tladd').querySelector('svg');if(autoKey&&keyIcon){autoKey.replaceChildren(keyIcon.cloneNode(true));autoKey.setAttribute('aria-label','Auto-key');autoKey.title='Auto-key: changing an animatable setting writes a keyframe'}
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&canvasWindow&&!document.querySelector('dialog[open]')){const id=canvasWindow;openCanvasWindow(id);nav.querySelector('[data-window="'+id+'"]').focus()}});
  body.dataset.canvasWindow='';body.dataset.canvasWindows='';
  const originalFit=fitView;
