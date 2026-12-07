@@ -443,3 +443,6 @@ body[data-suite] #panel .suite-precise-field :is(input,select){min-height:28px}
 @media(prefers-reduced-motion:reduce){.suite-float-nav *, .suite-float-close{animation:none!important;transition:none!important}}
 
 @media(min-width:601px){body[data-suite].studio:not(.inhome) :is(#lib,#panel){resize:horizontal;min-width:250px;max-width:calc(100% - 72px)}}
+
+/* Keep the stage inside the canvas workspace on every breakpoint. */
+body[data-suite].studio:not(.inhome) .app:not(.nolib) #stage{position:absolute!important;inset:0;width:100%!important;height:100%!important;min-height:0!important;overflow:hidden}
