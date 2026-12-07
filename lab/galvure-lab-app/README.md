@@ -70,3 +70,6 @@ See [editing checklist](docs/EDITING.md) for lightweight canvas and layer tools,
 
 ## CPU-first procedural graphics batch 4
 13 additional Canvas 2D modes: houndstooth-inspired tiles, eight-point rosettes, diamond lattice, scallops, spiral ribbons, twisted bands, wave grid, five artwork arrays and organic blobs. Arrays use the composited artwork below the effect; they are not editable independent vector instances. Tile density and repeat counts are bounded. No new dependency. Syntax and mocked Canvas branch checks passed; live visual verification pending.
+
+## CPU-first creative workflow batch 5
+Added selected-effect variations (FX2/FX3, deterministic seed, parameter locks, intensity and six low-resolution previews), before/after preview, compatible property copy/paste, ten layer motion presets using existing keyframes, circular/stacked/progressive type, text direction, animated type parameters and rounded/polygon/star shapes. Nonstandard shapes rasterize in interchange exports; joining scripts retain whole-line shaping. Existing keyframes require confirmation before preset replacement. Browser testing pending, syntax checks passed. No paid resources.

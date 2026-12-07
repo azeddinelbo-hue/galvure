@@ -447,26 +447,26 @@ function studioMount(){if(!ST)return;
 
 /* ---------- element layers (TOOL.studio.elements): picture, video, GIF, text, shape, webcam. Effect layers act on everything below them. ---------- */
 const ELON=!!(LY.on&&ST.elements);
-const ELDEF={ltype:'effect',elk:'none',elx:.5,ely:.5,els:1,elr:0,elflip:false,elfit:'contain',eltext:'Your text',elcol:'#FFFFFF',elbold:true,elshape:'rect',elfont:'Archivo',elstyle:'plain',elwide:1,eltall:1,eltrack:0,ellead:1.15,elskew:0,elstroke:.035,elaccent:'#A10700',elcopies:6,elspread:.18,elangle:45,elwave:.25,elphase:0,elalign:'center'};
-if(ELON){Object.assign(S,ELDEF);Object.assign(DEFAULTS,clone(ELDEF));['elx','ely','els','elr'].forEach(k=>{if(!POSE.includes(k))POSE.push(k)})}
-const TYPE_KEYS=['elfont','elstyle','elwide','eltall','eltrack','ellead','elskew','elstroke','elaccent','elcopies','elspread','elangle','elwave','elphase','elalign'];
+const ELDEF={ltype:'effect',elk:'none',elx:.5,ely:.5,els:1,elr:0,elflip:false,elfit:'contain',eltext:'Your text',elcol:'#FFFFFF',elbold:true,elshape:'rect',elfont:'Archivo',elstyle:'plain',elwide:1,eltall:1,eltrack:0,ellead:1.15,elskew:0,elstroke:.035,elaccent:'#A10700',elcopies:6,elspread:.18,elangle:45,elwave:.25,elphase:0,elalign:'center',eldirection:'inherit',elradius:2,elglyphscale:.5,elglyphturn:45,elsides:5,elround:.15,elinner:.45};
+if(ELON){Object.assign(S,ELDEF);Object.assign(DEFAULTS,clone(ELDEF));['elx','ely','els','elr',...(TOOL.id==='galvure-lab-app'?['elwide','eltall','eltrack','ellead','elskew','elstroke','elspread','elangle','elwave','elphase','elradius','elglyphscale','elglyphturn','elround','elinner']:[])].forEach(k=>{if(!POSE.includes(k))POSE.push(k)})}
+const TYPE_KEYS=['elfont','elstyle','elwide','eltall','eltrack','ellead','elskew','elstroke','elaccent','elcopies','elspread','elangle','elwave','elphase','elalign','eldirection','elradius','elglyphscale','elglyphturn','elsides','elround','elinner'];
 const typeDefaults=st=>{const q={};for(const k of TYPE_KEYS)q[k]=st[k]??ELDEF[k];return q};
 function typeRender(x,st,fs){
  const s=Object.assign({},st,typeDefaults(st)),lines=String(s.eltext||'').split('\n'),style=s.elstyle;
  const fonts={'Archivo':'Archivo, Helvetica, Arial, sans-serif','Sans':'Arial, sans-serif','Serif':'Georgia, serif','Mono':'monospace','System':'system-ui, sans-serif'};
- x.font=(s.elbold?'700 ':'400 ')+fs+'px '+(fonts[s.elfont]||fonts.Archivo);x.textBaseline='middle';x.textAlign=s.elalign;
+ x.font=(s.elbold?'700 ':'400 ')+fs+'px '+(fonts[s.elfont]||fonts.Archivo);x.textBaseline='middle';x.textAlign=s.elalign;if('direction' in x)x.direction=s.eldirection||'inherit';
  x.scale(s.elwide,s.eltall);x.transform(1,0,Math.tan(s.elskew*Math.PI/180),1,0,0);x.lineJoin='round';x.lineWidth=Math.max(.2,fs*s.elstroke);
  const nativeTracking='letterSpacing' in x;if(nativeTracking)x.letterSpacing=(fs*s.eltrack)+'px';
  const paint=(txt,xx,yy,mode)=>{if(mode==='outline')x.strokeText(txt,xx,yy);else{x.fillText(txt,xx,yy);if(mode==='both')x.strokeText(txt,xx,yy)}};
  const line=(txt,y,mode)=>{
-  const split=(style==='wave'||style==='arc')||(!nativeTracking&&s.eltrack!==0);
+  const split=['wave','arc','circle','stack','progressive'].includes(style)||(!nativeTracking&&s.eltrack!==0);
   /* Preserve shaping for Arabic and other joining scripts: no isolated glyph rendering. */
   const joining=/[\u0600-\u08ff\u0900-\u0dff]/u.test(txt);
   if(!split||joining){paint(txt,0,y,mode);return}
   const chars=typeof Intl.Segmenter==='function'?[...new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(txt)].map(z=>z.segment):Array.from(txt);
   if(!chars.length)return;const widths=chars.map(z=>x.measureText(z).width),gap=fs*s.eltrack,total=widths.reduce((a,b)=>a+b,0)+gap*(chars.length-1);let pos=s.elalign==='left'?0:s.elalign==='right'?-total:-total/2;
   x.save();x.textAlign='center';if(nativeTracking)x.letterSpacing='0px';
-  chars.forEach((ch,i)=>{const u=chars.length===1?.5:i/(chars.length-1),xx=pos+widths[i]/2;let yy=y,rot=0;if(style==='wave'){yy+=Math.sin(u*Math.PI*2+s.elphase*Math.PI*2)*fs*s.elwave;rot=Math.cos(u*Math.PI*2+s.elphase*Math.PI*2)*s.elwave*.5}if(style==='arc'){yy+=Math.pow(u-.5,2)*fs*s.elwave*4;rot=(u-.5)*s.elwave*2}x.save();x.translate(xx,yy);x.rotate(rot);paint(ch,0,0,mode);x.restore();pos+=widths[i]+gap});x.restore();
+  chars.forEach((ch,i)=>{const u=chars.length===1?.5:i/(chars.length-1);let xx=pos+widths[i]/2,yy=y,rot=0,z=1;if(style==='wave'){yy+=Math.sin(u*Math.PI*2+s.elphase*Math.PI*2)*fs*s.elwave;rot=Math.cos(u*Math.PI*2+s.elphase*Math.PI*2)*s.elwave*.5}if(style==='arc'){yy+=Math.pow(u-.5,2)*fs*s.elwave*4;rot=(u-.5)*s.elwave*2}if(style==='circle'){const a=(i/chars.length+s.elphase)*Math.PI*2;xx=Math.sin(a)*fs*s.elradius;yy=y-Math.cos(a)*fs*s.elradius;rot=a}if(style==='stack'){xx=0;yy=y+(i-(chars.length-1)/2)*fs*s.ellead}if(style==='progressive'){z=Math.max(.2,1+(u-.5)*s.elglyphscale*2);rot=(u-.5)*s.elglyphturn*Math.PI/180}x.save();x.translate(xx,yy);x.rotate(rot);x.scale(z,z);paint(ch,0,0,mode);x.restore();pos+=widths[i]+gap});x.restore();
  };
  const row=(mode)=>lines.forEach((ln,i)=>line(ln,(i-(lines.length-1)/2)*fs*s.ellead,mode));
  const n=Math.max(1,Math.min(32,Math.round(s.elcopies))),a=s.elangle*Math.PI/180,dx=Math.cos(a)*fs*s.elspread,dy=Math.sin(a)*fs*s.elspread;
@@ -478,7 +478,7 @@ function typeRender(x,st,fs){
 const lyTypeOf=(L,i)=>ELON?((i===LY.sel?S:L.s).ltype||'effect'):'effect';
 function elDraw(x,L,st,W,Hh,t){const m=Math.min(W,Hh),sc=st.els;x.save();x.translate(W*st.elx,Hh*st.ely);x.rotate(st.elr*Math.PI/180);if(st.elflip)x.scale(-1,1);
   if(st.elk==='text'){typeRender(x,st,m*.12*sc)}
-  else if(st.elk==='shape'){const s=m*.4*sc;x.fillStyle=st.elcol;x.beginPath();if(st.elshape==='ellipse')x.ellipse(0,0,s/2,s/2,0,0,Math.PI*2);else x.rect(-s/2,-s/2,s,s);x.fill()}
+  else if(st.elk==='shape'){const s=m*.4*sc;x.fillStyle=st.elcol;x.beginPath();if(st.elshape==='ellipse')x.ellipse(0,0,s/2,s/2,0,0,Math.PI*2);else if(st.elshape==='rounded'&&typeof x.roundRect==='function')x.roundRect(-s/2,-s/2,s,s,s*Math.max(0,Math.min(.5,st.elround)));else if(['polygon','star'].includes(st.elshape)){const n=Math.max(3,Math.min(16,Math.round(st.elsides||5))),star=st.elshape==='star',N=star?n*2:n;for(let i=0;i<N;i++){const a=i/N*Math.PI*2-Math.PI/2,r=s*.5*(star&&i%2?st.elinner:1);i?x.lineTo(Math.cos(a)*r,Math.sin(a)*r):x.moveTo(Math.cos(a)*r,Math.sin(a)*r)}x.closePath()}else x.rect(-s/2,-s/2,s,s);x.fill()}
   else if(L.media){const d=L.media.at(t-L.a);const sw=d&&(d.videoWidth||d.naturalWidth||d.width),sh=d&&(d.videoHeight||d.naturalHeight||d.height);
     if(sw&&sh){const f=(st.elfit==='cover'?Math.max(W/sw,Hh/sh):Math.min(W/sw,Hh/sh))*sc;x.drawImage(d,-sw*f/2,-sh*f/2,sw*f,sh*f)}}
   x.restore()}
@@ -528,12 +528,12 @@ function elPanelBuild(){const host=$('elpanel'),B=(list,h)=>list.forEach(c=>{con
   sec('Text',isT,[{type:'text',key:'eltext',label:'Your text',max:80},{type:'color',key:'elcol',label:'Colour'},{type:'toggle',key:'elbold',label:'Bold'}]);
   if(TOOL.id==='galvure-lab-app'){
     const sl=(key,label,min,max,step=.01)=>({type:'slider',key,label,min,max,step});
-    sec('Typeface & spacing',isT,[{type:'chips',key:'elfont',items:[['Archivo','Archivo'],['Sans','Sans'],['Serif','Serif'],['Mono','Mono'],['System','System']]},{type:'chips',key:'elalign',items:[['Left','left'],['Centre','center'],['Right','right']]},sl('eltrack','Tracking',-.12,.6),sl('ellead','Line height',.6,2.5)]);
+    sec('Typeface & spacing',isT,[{type:'chips',key:'elfont',items:[['Archivo','Archivo'],['Sans','Sans'],['Serif','Serif'],['Mono','Mono'],['System','System']]},{type:'chips',key:'elalign',items:[['Left','left'],['Centre','center'],['Right','right']]},{type:'chips',key:'eldirection',items:[['Auto','inherit'],['LTR','ltr'],['RTL','rtl']]},sl('eltrack','Tracking',-.12,.6),sl('ellead','Line height',.6,2.5)]);
     sec('Letterform transform',isT,[sl('elwide','Width',.25,3),sl('eltall','Height',.25,3),sl('elskew','Skew',-45,45,1)]);
-    sec('Expressive type',isT,[{type:'chips',key:'elstyle',items:[['Plain','plain'],['Outline','outline'],['Fill + stroke','stroke'],['Gradient','gradient'],['Long shadow','shadow'],['Extrusion','extrude'],['Repeat','repeat'],['Wave','wave'],['Arc','arc']]},{type:'color',key:'elaccent',label:'Accent / stroke'},{...sl('elstroke','Outline weight',.005,.2,.005),show:S=>['outline','stroke','repeat'].includes(S.elstyle)},{...sl('elcopies','Copies',1,32,1),show:S=>['shadow','extrude','repeat'].includes(S.elstyle)},{...sl('elspread','Depth / spacing',0,1),show:S=>['shadow','extrude','repeat'].includes(S.elstyle)},{...sl('elangle','Direction',0,360,1),show:S=>['shadow','extrude','repeat'].includes(S.elstyle)},{...sl('elwave','Curvature',0,1),show:S=>['wave','arc'].includes(S.elstyle)},{...sl('elphase','Wave phase',0,1),show:S=>S.elstyle==='wave'}]);
+    sec('Expressive type',isT,[{type:'chips',key:'elstyle',items:[['Plain','plain'],['Outline','outline'],['Fill + stroke','stroke'],['Gradient','gradient'],['Long shadow','shadow'],['Extrusion','extrude'],['Repeat','repeat'],['Wave','wave'],['Arc','arc'],['Circular','circle'],['Stack','stack'],['Progressive glyphs','progressive']]},{type:'color',key:'elaccent',label:'Accent / stroke'},{...sl('elstroke','Outline weight',.005,.2,.005),show:S=>['outline','stroke','repeat'].includes(S.elstyle)},{...sl('elcopies','Copies',1,32,1),show:S=>['shadow','extrude','repeat'].includes(S.elstyle)},{...sl('elspread','Depth / spacing',0,1),show:S=>['shadow','extrude','repeat'].includes(S.elstyle)},{...sl('elangle','Direction',0,360,1),show:S=>['shadow','extrude','repeat'].includes(S.elstyle)},{...sl('elwave','Curvature',0,1),show:S=>['wave','arc'].includes(S.elstyle)},{...sl('elphase','Wave phase',0,1),show:S=>['wave','circle'].includes(S.elstyle)},{...sl('elradius','Circle radius',.5,6),show:S=>S.elstyle==='circle'},{...sl('elglyphscale','Scale progression',0,1),show:S=>S.elstyle==='progressive'},{...sl('elglyphturn','Rotation progression',-180,180,1),show:S=>S.elstyle==='progressive'}]);
     const note=H('p','note','Typography stays editable in GLV. Styled type is rendered as a raster layer in SVG, PDF and PSD to preserve appearance. Joining scripts use whole-line shaping rather than individual-character wave or arc.');host.appendChild(note);regs.push({sync(){note.hidden=!isT(S)}});
   }
-  sec('Shape',isS,[{type:'chips',key:'elshape',items:[['Square','rect'],['Circle','ellipse']]},{type:'color',key:'elcol',label:'Colour'}]);
+  sec('Shape',isS,[{type:'chips',key:'elshape',items:TOOL.id==='galvure-lab-app'?[['Square','rect'],['Circle','ellipse'],['Rounded','rounded'],['Polygon','polygon'],['Star','star']]:[['Square','rect'],['Circle','ellipse']]},{type:'color',key:'elcol',label:'Colour'},...(TOOL.id==='galvure-lab-app'?[{type:'slider',key:'elsides',label:'Sides / points',min:3,max:16,step:1,show:S=>['polygon','star'].includes(S.elshape)},{type:'slider',key:'elround',label:'Corner radius',min:0,max:.5,step:.01,show:S=>S.elshape==='rounded'},{type:'slider',key:'elinner',label:'Inner radius',min:.1,max:.9,step:.01,show:S=>S.elshape==='star'}]:[])]);
   sec('Picture / video',isM,[{type:'chips',key:'elfit',items:[['Fit','contain'],['Fill','cover']]},{type:'toggle',key:'elflip',label:'Mirror left / right'}])}
 
 const elSel=()=>ELON&&!LY.proj&&S.ltype==='element';
@@ -599,7 +599,7 @@ const pdfBl=b=>({'source-over':'Normal',lighter:'Normal'})[b]||b.split('-').map(
 const hexRGB=h=>{h=String(h||'#fff').replace('#','');if(h.length===3)h=h.replace(/./g,'$&$&');const n=parseInt(h,16)||0;return[(n>>16)&255,(n>>8)&255,n&255]};
 function elGeom(L,st,W,H2,t){const m=Math.min(W,H2),g={cx:W*st.elx,cy:H2*st.ely,rot:st.elr||0,flip:!!st.elflip,col:st.elcol||'#FFFFFF'};
   if(st.elk==='text'){const fs=m*.12*st.els,custom=TOOL.id==='galvure-lab-app'&&TYPE_KEYS.some(k=>(st[k]??ELDEF[k])!==ELDEF[k]);if(custom){const c=document.createElement('canvas');c.width=W;c.height=H2;elDraw(c.getContext('2d'),L,st,W,H2,t);return {k:'fx',cv:c,col:g.col}}return Object.assign(g,{k:'text',fs,bold:!!st.elbold,lines:String(st.eltext||'').split('\n')})}
-  if(st.elk==='shape')return Object.assign(g,{k:'shape',s:m*.4*st.els,sh:st.elshape});
+  if(st.elk==='shape'){if(!['rect','ellipse'].includes(st.elshape)){const c=document.createElement('canvas');c.width=W;c.height=H2;elDraw(c.getContext('2d'),L,st,W,H2,t);return{k:'fx',cv:c,col:g.col}}return Object.assign(g,{k:'shape',s:m*.4*st.els,sh:st.elshape})}
   if(L.media){const d=L.media.at(t-L.a),sw=d&&(d.videoWidth||d.naturalWidth||d.width),sh=d&&(d.videoHeight||d.naturalHeight||d.height);if(!sw||!sh)return null;
     const f=(st.elfit==='cover'?Math.max(W/sw,H2/sh):Math.min(W/sw,H2/sh))*st.els,k=Math.min(1,2400/Math.max(sw,sh)),c=document.createElement('canvas');c.width=Math.round(sw*k);c.height=Math.round(sh*k);c.getContext('2d').drawImage(d,0,0,c.width,c.height);
     return Object.assign(g,{k:'pic',cv:c,dw:sw*f,dh:sh*f})}
