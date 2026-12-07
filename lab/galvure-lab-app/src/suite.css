@@ -93,3 +93,18 @@ body[data-suite]:not([data-studio=motion]) #projpanel .suite-time {display:none}
 @media(max-width:1200px) and (min-width:901px){.suite-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.suite-art{height:145px}body[data-suite].studio .app{grid-template-columns:230px minmax(0,1fr) 280px}}
 @media(max-width:900px){.suite-hub{grid-template-columns:1fr}.suite-nav{position:static;height:auto;flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:8px;align-items:center}.suite-nav .suite-wordmark{margin:0 10px;white-space:nowrap;font-size:14px}.suite-nav button{white-space:nowrap}.suite-nav small{display:none}.suite-main{padding:24px 18px}.suite-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.suite-card-copy{padding:12px}.suite-card strong{font-size:16px}.suite-art{height:115px}.suite-lower{grid-template-columns:1fr}.suite-top{margin-bottom:24px}body[data-suite] header .suite-head button{padding:6px;font-size:11px}body[data-suite] header #toolname{font-size:11px}body[data-suite] header .suite-head{gap:3px}body[data-suite] header .pname{max-width:75px}body[data-suite] header .savest{display:none}}
 @media(prefers-reduced-motion:reduce){.suite-hub *, .suite-head *{transition:none!important;animation:none!important}}
+
+/* Studio integration fixes: override shell's closed-library grid and static track width. */
+@media(min-width:901px){
+ body[data-suite].studio #left{display:contents}
+ body[data-suite].studio[data-lib=closed] .app:not(.nolib){grid-template-columns:270px minmax(0,1fr) 320px}
+ body[data-suite].studio[data-studio='3d'][data-lib=closed] .app:not(.nolib){grid-template-columns:275px minmax(0,1fr) 340px}
+ body[data-suite].studio[data-studio=type][data-lib=closed] .app:not(.nolib){grid-template-columns:245px minmax(0,1fr) 330px}
+ body[data-suite].studio:not([data-studio=motion]) #tlpanel .lyarea{display:flex;flex:1;flex-direction:column;min-height:0;overflow:hidden}
+ body[data-suite].studio:not([data-studio=motion]) #tlpanel .layers{width:100%;flex:1;min-height:0;overflow:auto}
+ body[data-suite].studio[data-studio=motion] #lib{grid-column:1;grid-row:1}
+ body[data-suite].studio[data-studio=motion] #stage{grid-column:2;grid-row:1}
+ body[data-suite].studio[data-studio=motion] #panel{grid-column:3;grid-row:1}
+}
+@media(max-width:1200px) and (min-width:901px){body[data-suite].studio[data-lib=closed] .app:not(.nolib){grid-template-columns:230px minmax(0,1fr) 280px}}
+@media(max-width:900px){body[data-suite]:not([data-studio=motion]) .mtabs{grid-template-columns:repeat(3,1fr)}}
