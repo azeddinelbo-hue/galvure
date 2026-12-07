@@ -555,3 +555,12 @@ body[data-suite] #panel .suite-keyframe-row button,body[data-suite] #panel .suit
 body[data-suite] #panel .suite-keyframe-tools,body[data-suite] #panel .suite-frame-timing,body[data-suite] #panel .suite-parameter-motion{padding:6px 0}
 body[data-suite] #panel .suite-precise-field{gap:2px;font-size:10px}
 @media(max-width:700px){body[data-suite].studio[data-studio=motion] #tlpanel .tlhead :is(.ib,.chip){width:36px!important;min-width:36px!important;height:32px!important;min-height:32px!important}body[data-suite] #panel .suite-keyframe-row button,body[data-suite] #panel .suite-motion-grid button{min-height:36px}}
+
+/* Put the timeline actions beside the window title; the ruler takes one short row. */
+body[data-suite].studio[data-studio=motion] #tlpanel .tlhead{left:130px;right:86px;top:0!important;width:auto!important;height:28px!important;padding:0!important;border:0;background:transparent;z-index:9}
+body[data-suite].studio[data-studio=motion] #tlpanel .tlhead .suite-layer-actions{display:flex;flex:none;flex-wrap:nowrap;gap:1px;padding:0;border:0}
+body[data-suite].studio[data-studio=motion] #tlpanel .tlhead .suite-layer-actions .suite-tool-icon{width:26px;height:26px;min-width:26px}
+body[data-suite].studio[data-studio=motion] #tlpanel .keyrow{height:24px!important;min-height:24px!important}
+body[data-suite].studio[data-studio=motion] #tlpanel .track{margin-top:10px!important}
+body[data-suite].studio[data-studio=motion] #tlpanel .ticks{top:38px}
+body[data-suite].studio[data-studio=motion] #tlpanel #tlmore svg{display:block;width:16px;height:16px}

@@ -102,7 +102,7 @@ function refreshTools(){
 }
 function applyStudio(k,initial=false){if(!STUDIO[k]||(!initial&&k===active))return;if(!initial&&(busy||rec)){say('Finish the current export before switching workspace.',1);return}
  if(!initial&&active==='motion'){motionTime={head:TL.head,auto:TL.auto};stopPlay()}
- active=k;body.dataset.studio=k;body.dataset.lib='open';by('toolname').textContent=STUDIO[k].name;by('libtitle').textContent=k==='3d'?'Objects & materials':'Effects & graphics';document.title=STUDIO[k].name+' — GALVURE Lab';
+ active=k;alignTimelineActions();body.dataset.studio=k;body.dataset.lib='open';by('toolname').textContent=STUDIO[k].name;by('libtitle').textContent=k==='3d'?'Objects & materials':'Effects & graphics';document.title=STUDIO[k].name+' — GALVURE Lab';
  for(const [id,b] of Object.entries(studioButtons))b.setAttribute('aria-pressed',String(id===k));
  wsSet(mode(),true);if(k==='motion'){if(motionTime){TL.head=motionTime.head;TL.auto=motionTime.auto}paused=true}else{stopPlay();paused=true;TL.auto=false}
  by('ptabs').querySelector('[data-p=design]').click();body.dataset.mp='';by('mtabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed','false'));
@@ -125,8 +125,9 @@ function setupEditor(){suiteHead.setAttribute('role','group');suiteHead.setAttri
  designTitle=node('div','suite-design-title','Design');by('panel').prepend(designTitle);
  by('projpanel').querySelectorAll('.sec').forEach(x=>{if(x.querySelector('h3')?.textContent==='Length')x.classList.add('suite-time')});
  const originalSelect=lySelect;lySelect=function(i){originalSelect(i);if(!canvasWindows.has('panel'))openCanvasWindow('panel');if(!LY.proj&&S.ltype==='effect'&&by('panel').dataset.pt!=='anim')by('suite-effect-tab').click();else if(!LY.proj&&S.ltype==='element'&&by('panel').dataset.pt!=='anim')by('ptabs').querySelector('[data-p=design]').click()};regs.push({sync:syncInspector});resizeGrip('left','vertical',1,by('lib'));resizeGrip('right','vertical',-1,by('panel'));resizeGrip('layers','horizontal',-1,by('tlpanel'));resizeGrip('timeline','horizontal',-1,by('tlpanel'));
- installCanvasWorkspace();window.addEventListener('resize',sizes);installLayerDrag();installEditing();installCreativeTools();installInspectorPolish();installInspectorPrecision();installFrameTiming();installWorkflowRefinement();installVisualTechniques();installStartingLooks();const perf=node('button','suite-icon','CPU');perf.type='button';perf.setAttribute('aria-label','Toggle economy preview');perf.title='Economy preview (15 FPS, reduced resolution; export unaffected)';const syncPerf=()=>{perf.setAttribute('aria-pressed',String(PV.m==='auto'));perf.textContent=PV.m==='auto'?'CPU':'HQ'};perf.onclick=()=>{PV.m=PV.m==='auto'?1:'auto';store.set('suite.preview',PV.m);syncPerf();refresh();say(PV.m==='auto'?'Economy preview':'Full preview')};PV.m=store.get('suite.preview','auto')===1?1:'auto';syncPerf();suiteHead.append(perf);regs.push({sync:syncPerf});
+ installCanvasWorkspace();window.addEventListener('resize',sizes);installLayerDrag();installEditing();alignTimelineActions();installCreativeTools();installInspectorPolish();installInspectorPrecision();installFrameTiming();installWorkflowRefinement();installVisualTechniques();installStartingLooks();const perf=node('button','suite-icon','CPU');perf.type='button';perf.setAttribute('aria-label','Toggle economy preview');perf.title='Economy preview (15 FPS, reduced resolution; export unaffected)';const syncPerf=()=>{perf.setAttribute('aria-pressed',String(PV.m==='auto'));perf.textContent=PV.m==='auto'?'CPU':'HQ'};perf.onclick=()=>{PV.m=PV.m==='auto'?1:'auto';store.set('suite.preview',PV.m);syncPerf();refresh();say(PV.m==='auto'?'Economy preview':'Full preview')};PV.m=store.get('suite.preview','auto')===1?1:'auto';syncPerf();suiteHead.append(perf);regs.push({sync:syncPerf});
 }
+function alignTimelineActions(){const panel=by('tlpanel'),actions=panel?.querySelector('.suite-layer-actions'),head=panel?.querySelector('.tlhead');if(!actions||!head)return;if(active==='motion')head.append(actions);else panel.prepend(actions)}
 let canvasWindow='';
 const canvasWindows=new Set(),canvasOrder=['lib','panel','tlpanel'];
 const canvasPanels={lib:{dock:null,w:280,h:490},panel:{dock:null,w:285,h:520},tlpanel:{dock:null,w:300,h:260}};
@@ -189,6 +190,7 @@ function installCanvasWorkspace(){
   closeButton.title='Close '+label;closeButton.setAttribute('aria-label','Close '+label);p.prepend(head,resize,closeButton)
  }
  for(const b of by('panel').querySelectorAll('.chips.ig .chip[title]'))b.setAttribute('aria-label',b.title);
+ const more=by('tlmore'),settingsIcon=by('ptabs').querySelector('[data-p="design"] svg');if(more&&settingsIcon){more.replaceChildren(settingsIcon.cloneNode(true));more.setAttribute('aria-label','Motion settings');more.title='Motion settings'}
  const autoKey=by('tlauto'),keyIcon=by('tladd').querySelector('svg');if(autoKey&&keyIcon){autoKey.replaceChildren(keyIcon.cloneNode(true));autoKey.setAttribute('aria-label','Auto-key');autoKey.title='Auto-key: changing an animatable setting writes a keyframe'}
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&canvasWindow&&!document.querySelector('dialog[open]')){const id=canvasWindow;openCanvasWindow(id);nav.querySelector('[data-window="'+id+'"]').focus()}});
  body.dataset.canvasWindow='';body.dataset.canvasWindows='';
