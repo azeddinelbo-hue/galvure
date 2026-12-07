@@ -125,7 +125,7 @@ function setupEditor(){suiteHead.setAttribute('role','group');suiteHead.setAttri
  designTitle=node('div','suite-design-title','Design');by('panel').prepend(designTitle);
  by('projpanel').querySelectorAll('.sec').forEach(x=>{if(x.querySelector('h3')?.textContent==='Length')x.classList.add('suite-time')});
  const originalSelect=lySelect;lySelect=function(i){originalSelect(i);if(!LY.proj&&S.ltype==='effect'&&by('panel').dataset.pt!=='anim')by('suite-effect-tab').click();else if(!LY.proj&&S.ltype==='element'&&by('panel').dataset.pt!=='anim')by('ptabs').querySelector('[data-p=design]').click()};regs.push({sync:syncInspector});resizeGrip('left','vertical',1,by('lib'));resizeGrip('right','vertical',-1,by('panel'));resizeGrip('layers','horizontal',-1,by('tlpanel'));resizeGrip('timeline','horizontal',-1,by('tlpanel'));
- window.addEventListener('resize',sizes);installLayerDrag();installEditing();installCreativeTools();installInspectorPolish();installInspectorPrecision();const perf=node('button','suite-icon','CPU');perf.type='button';perf.setAttribute('aria-label','Toggle economy preview');perf.title='Economy preview (15 FPS, reduced resolution; export unaffected)';const syncPerf=()=>{perf.setAttribute('aria-pressed',String(PV.m==='auto'));perf.textContent=PV.m==='auto'?'CPU':'HQ'};perf.onclick=()=>{PV.m=PV.m==='auto'?1:'auto';store.set('suite.preview',PV.m);syncPerf();refresh();say(PV.m==='auto'?'Economy preview':'Full preview')};PV.m=store.get('suite.preview','auto')===1?1:'auto';syncPerf();suiteHead.append(perf);regs.push({sync:syncPerf});
+ window.addEventListener('resize',sizes);installLayerDrag();installEditing();installCreativeTools();installInspectorPolish();installInspectorPrecision();installFrameTiming();const perf=node('button','suite-icon','CPU');perf.type='button';perf.setAttribute('aria-label','Toggle economy preview');perf.title='Economy preview (15 FPS, reduced resolution; export unaffected)';const syncPerf=()=>{perf.setAttribute('aria-pressed',String(PV.m==='auto'));perf.textContent=PV.m==='auto'?'CPU':'HQ'};perf.onclick=()=>{PV.m=PV.m==='auto'?1:'auto';store.set('suite.preview',PV.m);syncPerf();refresh();say(PV.m==='auto'?'Economy preview':'Full preview')};PV.m=store.get('suite.preview','auto')===1?1:'auto';syncPerf();suiteHead.append(perf);regs.push({sync:syncPerf});
 }
 function installLayerDrag(){const list=by('layers');let drag=null;
  const clear=()=>{list.querySelectorAll('.suite-drop-before,.suite-drop-after,.suite-dragging').forEach(r=>r.classList.remove('suite-drop-before','suite-drop-after','suite-dragging'))};
@@ -252,7 +252,7 @@ function installInspectorPolish(){
  const prev=act('Previous',()=>seek(-1)),next=act('Next',()=>seek(1)),add=act('Add / update',()=>{histCommit();stopPlay();addKF();TL.pending=false;renderTL();refresh();histCommit('Set keyframe')});
  const remove=act('Delete',()=>{if(TL.sel<0)return;histCommit();stopPlay();by('tldel').click();refresh();histCommit('Delete keyframe')});
  const clear=act('Clear all',()=>{if(!TL.kf.length||!confirm('Remove all keyframes from this layer?'))return;histCommit();by('tlclear').click();refresh();histCommit('Clear keyframes')});
- function seek(d){stopPlay();const arr=TL.kf,eps=.001;let i=d<0?arr.findLastIndex(k=>k.t<TL.head-eps):arr.findIndex(k=>k.t>TL.head+eps);if(i<0)return;TL.sel=i;TL.head=arr[i].t;TL.live=true;TL.dirty=true;renderTL();refresh()}
+ function seek(d){stopPlay();const arr=TL.kf,eps=.001;let i=d<0?arr.findLastIndex(k=>k.t<TL.head-eps):arr.findIndex(k=>k.t>TL.head+eps);if(i<0)return;TL.sel=i;TL.head=arr[i].t;TL.live=true;applyPose(arr[i].pose);TL.dirty=false;TL.pending=false;renderTL();refresh()}
  row.append(prev,next,add,remove,clear);keys.append(h,hint,row);by('animpage').prepend(keys);
  // The existing curve editor is retained; make its preset names visible and keep unused global templates out of this layer-specific view.
  for(const b of by('curvepre').querySelectorAll('button')){b.append(node('span','',b.title));}
@@ -321,6 +321,34 @@ function installInspectorPrecision(){
  property.onchange=sync;
  const seen=new Map();for(const i of p.querySelectorAll('input[id^="s_"]')){const id=i.id,n=seen.get(id)||0;seen.set(id,n+1);if(n){i.id=id+'_'+n;const label=i.closest('.sr')?.querySelector('label');if(label)label.htmlFor=i.id}}
  regs.push({sync});const old=tlStatus;tlStatus=function(){old();sync()};p.addEventListener('click',e=>{if(e.target.closest('#ptabs,#tabs'))sync()});sync();
+}
+
+
+/* Layer timing and frame navigation, on top of the existing snapshot editor. */
+function installFrameTiming(){
+ const anim=by('animpage'),section=node('section','suite-frame-timing'),grid=node('div','suite-precise-grid'),row=node('div','suite-keyframe-row'),note=node('p','note');
+ const current=()=>LY.proj?null:LY.list[LY.sel],ready=()=>!!current()&&!busy&&!rec,editable=()=>ready()&&!current().locked;
+ const fps=()=>Math.max(1,Number(TL.fps)||30),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),snap=t=>clamp(Math.round(t*fps())/fps(),0,TL.dur);
+ const fmt=v=>String(Number(v.toFixed(3)));
+ const field=(label,step,fn)=>{const l=node('label','suite-precise-field'),i=node('input');i.type='number';i.step=step;i.setAttribute('aria-label',label);l.append(node('span','',label),i);grid.append(l);i.onchange=()=>{if(Number.isFinite(i.valueAsNumber))fn(i.valueAsNumber);sync()};return i};
+ const seek=t=>{if(!ready())return;stopPlay();TL.head=snap(t);TL.sel=TL.kf.findIndex(k=>Math.abs(k.t-TL.head)<.00001);TL.live=true;TL.pending=false;if(TL.kf.length)applyPose(evalKF(TL.head));TL.dirty=false;renderTL();refresh()};
+ const edit=(label,fn)=>{if(!editable())return;stopPlay();histCommit();fn(current());renderLayers();renderTL();refresh();histCommit(label)};
+ const start=field('Layer start (s)',.01,v=>edit('Set layer start',L=>{L.a=clamp(snap(v),0,Math.max(0,(L.b??TL.dur)-1/fps()))}));
+ const end=field('Layer end (s)',.01,v=>edit('Set layer end',L=>{const t=clamp(snap(v),Math.min(TL.dur,(L.a||0)+1/fps()),TL.dur);L.b=Math.abs(t-TL.dur)<.00001?null:t}));
+ const playhead=field('Playhead (frame)',1,v=>seek(Math.round(v)/fps()));
+ const prev=btn('Previous frame',()=>seek(TL.head-1/fps())),next=btn('Next frame',()=>seek(TL.head+1/fps())),first=btn('Layer start',()=>seek(current()?.a||0)),last=btn('Layer end',()=>seek(current()?.b??TL.dur));
+ row.append(prev,next,first,last);section.append(node('h3','','Layer timing'),grid,row,note);anim.prepend(section);
+ function sync(){const L=current();section.hidden=!L;if(!L||by('panel').dataset.pt!=='anim')return;const set=(i,v,min,max,enabled)=>{i.min=min;i.max=max;i.disabled=!enabled;if(document.activeElement!==i)i.value=fmt(v)};
+  set(start,L.a||0,0,TL.dur,editable());set(end,L.b??TL.dur,0,TL.dur,editable());set(playhead,Math.round(TL.head*fps()),0,Math.floor(TL.dur*fps()),ready());
+  prev.disabled=!ready()||TL.head<=0;next.disabled=!ready()||TL.head>=TL.dur;first.disabled=last.disabled=!ready();
+  const msg=fmt((L.b??TL.dur)-(L.a||0))+' s · '+fps()+' fps. Trimming retains keyframes.';if(note.textContent!==msg)note.textContent=msg
+ }
+ // Group technique choices with the same categories as the effect library.
+ for(const select of by('pages').querySelectorAll('.suite-technique-picker select')){
+  if(select.querySelector('optgroup'))continue;const id=select.closest('.page')?.dataset.t?.startsWith('fx3')?'fx3':'fx2',groups=new Map(),value=select.value;
+  for(const o of [...select.options]){const label=LABX.items.find(it=>it.id===id+'-'+o.value)?.cat||'Other';if(!groups.has(label)){const g=node('optgroup');g.label=label;groups.set(label,g)}groups.get(label).append(o)}select.replaceChildren(...groups.values());select.value=value
+ }
+ regs.push({sync});const old=tlStatus;tlStatus=function(){old();sync()};sync()
 }
 
 function assertTransferable(data){if((data.layers?.list||[]).some(x=>x.s?.ltype==='element'&&x.s?.elk==='media'&&!x.m))throw Error('A video, camera or other media layer cannot be restored as editable data. Export it as a file and import it in the destination studio.')}

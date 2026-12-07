@@ -381,3 +381,9 @@ body[data-suite] #panel .suite-precise-keyframe{padding:9px 0;border-bottom:1px 
 body[data-suite] #panel .suite-precise-keyframe h3{font-size:12px;margin:0 0 5px}
 body[data-suite] #panel .suite-precise-keyframe button[aria-pressed=true]{border-color:var(--suite-accent);color:var(--fg)}
 @media(max-width:900px){body[data-suite] #panel .suite-precise-field :is(input,select){min-height:40px}}
+
+/* Frame-accurate timing controls */
+body[data-suite] #panel .suite-frame-timing{padding:10px 0;border-bottom:1px solid var(--line)}
+body[data-suite] #panel .suite-frame-timing h3{font-size:12px;margin:0 0 7px}
+body[data-suite] #panel .suite-frame-timing[hidden]{display:none!important}
+body[data-suite] #panel .suite-frame-timing .suite-keyframe-row{margin-top:8px}

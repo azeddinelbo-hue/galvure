@@ -19,3 +19,5 @@ Follow-up: removed three unused parameter exposures (radial blur/frostglass scal
 
 ## Inspector precision follow-up
 Output-relative pixel center coordinates, scale percentage, degree rotation, center/reset transform, selected CPU effect reset, exact selected-snapshot property and time editing, layer-local keyframe copy/paste, visible auto-key state, unique slider input IDs. No independent animation tracks or new dependencies. Suite JavaScript syntax passed; browser interaction and visuals not verified.
+
+Frame timing follow-up: layer in/out fields, frame stepping and playhead entry based on project FPS, grouped technique dropdowns, immediate pose synchronization when navigating keyframes. Trimming retains keyframes; no independent tracks or new dependencies. Suite script compilation passed. Browser/device tests pending.
