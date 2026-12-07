@@ -43,3 +43,6 @@ UI-only rebuild: `python -I build-suite.py`. The full `build.py` also attaches t
 
 ## Phase 2: print and procedural graphics
 22 additional looks: nine print treatments, seven procedural patterns and six ribbon/line systems. Print treatments require artwork below; patterns and line systems generate artwork directly. Controls include palette, transparency, scale, weight, angle, seed, contrast, curvature and phase. All integrate with existing effect layers and Motion keyframe parameters. No new dependencies. Browser regression and visual review pending.
+
+## Phase 3: expressive typography
+Editable text layers now have local font-family choices, alignment, tracking, line height, independent width/height, skew, outline, fill and stroke, two-color gradient, shadow, pseudo-extrusion, outline repetition, wave and arc. GLV preserves settings. Styled text is rasterized in SVG/PDF/PSD to match preview; plain text retains legacy export. Joining scripts retain whole-line shaping. No actual font creation, glyph outline editor, font-file export or variable font axes yet. Browser testing pending.

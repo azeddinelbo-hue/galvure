@@ -108,3 +108,5 @@ body[data-suite]:not([data-studio=motion]) #projpanel .suite-time {display:none}
 }
 @media(max-width:1200px) and (min-width:901px){body[data-suite].studio[data-lib=closed] .app:not(.nolib){grid-template-columns:230px minmax(0,1fr) 280px}}
 @media(max-width:900px){body[data-suite]:not([data-studio=motion]) .mtabs{grid-template-columns:repeat(3,1fr)}}
+
+.suite-type-presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.suite-type-presets button{white-space:normal;font-size:12px;padding:7px 8px}
