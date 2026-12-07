@@ -164,7 +164,7 @@ function installCanvasWorkspace(){
  for(const [id,label,icon] of items){const b=btn('',()=>openCanvasWindow(id),'suite-float-button');b.dataset.window=id;b.setAttribute('aria-label',label);b.setAttribute('aria-controls',id);b.setAttribute('aria-pressed','false');b.title=label;b.innerHTML='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icon+'</svg>';nav.append(b)}
  app.append(nav);
  for(const [id,label] of [['lib','Effects and assets'],['panel','Properties'],['tlpanel','Layers and timeline']]){
-  const p=by(id),head=node('div','suite-window-head',label),resize=btn('Resize',()=>{},'suite-window-resize'),closeButton=btn('×',()=>{if(canvasWindow===id)openCanvasWindow(id)},'suite-float-close');
+  const p=by(id),head=btn(label,()=>{},'suite-window-head'),resize=btn('Resize',()=>{},'suite-window-resize'),closeButton=btn('×',()=>{if(canvasWindow===id)openCanvasWindow(id)},'suite-float-close');
   head.tabIndex=0;head.setAttribute('role','button');head.setAttribute('aria-label','Move '+label+' window. Use left, right or down arrow keys.');head.title='Drag to move, or use arrow keys';
   head.addEventListener('keydown',e=>{const dock={ArrowLeft:'left',ArrowRight:'right',ArrowDown:'bottom'}[e.key];if(dock){e.preventDefault();canvasPanels[id].dock=dock;layoutCanvasWindow()}});
   head.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();head.setPointerCapture(e.pointerId);const r=p.getBoundingClientRect(),ar=app.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;let moved=false;

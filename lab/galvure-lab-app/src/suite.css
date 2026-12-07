@@ -484,3 +484,5 @@ body[data-suite] #panel .sec{padding:6px 0}
 body[data-suite] #panel .suite-precise-grid{gap:4px;grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr))}
 body[data-suite] #panel .suite-precise-field :is(input,select){min-height:27px;padding:3px 5px}
 @media(max-width:700px){.suite-window-head{min-height:38px}.suite-window-resize{height:30px;top:4px}body[data-suite] #panel .chips.ig .chip{width:40px;height:40px;min-width:40px;min-height:40px}body[data-suite] #panel .sr>input[type=range]{min-height:36px}}
+
+.suite-window-head{width:100%;border:0;border-bottom:1px solid var(--line);background:transparent;text-align:left}
