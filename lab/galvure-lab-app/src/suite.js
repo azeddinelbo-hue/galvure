@@ -136,6 +136,7 @@ function layoutCanvasWindow(){
  const gap=8,nav=Math.min(56,Math.round(W*.15)),small=W<700,open=canvasOrder.filter(id=>canvasWindows.has(id));
  const dockOf=id=>small?'bottom':canvasPanels[id].dock||(id==='panel'?'right':id==='tlpanel'&&active==='motion'?'bottom':'left');
  const groups={left:[],right:[],bottom:[]};for(const id of open)groups[dockOf(id)].push(id);
+ const tucked=(!small&&groups.bottom.length&&!groups.bottom.includes('tlpanel'))?groups.bottom.splice(0):[];groups.left.push(...tucked);
  const maxBottom=Math.max(0,Math.min(Math.floor(H*(small?.48:.34)),H-160)),rows=small?Math.ceil(groups.bottom.length/2):groups.bottom.length?1:0;
  const requested=groups.bottom.length?Math.max(...groups.bottom.map(id=>canvasPanels[id].h)):0;
  const bottomHeight=rows?Math.min(maxBottom,Math.max(Math.min(maxBottom,rows*110+(rows-1)*gap),requested)):0;
@@ -145,7 +146,7 @@ function layoutCanvasWindow(){
  const leftWidth=sideWidth('left'),rightWidth=sideWidth('right');
  const place=(id,x,y,w,h,dock)=>{const p=by(id);for(const [k,v] of Object.entries({left:Math.round(x)+'px',top:Math.round(y)+'px',width:Math.max(0,Math.round(w))+'px',height:Math.max(0,Math.round(h))+'px',right:'auto',bottom:'auto'}))p.style.setProperty(k,v,'important');p.dataset.dock=dock};
  function split(total,ids,key){if(!ids.length)return[];if(ids.length===1)return[Math.min(total,Math.max(0,canvasPanels[ids[0]][key]))];const usable=Math.max(0,total-gap*(ids.length-1)),base=Math.min(110,usable/ids.length),extra=Math.max(0,usable-base*ids.length),sum=ids.reduce((n,id)=>n+Math.max(1,canvasPanels[id][key]),0);let remaining=usable;return ids.map((id,i)=>{const n=i===ids.length-1?remaining:Math.floor(base+extra*Math.max(1,canvasPanels[id][key])/sum);remaining-=n;return n})}
- for(const side of ['left','right']){const ids=groups[side],width=side==='left'?leftWidth:rightWidth,heights=split(Math.max(0,mainHeight-12),ids,'h');let y=12;ids.forEach((id,i)=>{place(id,side==='left'?nav+4:W-width-12,y,width,heights[i],side);y+=heights[i]+gap})}
+ for(const side of ['left','right']){const ids=groups[side],width=side==='left'?leftWidth:rightWidth,heights=split(Math.max(0,mainHeight-12),ids,'h');let y=ids.length===1&&tucked.includes(ids[0])?Math.max(12,mainHeight-heights[0]):12;ids.forEach((id,i)=>{place(id,side==='left'?nav+4:W-width-12,y,width,heights[i],tucked.includes(id)?'bottom':side);y+=heights[i]+gap})}
  if(rows){const ids=groups.bottom,available=Math.max(0,W-nav-16),rowHeight=(bottomHeight-gap*(rows-1))/rows;for(let row=0;row<rows;row++){const group=small?ids.slice(row*2,row*2+2):ids;let widths;if(group.length===1){const id=group[0],desired=id==='tlpanel'&&active==='motion'&&!canvasPanels[id].resized?720:canvasPanels[id].w;widths=[small?available:Math.min(available,Math.max(180,desired))]}else widths=split(available,group,'w');let x=nav+4;group.forEach((id,i)=>{place(id,x,bottomTop+row*(rowHeight+gap),widths[i],rowHeight,'bottom');x+=widths[i]+gap})}}
  const left=nav+(leftWidth?leftWidth+16:0),right=rightWidth?rightWidth+24:0,bottom=rows?H-bottomTop+gap:0;
  for(const [k,v] of Object.entries({left:left+'px',right:right+'px',top:'0px',bottom:bottom+'px',width:'auto',height:'auto',gridArea:'1 / 1 / -1 / -1'}))stage.style.setProperty(k.replace(/[A-Z]/g,m=>'-'+m.toLowerCase()),v,'important');
