@@ -36,8 +36,8 @@ FOILE.FX.SHAPES.filter(s=>s.id!=='cut').forEach(sh=>{const ap=s=>{s.shape=sh.id}
   LABX.items.push({id:'shape-'+sh.id,cat:'3D shapes',name:sh.name,fx:'foil',three:true,apply:engUse('foil','shape-'+sh.id,ap),preview:engPreview('foil',ap,s=>{s.where=0;s.useBelow=false;s.yaw=-28;s.pitch=14})})});
 
 ENGX.fx2={T:FX2.TOOL,name:'Image treatment'};
-LABX.cats.push({name:'Image treatments'},{name:'Distortion & repetition'});
-FX2.modes.forEach(([name,kind],i)=>{const id='fx2-'+kind,ap=s=>Object.assign(s,jclone(FX2.TOOL.state),{kind,levels:kind==='posterize'?4:kind==='kaleido'?8:kind==='radial'?6:kind==='repeat'?5:4,scale:kind==='grain'?300:kind==='bayer'?180:80});LABX.items.push({id,cat:i<10?'Image treatments':'Distortion & repetition',name,fx:'fx2',apply:engUse('fx2',id,ap),preview:engPreview('fx2',ap)})});
+LABX.cats.push({name:'Image treatments'},{name:'Distortion & repetition'},{name:'Color adjustments'},{name:'Surface & light'});
+FX2.modes.forEach(([name,kind],i)=>{const id='fx2-'+kind,ap=s=>Object.assign(s,jclone(FX2.TOOL.state),{kind,levels:kind==='posterize'?4:kind==='kaleido'?8:kind==='radial'?6:kind==='repeat'?5:4,scale:['grain','paper','dust','random'].includes(kind)?300:kind==='bayer'?180:kind==='pixel'?30:80});LABX.items.push({id,cat:i<10?'Image treatments':i<16?'Distortion & repetition':i<21?'Color adjustments':i<27?'Surface & light':'Distortion & repetition',name,fx:'fx2',apply:engUse('fx2',id,ap),preview:engPreview('fx2',ap)})});
 
 ENGX.fx3={T:FX3.TOOL,name:'Print & procedural graphics'};
 LABX.cats.push({name:'Print treatments'},{name:'Procedural patterns'},{name:'Ribbons & line systems'});

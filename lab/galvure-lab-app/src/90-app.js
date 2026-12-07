@@ -88,9 +88,8 @@ const T={
   async recordStart(st){await HT.recordStart(st);if(fxOf(st)==='ms')await EN('ms').recordStart(st.ms)},
   afterExport(st){HT.afterExport(st);if(fxOf(st)==='ms')EN('ms').afterExport(st.ms)},
   render(c,W,H,st,t,input){const f=fxOf(st);if(f==='halftone')return HT.render(c,W,H,st,t,input);engRender(f,c,W,H,st,t,input)},
-  /* workspace switch: 3D makes sure a 3D layer exists and selects it; 2D workspaces leave the layers alone */
-  onWorkspace(ws){const lab=window.__lab;if(ws!=='3d'||!lab||!lab.LY.on)return;const all=lab.states(),i=all.findIndex(s=>s.ltype==='effect'&&ENGX[s.fx]&&ENGX[s.fx].three);
-    if(i>=0){if(i!==lab.LY.sel)lab.lySelect(i)}else lab.lyAdd(St=>{LABX.items.find(x=>x.id==='foil-gold').apply(St)})}
+  /* Workspaces only change the interface; adding a 3D layer remains explicit. */
+  onWorkspace(ws){}
 };
 T.useLook=id=>HT.useLook(id);
 return T})();

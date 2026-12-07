@@ -64,3 +64,6 @@ See [CPU checklist](docs/CPU-FIRST.md). Economy is default; complex simulation a
 
 ## Shared editing batch
 See [editing checklist](docs/EDITING.md) for lightweight canvas and layer tools, limitations and smoke tests.
+
+## CPU-first static effects batch 3
+16 additional Canvas 2D techniques: hue, saturation, levels, gamma, selective replacement, random dithering, paper, dust/scratches, pixelation, light leak, emboss, ripple, twirl, bulge, pinch and polar remap. Selective color uses distance from a chosen midtone color; emboss is a 2D simulation. Distortions use nearest-neighbor sampling, not advanced mesh editing. All use existing layer, mask, state and export paths. Workspace switching no longer creates a 3D layer. Syntax and mocked Canvas branch smoke checks pass; real browser/visual and CPU performance tests pending. No new dependencies.
