@@ -1,0 +1,32 @@
+# GALVURE Lab (app), DRAFT v0.1
+
+**Problem:** each GALVURE look lives in its own tool, so stacking them (halftone over gradient, line art under a 3D foil card) means exporting from one tool and importing into the next.
+
+**What it is:** one editor where the tools' engines are stackable effect layers on one timeline. Engines: Halftone Lab (all 50 looks, tracking, cursor), Grain Gradient (24 presets), Blueprint Lab (12 line-art looks), Construction Grid (12 looks; measures the layers below or its own logo), Icon Outro (end cards: 48 icons, own SVG/picture or the layers below, text animations), Foil Lab (11 foils, 5 shapes, WebGL 2), Liquid Chrome (chrome looks; text, logo, shape, own file or the layers below as metal, WebGL 2), Chrome Icon Set (matching 3D chrome icon sets, 7 ready-made sets, own icons, WebGL 2), Mockup Stage (phones, laptops, cards, packaging; the layers below or own artwork on the object, WebGL 2), Riso Lab (two-ink riso print of the layers below: 8 ink pairs, dots, lines or grain, misregistration).
+
+**Workspace switch** (top centre): Static (no timeline, image/layer exports only, Auto-key off), Animation (timeline, all exports), 3D (library shows the 3D foils and shapes; adds or selects a 3D layer).
+
+## Use
+1. Open `galvure-lab-app.html` in Chrome or Edge.
+2. Choose a starter in Templates, open a saved draft, or create a project. A starter opens as an editable layer stack.
+3. Add pictures, text or shapes with the floating toolbar; add effects from the left library (the + on a tile adds a new layer).
+4. Choose Static, Animation or 3D at the top; adjust the selected layer on the right.
+5. Export (PNG, JPG, PSD, PDF, AI, SVG, GLV; in Animation also MP4, WebM, GIF, PNG sequence).
+
+## Rebuild the editor and gallery
+
+From this folder, run `python -I build.py` to assemble the ten engines and shell. Keep the sibling tool folders alongside this folder when rebuilding. To change a starter, edit `templates/recipes.js`. Run `node ../galvure-lab/build-templates.js . galvure-lab-app.html` with Playwright and Chromium available. This opens a local browser, renders each animated preview and writes `lib/templates.js`. Readers only need the built HTML, fonts and lib folder to use the gallery.
+## Limits and open items
+- All tools are merged (motion-studio is covered by the shell timeline).
+- Step 0 (2026-12-07): 3D Object tab has "Object from: The layers below" (your design becomes the 3D object's face); material thumbnails show the foil over the whole object; library thumbnails are drawn only when on screen, so 3D (WebGL) starts only in the 3D workspace or when a 3D layer is used. Checked by syntax only, not in a browser.
+- Construction (2026-12-07): "Logo from: The layers below" (default) measures the picture underneath, redraws it in place and draws the guides; "Own logo" keeps the tool's own logo, sample wordmarks and framing. Its init raises the shell's import size cap to 4096 px for the whole app (as in the tool). Checked by syntax only, not in a browser.
+- End card (2026-12-07): drawn over the layers below; Icon source "The layers below" reveals your design with the fill style instead. Unlike the tool, it does not change the project length when its timing changes (set the length in the timeline). Looks that relied on a red background now sit on your composition. Checked by syntax only, not in a browser.
+- Liquid chrome (2026-12-07): in the 3D workspace and library "3D chrome"; "What to turn into metal: The layers below" uses your design's transparency (or dark/light) as the shape. Its own Background section is left out (the project background is used). Checked by syntax only, not in a browser.
+- 3D icons (2026-12-07): drawn over the layers below; library "3D icons" holds the 7 ready-made sets. Its icon library (about 116 KB) is part of the page, not loaded on first use as the plan said; the page is now about 0.84 MB. Checked by syntax only, not in a browser.
+- Mockup (2026-12-07): "Artwork from: The layers below" (default) puts your design on the object; "Own artwork" keeps the tool's file and demo screen. Its Background control is left out (project background). Own video artwork still sets the project length, as in the tool. Checked by syntax only, not in a browser.
+- Riso (2026-12-07): riso-lab is not a shell tool, so build.py lifts its engine and presets from riso-lab.html and src/30-riso.js gives them the engine contract. Cell size and misregistration are relative to the frame (riso-lab used lines per inch and mm at a print DPI). The print-size export of riso-lab is not in the app. It is computed pixel by pixel on the CPU: cached while nothing changes, but slow when the layers below are a video or its settings are animated, and at 4K. Checked by syntax only, not in a browser.
+- The gallery has 18 recipes across all ten engines. See [test results](TEST.md) and the [sample PNG](sample/example.png).
+- Heavy: about 1 s per frame in headless software rendering, the same as Halftone Lab alone.
+
+See [licences and outstanding redistribution checks](LICENCES.md).
+
