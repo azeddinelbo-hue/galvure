@@ -3239,6 +3239,84 @@ const extra=[
 ['Vignette','vignette','Focus & light'],['Bloom','bloom','Focus & light'],['Directional blur','motionblur','Focus & light'],['Radial zoom blur','radialblur','Focus & light'],['Soft blur','gaussianblur','Focus & light'],['Sharpen','sharpen','Focus & light'],['Tilt shift','tiltshift','Focus & light'],['Edge glow','edgeglow','Focus & light'],
 ['Frosted glass','frostglass','Glass & refraction'],['Fluted glass','fluteglass','Glass & refraction'],['Cross-reeded glass','reedglass','Glass & refraction'],['Diamond glass','diamondglass','Glass & refraction'],['Hammered glass','hammerglass','Glass & refraction'],['Glass orb','glassorb','Glass & refraction'],['Pixel glass','pixelglass','Glass & refraction'],['Ripple glass','rippleglass','Glass & refraction'],['Hex glass','hexglass','Glass & refraction'],['Shear','shear','Distortion & repetition'],['Zigzag warp','zigzag','Distortion & repetition']
 ];
+
+const batch8=[
+ ['Bayer 2×2','bayer2','Advanced dithering'],['Bayer 8×8','bayer8','Advanced dithering'],['Bayer 16×16','bayer16','Advanced dithering'],['Stucki diffusion','stucki','Advanced dithering'],['Sierra Lite','sierra','Advanced dithering'],['High-pass noise dither','highpassdither','Advanced dithering'],['Radial dither','radialdither','Advanced dithering'],['Horizontal line dither','hdither','Advanced dithering'],['Vertical line dither','vdither','Advanced dithering'],['Diagonal line dither','ddither','Advanced dithering'],
+ ['Tinted glass','tintglass','Glass & refraction'],['Shattered glass','shatterglass','Glass & refraction'],['Vitrine glass','vitrineglass','Glass & refraction'],['Ice crackle','iceglass','Glass & refraction'],['Chevron prism','chevronglass','Glass & refraction'],['Seeded bubble glass','bubbleglass','Glass & refraction'],['Jelly refraction','jellyglass','Glass & refraction'],
+ ['Comic ink','comicink','Illustration & signal'],['Pencil sketch','pencilsketch','Illustration & signal'],['Engraved lines','engraved','Illustration & signal'],['Woodcut','woodcut','Illustration & signal'],['Mezzotint','mezzotint','Illustration & signal'],['Pop art','popart','Illustration & signal'],['CMYK ink dots','cmykdots','Illustration & signal'],
+ ['Block corruption','blockglitch','Signal & optics'],['Compression glitch','compressglitch','Signal & optics'],['Low fidelity','lofi','Signal & optics'],['Forensic edges','forensic','Signal & optics'],['Signal sweep','signalsweep','Signal & optics'],['Optical prism','prism','Signal & optics'],['Lens aberration','lensaberr','Signal & optics'],['Thermal palette','heatmap','Signal & optics'],['Neon contours','neoncontour','Signal & optics'],['Grayscale','grayscale','Color adjustments'],['Color wash','colorwash','Color adjustments'],['Median denoise','median','Focus & light'],['Diffuse pixels','diffuse','Focus & light'],
+ ['Oil brush','oilbrush','Material studies'],['Watercolor wash','waterwash','Material studies'],['Iridescent film','thinfilm','Material studies'],['Marble veins','marble','Material studies'],['Liquid metal study','liquidmetal2d','Material studies'],['Crystalline facets','crystal','Material studies'],['Relief waves','reliefwaves','Material studies'],['Recursive frame','recursive','Distortion & repetition']
+];
+const batch8Set=new Set(batch8.map(e=>e[1])),dither8=new Set(batch8.slice(0,10).map(e=>e[1]));
+extra.push(...batch8);
+const bayerValue=(x,y,n)=>{let v=0;for(let bit=1;bit<n;bit*=2){const a=(x&bit)?1:0,b=(y&bit)?1:0;v=v*4+[0,2,3,1][a+2*b]}return (v+.5)/(n*n)};
+function batch8Render(q,W,H,s,input){
+ const k=s.kind,amount=cl(s.amount);if(!amount){q.drawImage(input,0,0,W,H);return}
+ const mk=(w,h)=>{let c=document.createElement('canvas');c.width=w;c.height=h;return c};
+ const cap=dither8.has(k)?Math.max(12,Math.min(300,Math.round(s.scale))):900,ratio=Math.min(1,cap/Math.max(W,H)),w=Math.max(1,Math.round(W*ratio)),h=Math.max(1,Math.round(H*ratio)),c=mk(w,h),x=c.getContext('2d',{willReadFrequently:true});
+ x.drawImage(input,0,0,w,h);
+ const im=x.getImageData(0,0,w,h),p=im.data,src=new Uint8ClampedArray(p),m=Math.min(w,h),size=Math.max(2,m/Math.max(4,s.scale)*3),angle=s.angle*Math.PI/180,co=Math.cos(angle),si=Math.sin(angle),phase=s.phase*2*Math.PI,lo=rgb(s.dark),mid=rgb(s.mid),hi=rgb(s.light);
+ const at=(u,v)=>(Math.max(0,Math.min(h-1,Math.round(v)))*w+Math.max(0,Math.min(w-1,Math.round(u))))*4;
+ const L=i=>(.2126*src[i]+.7152*src[i+1]+.0722*src[i+2])/255;
+ const frac=v=>v-Math.floor(v),noise=(u,v)=>rnd(u,v,s.seed),paint=(i,a,b,t)=>{for(let z=0;z<3;z++)p[i+z]=mix(a[z],b[z],cl(t))},tone=(i,t)=>paint(i,lo,hi,t);
+ const gradient=(u,v)=>{let gx=L(at(u+1,v))-L(at(u-1,v)),gy=L(at(u,v+1))-L(at(u,v-1));return [gx,gy,Math.hypot(gx,gy)]};
+ if(k==='recursive'){
+  x.clearRect(0,0,w,h);for(let i=0;i<Math.max(2,Math.min(10,Math.round(s.levels)));i++){let f=Math.pow(.68,i);x.save();x.translate(w/2,h/2);x.rotate(angle*i);x.drawImage(input,-w*f/2,-h*f/2,w*f,h*f);x.restore()}
+ }else if(dither8.has(k)){
+  const diff=k==='stucki'||k==='sierra',field=new Float32Array(w*h);
+  for(let y=0;y<h;y++)for(let u=0;u<w;u++)field[y*w+u]=L(at(u,y));
+  const add=(u,v,e)=>{if(u>=0&&u<w&&v>=0&&v<h&&src[at(u,v)+3])field[v*w+u]+=e};
+  for(let y=0;y<h;y++)for(let u=0;u<w;u++){const i=at(u,y);if(!src[i+3])continue;let l=field[y*w+u],t=s.threshold;
+   if(k.startsWith('bayer')){let n=Number(k.slice(5));t+=bayerValue(u,y,n)-.5}
+   else if(k==='highpassdither'){t+=cl(.5+noise(u,y)-(noise(u-1,y)+noise(u+1,y)+noise(u,y-1)+noise(u,y+1))/4)-.5}
+   else if(k==='radialdither')t+=frac(Math.hypot(u-w/2,y-h/2)/3+phase/(2*Math.PI))-.5;
+   else if(k==='hdither')t+=frac(y/3)-.5;
+   else if(k==='vdither')t+=frac(u/3)-.5;
+   else if(k==='ddither')t+=frac((u+y)/4)-.5;
+   let out=l>=t?1:0; if(diff){const e=l-out,weights=k==='stucki'?[[1,0,8],[2,0,4],[-2,1,2],[-1,1,4],[0,1,8],[1,1,4],[2,1,2],[-2,2,1],[-1,2,2],[0,2,4],[1,2,2],[2,2,1]]:[[1,0,2],[-1,1,1],[0,1,1]];for(const [dx,dy,a] of weights)add(u+dx,y+dy,e*a/(k==='stucki'?42:4))}
+   tone(i,out);
+  }x.putImageData(im,0,0)
+ }else{
+  const sites=(u,y)=>{const gx=Math.floor(u/size),gy=Math.floor(y/size);let d1=Infinity,d2=Infinity,sx=0,sy=0;for(let j=-1;j<=1;j++)for(let n=-1;n<=1;n++){let a=(gx+n+noise(gx+n,gy+j))*size,b=(gy+j+rnd(gx+n,gy+j,s.seed+1))*size,d=(a-u)*(a-u)+(b-y)*(b-y);if(d<d1){d2=d1;d1=d;sx=a;sy=b}else if(d<d2)d2=d}return [sx,sy,Math.sqrt(d2)-Math.sqrt(d1)]};
+  for(let y=0;y<h;y++)for(let u=0;u<w;u++){
+   const i=at(u,y);if(!src[i+3])continue;let l=L(i),dx=u-w/2,dy=y-h/2,fx=frac(u/size)-.5,fy=frac(y/size)-.5,theta=(u*co+y*si)/size,rx=u,ry=y,highlight=0, j=i;
+   if(k==='tintglass'){paint(i,src.subarray(i,i+3),mid,.32);continue}
+   if(k==='shatterglass'||k==='iceglass'||k==='crystal'){const [a,b,e]=sites(u,y);if(k==='crystal'){j=at(a,b);for(let z=0;z<3;z++)p[i+z]=src[j+z]*(.75+.25*noise(Math.floor(a/size),Math.floor(b/size)));if(e<.7)for(let z=0;z<3;z++)p[i+z]*=.65;continue}rx+=(a-u)*.4;ry+=(b-y)*.4;highlight=k==='iceglass'?cl(1-e/(size*.09))*.7:cl(1-e/(size*.05))*.5}
+   else if(k==='vitrineglass'){rx+=Math.sin(theta*2*Math.PI+phase)*size*.12;highlight=Math.pow(cl(1-Math.abs(frac(u/w+y/h*.35)-.3)*9),3)*.7}
+   else if(k==='chevronglass'){rx+=Math.sin((u/size+Math.abs(fy))*Math.PI*2+phase)*size*.7;ry+=Math.sin(fy*Math.PI*2)*size*.23}
+   else if(k==='bubbleglass'){let gx=Math.floor(u/size),gy=Math.floor(y/size),a=fx-(noise(gx,gy)-.5)*.4,b=fy-(rnd(gx,gy,s.seed+7)-.5)*.4,r=Math.hypot(a,b),R=.18+.25*noise(gy,gx);if(r<R){rx-=a*size*.65;ry-=b*size*.65;highlight=cl(1-Math.abs(r-R*.85)/(R*.25))*.45}}
+   else if(k==='jellyglass'){rx+=Math.sin(y/size*.9+phase+Math.sin(u/size))*size*.8;ry+=Math.cos(u/size*.9+phase+Math.sin(y/size))*size*.8}
+   else if(k==='blockglitch'||k==='compressglitch'){let bx=Math.floor(u/size),by=Math.floor(y/size);if(noise(bx,by)>s.threshold){rx+=(noise(bx,by)-.5)*size*7;ry+=k==='compressglitch'?(noise(by,bx)-.5)*size*2:0}if(k==='compressglitch'&&noise(bx,by)>.75){rx=Math.floor(rx/4)*4;ry=Math.floor(ry/4)*4}}
+   else if(k==='lofi'){rx=Math.floor(u/Math.max(2,size*.35))*Math.max(2,size*.35);ry=Math.floor(y/Math.max(2,size*.35))*Math.max(2,size*.35)}
+   else if(k==='diffuse'){rx+=(noise(u,y)-.5)*size;ry+=(rnd(u,y,s.seed+1)-.5)*size}
+   if(rx!==u||ry!==y||highlight){j=at(rx,ry);for(let z=0;z<3;z++)p[i+z]=mix(src[j+z],255,highlight);p[i+3]=src[j+3]}
+   if(k==='comicink'||k==='pencilsketch'||k==='woodcut'||k==='forensic'||k==='neoncontour'){
+    let [gx,gy,e]=gradient(u,y),v=cl(e*5),bands=Math.max(2,Math.round(s.levels));if(k==='comicink')for(let z=0;z<3;z++)p[i+z]=Math.round(src[i+z]/255*(bands-1))*255/(bands-1)*(1-v);
+    else if(k==='pencilsketch')tone(i,cl(.8+.2*l-v*.9+(noise(u,y)-.5)*.1));
+    else if(k==='woodcut')tone(i,(l>.58||l>.27&&frac(theta*2)>.45)&&v<.45?1:0);
+    else if(k==='forensic')paint(i,lo,hi,cl(v*1.5+(frac(u/size)<.04||frac(y/size)<.04?.2:0)));
+    else paint(i,lo,hi,cl(Math.pow(v,.55)));
+   }else if(k==='engraved'){tone(i,Math.abs(Math.sin(theta*Math.PI+phase))<1-l?0:1)}
+   else if(k==='mezzotint'){tone(i,cl(l+(noise(u,y)-.5)*.85)>.5?1:0)}
+   else if(k==='popart'){paint(i,l<.5?lo:mid,l<.5?mid:hi,l<.5?Math.round(l*4)/2:Math.round((l-.5)*4)/2)}
+   else if(k==='cmykdots'){const r=src[i]/255,g=src[i+1]/255,b=src[i+2]/255,black=1-Math.max(r,g,b),inks=[(1-r-black)/Math.max(.001,1-black),(1-g-black)/Math.max(.001,1-black),(1-b-black)/Math.max(.001,1-black),black],angles=[.26,1.31,0,.79],out=[255,255,255];for(let z=0;z<4;z++){let a=angles[z]+angle,X=frac((u*Math.cos(a)+y*Math.sin(a))/size)-.5,Y=frac((-u*Math.sin(a)+y*Math.cos(a))/size)-.5;if(Math.hypot(X,Y)<Math.sqrt(inks[z])*.65){if(z===3)out.fill(25);else out[z]*=.12}}for(let z=0;z<3;z++)p[i+z]=out[z]}
+   else if(k==='lofi'){for(let z=0;z<3;z++)p[i+z]=Math.round(p[i+z]/51)*51*(.9+.1*noise(u,y))}
+   else if(k==='signalsweep'){const a=Math.pow(cl(1-Math.abs(frac(y/h-phase/(2*Math.PI))-.5)*7),2);paint(i,src.subarray(i,i+3),hi,a*.8)}
+   else if(k==='prism'||k==='lensaberr'){let d=k==='prism'?size*.9:Math.hypot(dx,dy)*.07;p[i]=src[at(u+co*d,y+si*d)];p[i+2]=src[at(u-co*d,y-si*d)+2]}
+   else if(k==='heatmap'){let colors=[[8,6,65],[75,0,130],[215,25,70],[255,145,0],[255,250,190]],t=l*4,n=Math.min(3,Math.floor(t));paint(i,colors[n],colors[n+1],t-n)}
+   else if(k==='grayscale'){for(let z=0;z<3;z++)p[i+z]=l*255}
+   else if(k==='colorwash'){paint(i,src.subarray(i,i+3),mid,.45)}
+   else if(k==='median'){for(let z=0;z<3;z++){let a=[];for(let v=-1;v<=1;v++)for(let n=-1;n<=1;n++)a.push(src[at(u+n,y+v)+z]);a.sort((a,b)=>a-b);p[i+z]=a[4]}}
+   else if(k==='oilbrush'||k==='waterwash'){const n=k==='oilbrush'?2:1,step=Math.max(1,Math.round(size*.22));for(let z=0;z<3;z++){let sum=0,count=0;for(let v=-n;v<=n;v++)for(let a=-n;a<=n;a++){sum+=src[at(u+a*step,y+v*step)+z];count++}let value=sum/count;if(k==='oilbrush')value=Math.round(value/32)*32;else value=mix(value,hi[z],.16)+(noise(u,y)-.5)*15;p[i+z]=value}}
+   else if(k==='thinfilm'){let [gx,gy,e]=gradient(u,y),a=l*6+gx*2+gy*3+phase;for(let z=0;z<3;z++)p[i+z]=mix(src[i+z],127+127*Math.sin(a+z*2*Math.PI/3),.7)}
+   else if(k==='marble'){let a=Math.sin(theta*.85+Math.sin(y/size*.4+phase)*2+Math.cos(u/size*.28)*1.5+l*3),v=Math.pow(Math.abs(a),.22);tone(i,v)}
+   else if(k==='liquidmetal2d'){let [gx,gy,e]=gradient(u,y),a=l*7+gx*4+gy*3+phase,v=.5+.5*Math.sin(a);paint(i,lo,hi,v)}
+   else if(k==='reliefwaves'){let a=Math.sin(theta*2*Math.PI+phase+l*4),b=Math.cos(theta*2*Math.PI+phase+l*4);for(let z=0;z<3;z++)p[i+z]=mix(src[i+z],cl(.5+a*.27+b*.18)*255,.65)}
+  }x.putImageData(im,0,0)
+ }
+ q.save();q.globalAlpha=1-amount;q.drawImage(input,0,0,W,H);q.globalCompositeOperation='lighter';q.globalAlpha=amount;q.imageSmoothingEnabled=!dither8.has(k);q.drawImage(c,0,0,W,H);q.restore();
+}
+
 const extraSet=new Set(extra.map(e=>e[1])),glyphSet=new Set(extra.slice(0,4).map(e=>e[1])),cellSet=new Set(extra.slice(4,15).map(e=>e[1]));
 modes.push(...extra.map(e=>e.slice(0,2)));
 function extendedRender(q,W,H,s,input){
@@ -3326,7 +3404,7 @@ function render(c,W,H,s,t,input){
  const key=input.sig==null?'':JSON.stringify([input.sig,W,H,s.kind,s.dark,s.mid,s.light,s.amount,s.threshold,s.levels,s.scale,s.angle,s.seed,s.phase,s.hue,s.saturation,s.gamma,s.black,s.white]);
  if(key&&key===cacheKey&&cache){x.drawImage(cache,0,0);return}
  const out=document.createElement('canvas');out.width=W;out.height=H;const q=out.getContext('2d',{willReadFrequently:true});
- if(extraSet.has(k)){extendedRender(q,W,H,s,input);x.drawImage(out,0,0);cache=out;cacheKey=key;return}
+ if(extraSet.has(k)){(batch8Set.has(k)?batch8Render:extendedRender)(q,W,H,s,input);x.drawImage(out,0,0);cache=out;cacheKey=key;return}
  q.drawImage(input,0,0,W,H);
  if(a===0){x.drawImage(input,0,0,W,H);return}
  if(['wave','slice','mirror','kaleido','radial','repeat','shadow'].includes(k)){
@@ -3389,9 +3467,10 @@ const sl=(key,label,min,max,step,show)=>({type:'slider',key,label,min,max,step,s
 const is=(...k)=>s=>k.includes(s.kind);
 const tabs=[{id:'treatment',label:'Treatment',sections:[{title:'Effect',controls:[{type:'chips',key:'kind',items:modes},sl('amount','Strength',0,1,.01),sl('threshold','Threshold',0,1,.01,is('threshold','solarize','bayer','random','selective','leak')),sl('levels','Levels / repetitions',2,32,1,is('posterize','wave','kaleido','radial','repeat','ripple')),sl('scale','Frequency / cells',10,300,1,is('grain','bayer','scan','slice','wave','random','paper','dust','pixel','emboss')),sl('angle','Angle',0,360,1,is('rgb','scan','kaleido','radial','repeat','shadow','leak','emboss')),sl('seed','Seed',0,9999,1,is('grain','slice','random','paper','dust')),sl('phase','Phase',0,1,.01,is('wave','radial','ripple')),sl('hue','Hue',-180,180,1,is('hue')),sl('saturation','Saturation',0,3,.01,is('sat')),sl('gamma','Gamma',.2,3,.01,is('gamma')),sl('black','Black point',0,.95,.01,is('levels')),sl('white','White point',.05,1,.01,is('levels'))]},{title:'Palette',show:is('duotone','tritone','threshold','bayer','shadow','random','dust','selective','leak'),controls:[{type:'color',key:'dark',label:'Shadows / ink',show:is('duotone','tritone','threshold','bayer','shadow','random','dust','selective','leak')},{type:'color',key:'mid',label:'Midtones',show:is('tritone','selective')},{type:'color',key:'light',label:'Highlights / paper',show:is('duotone','tritone','threshold','bayer','random','dust','selective','leak')}]}]}];
 const ex=s=>extraSet.has(s.kind);
-tabs[0].sections[0].controls.push(sl('scale','Cell density / radius',8,160,1,ex),sl('levels','Contour bands',2,24,1,is('topography')),sl('angle','Direction',0,360,1,is('crosscell','diamondcell','diagcell','flowfield','motionblur','shear')),sl('seed','Seed',0,9999,1,is('braille','stipple','pointillism','flowfield','frostglass')),sl('phase','Phase',0,1,.01,is('flowfield','fluteglass','reedglass','hammerglass','rippleglass','zigzag')),sl('threshold','Threshold',0,1,.01,is('pixelsort','bloom')));
+tabs[0].sections[0].controls.push(sl('scale','Cell density / radius',8,160,1,s=>ex(s)&&!dither8.has(s.kind)),sl('scale','Dither resolution',12,300,1,s=>dither8.has(s.kind)),sl('levels','Contour bands',2,24,1,is('topography','recursive','comicink')),sl('angle','Direction',0,360,1,is('crosscell','diamondcell','diagcell','flowfield','motionblur','shear','engraved','cmykdots','prism','lensaberr','marble','reliefwaves','recursive')),sl('seed','Seed',0,9999,1,is('braille','stipple','pointillism','flowfield','frostglass','highpassdither','shatterglass','iceglass','bubbleglass','crystal','blockglitch','compressglitch','lofi','diffuse','pencilsketch','mezzotint','waterwash')),sl('phase','Phase',0,1,.01,is('flowfield','fluteglass','reedglass','hammerglass','rippleglass','zigzag','radialdither','vitrineglass','chevronglass','jellyglass','signalsweep','engraved','thinfilm','marble','liquidmetal2d','reliefwaves')),sl('threshold','Threshold',0,1,.01,s=>dither8.has(s.kind)||['pixelsort','bloom','blockglitch','compressglitch'].includes(s.kind)));
 tabs[0].sections.push({title:'Glyph and contour colors',show:is('ascii','asciidense','blockglyph','braille','stipple','ledmatrix','topography','edgeglow'),controls:[{type:'color',key:'dark',label:'Ink / background',show:is('ascii','asciidense','blockglyph','braille','stipple','ledmatrix')},{type:'color',key:'light',label:'Glyph / highlight',show:is('ascii','asciidense','blockglyph','braille','stipple','topography','edgeglow')}]});
-return {extra,TOOL:{state,tabs,pose:['amount','threshold','scale','angle','phase','hue','saturation','gamma','black','white'],render},modes};
+tabs[0].sections.push({title:'Ink and material palette',show:s=>dither8.has(s.kind)||['tintglass','pencilsketch','woodcut','forensic','neoncontour','engraved','mezzotint','popart','signalsweep','colorwash','waterwash','marble','liquidmetal2d'].includes(s.kind),controls:[{type:'color',key:'dark',label:'Dark ink',show:s=>dither8.has(s.kind)||['pencilsketch','woodcut','forensic','neoncontour','engraved','mezzotint','popart','marble','liquidmetal2d'].includes(s.kind)},{type:'color',key:'mid',label:'Tint / midtone',show:is('tintglass','popart','colorwash')},{type:'color',key:'light',label:'Light ink',show:s=>dither8.has(s.kind)||['pencilsketch','woodcut','forensic','neoncontour','engraved','mezzotint','popart','signalsweep','waterwash','marble','liquidmetal2d'].includes(s.kind)}]});
+return {extra,batch8,TOOL:{state,tabs,pose:['amount','threshold','scale','angle','phase','hue','saturation','gamma','black','white'],render},modes};
 })();
 
 /* Phase 2: print treatments and procedural graphics. No external dependencies. */
@@ -3524,7 +3603,7 @@ FOILE.FX.SHAPES.filter(s=>s.id!=='cut').forEach(sh=>{const ap=s=>{s.shape=sh.id}
 ENGX.fx2={T:FX2.TOOL,name:'Image treatment'};
 LABX.cats.push({name:'Image treatments'},{name:'Distortion & repetition'},{name:'Color adjustments'},{name:'Surface & light'});
 for(const cat of new Set(FX2.extra.map(e=>e[2])))if(!LABX.cats.some(c=>c.name===cat))LABX.cats.push({name:cat});
-FX2.modes.forEach(([name,kind],i)=>{const id='fx2-'+kind,ap=s=>Object.assign(s,jclone(FX2.TOOL.state),{kind,levels:kind==='posterize'?4:kind==='kaleido'?8:kind==='radial'?6:kind==='repeat'?5:4,scale:FX2.extra.some(e=>e[1]===kind)?48:['grain','paper','dust','random'].includes(kind)?300:kind==='bayer'?180:kind==='pixel'?30:80});LABX.items.push({id,cat:FX2.extra.find(e=>e[1]===kind)?.[2]||(i<10?'Image treatments':i<16?'Distortion & repetition':i<21?'Color adjustments':i<27?'Surface & light':'Distortion & repetition'),name,fx:'fx2',apply:engUse('fx2',id,ap),preview:engPreview('fx2',ap)})});
+FX2.modes.forEach(([name,kind],i)=>{const id='fx2-'+kind,ap=s=>Object.assign(s,jclone(FX2.TOOL.state),{kind,levels:kind==='posterize'?4:kind==='kaleido'?8:kind==='radial'?6:kind==='repeat'?5:4,scale:FX2.batch8.some(e=>e[1]===kind&&e[2]==='Advanced dithering')?160:FX2.extra.some(e=>e[1]===kind)?48:['grain','paper','dust','random'].includes(kind)?300:kind==='bayer'?180:kind==='pixel'?30:80});LABX.items.push({id,cat:FX2.extra.find(e=>e[1]===kind)?.[2]||(i<10?'Image treatments':i<16?'Distortion & repetition':i<21?'Color adjustments':i<27?'Surface & light':'Distortion & repetition'),name,fx:'fx2',apply:engUse('fx2',id,ap),preview:engPreview('fx2',ap)})});
 
 ENGX.fx3={T:FX3.TOOL,name:'Print & procedural graphics'};
 LABX.cats.push({name:'Print treatments'},{name:'Procedural patterns'},{name:'Ribbons & line systems'},{name:'Artwork repetition'});
