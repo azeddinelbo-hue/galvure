@@ -649,8 +649,11 @@ body.exporting #excancel{display:block}
 .sr .nv:focus{border-color:var(--fg);outline:none;background:color-mix(in srgb,var(--fg) 8%,transparent)}
 .sr .rs{width:24px;height:24px;border:0;background:transparent;color:var(--sub);display:grid;place-items:center;padding:0;cursor:pointer}
 @media (hover:hover) and (pointer:fine){.sr .rs:hover{color:var(--fg)}}
-@media(max-width:900px){.hist .hi{width:40px;height:40px}.savest{display:none}#histbtn{display:none}.sr .nv{height:32px}.sr .rs{width:32px;height:32px}}
+@media(max-width:900px){body.studio .hist{margin-left:0}body.studio .hist .hi{width:34px;height:36px}body.studio .savest{display:none}body.studio #histbtn{display:none}.sr .nv{height:32px}.sr .rs{width:32px;height:32px}}
 @media(prefers-reduced-motion:reduce){.hi,.zoombar button{transition:none}}
+@media(max-width:560px){body.studio header img{display:none}body.studio .hist .hi{width:30px}body.studio .wsw button{padding-left:8px;padding-right:8px}}
+@media(max-width:560px){body.studio header{gap:4px;padding-left:8px;padding-right:8px}body.studio .wsw button{width:34px}body.studio .hb{width:36px}body.studio .theme{flex:none}body.studio .pname{flex:1 1 40px;min-width:40px;margin-left:0;padding:7px 6px}}
+@media(max-width:560px){body.studio #wsw button{width:32px;min-width:0;padding:0}body.studio #wsw{gap:0}}
 
 </style>
 </head>
