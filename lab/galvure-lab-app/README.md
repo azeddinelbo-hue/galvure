@@ -67,3 +67,6 @@ See [editing checklist](docs/EDITING.md) for lightweight canvas and layer tools,
 
 ## CPU-first static effects batch 3
 16 additional Canvas 2D techniques: hue, saturation, levels, gamma, selective replacement, random dithering, paper, dust/scratches, pixelation, light leak, emboss, ripple, twirl, bulge, pinch and polar remap. Selective color uses distance from a chosen midtone color; emboss is a 2D simulation. Distortions use nearest-neighbor sampling, not advanced mesh editing. All use existing layer, mask, state and export paths. Workspace switching no longer creates a 3D layer. Syntax and mocked Canvas branch smoke checks pass; real browser/visual and CPU performance tests pending. No new dependencies.
+
+## CPU-first procedural graphics batch 4
+13 additional Canvas 2D modes: houndstooth-inspired tiles, eight-point rosettes, diamond lattice, scallops, spiral ribbons, twisted bands, wave grid, five artwork arrays and organic blobs. Arrays use the composited artwork below the effect; they are not editable independent vector instances. Tile density and repeat counts are bounded. No new dependency. Syntax and mocked Canvas branch checks passed; live visual verification pending.
