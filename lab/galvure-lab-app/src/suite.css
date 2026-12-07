@@ -446,3 +446,13 @@ body[data-suite] #panel .suite-precise-field :is(input,select){min-height:28px}
 
 /* Keep the stage inside the canvas workspace on every breakpoint. */
 body[data-suite].studio:not(.inhome) .app:not(.nolib) #stage{position:absolute!important;inset:0;width:100%!important;height:100%!important;min-height:0!important;overflow:hidden}
+
+body[data-suite] #panel .suite-visual-techniques{margin:6px 0 10px}
+body[data-suite] #panel .suite-visual-techniques summary{padding:7px 8px;border:1px solid var(--line);border-radius:6px;cursor:pointer;color:var(--fg)}
+body[data-suite] #panel .suite-visual-techniques input{width:100%;margin:6px 0}
+body[data-suite] #panel .suite-visual-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:6px}
+body[data-suite] #panel .suite-visual-card{min-width:0;padding:4px;border:1px solid var(--line);border-radius:7px;background:var(--surf);color:var(--fg);font:inherit;cursor:pointer;text-align:left}
+body[data-suite] #panel .suite-visual-card[aria-pressed=true]{border-color:var(--suite-accent)}
+body[data-suite] #panel .suite-visual-card canvas{display:block;width:100%;aspect-ratio:1;border-radius:4px;background:var(--bg)}
+body[data-suite] #panel .suite-visual-card span{display:block;margin-top:4px;font-size:10px;line-height:1.25;overflow-wrap:anywhere}
+body[data-suite] #panel .suite-visual-techniques .suite-btn{margin-top:6px}

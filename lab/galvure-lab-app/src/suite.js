@@ -125,7 +125,7 @@ function setupEditor(){suiteHead.setAttribute('role','group');suiteHead.setAttri
  designTitle=node('div','suite-design-title','Design');by('panel').prepend(designTitle);
  by('projpanel').querySelectorAll('.sec').forEach(x=>{if(x.querySelector('h3')?.textContent==='Length')x.classList.add('suite-time')});
  const originalSelect=lySelect;lySelect=function(i){originalSelect(i);if(canvasWindow!=='panel')openCanvasWindow('panel');if(!LY.proj&&S.ltype==='effect'&&by('panel').dataset.pt!=='anim')by('suite-effect-tab').click();else if(!LY.proj&&S.ltype==='element'&&by('panel').dataset.pt!=='anim')by('ptabs').querySelector('[data-p=design]').click()};regs.push({sync:syncInspector});resizeGrip('left','vertical',1,by('lib'));resizeGrip('right','vertical',-1,by('panel'));resizeGrip('layers','horizontal',-1,by('tlpanel'));resizeGrip('timeline','horizontal',-1,by('tlpanel'));
- installCanvasWorkspace();window.addEventListener('resize',sizes);installLayerDrag();installEditing();installCreativeTools();installInspectorPolish();installInspectorPrecision();installFrameTiming();installWorkflowRefinement();const perf=node('button','suite-icon','CPU');perf.type='button';perf.setAttribute('aria-label','Toggle economy preview');perf.title='Economy preview (15 FPS, reduced resolution; export unaffected)';const syncPerf=()=>{perf.setAttribute('aria-pressed',String(PV.m==='auto'));perf.textContent=PV.m==='auto'?'CPU':'HQ'};perf.onclick=()=>{PV.m=PV.m==='auto'?1:'auto';store.set('suite.preview',PV.m);syncPerf();refresh();say(PV.m==='auto'?'Economy preview':'Full preview')};PV.m=store.get('suite.preview','auto')===1?1:'auto';syncPerf();suiteHead.append(perf);regs.push({sync:syncPerf});
+ installCanvasWorkspace();window.addEventListener('resize',sizes);installLayerDrag();installEditing();installCreativeTools();installInspectorPolish();installInspectorPrecision();installFrameTiming();installWorkflowRefinement();installVisualTechniques();const perf=node('button','suite-icon','CPU');perf.type='button';perf.setAttribute('aria-label','Toggle economy preview');perf.title='Economy preview (15 FPS, reduced resolution; export unaffected)';const syncPerf=()=>{perf.setAttribute('aria-pressed',String(PV.m==='auto'));perf.textContent=PV.m==='auto'?'CPU':'HQ'};perf.onclick=()=>{PV.m=PV.m==='auto'?1:'auto';store.set('suite.preview',PV.m);syncPerf();refresh();say(PV.m==='auto'?'Economy preview':'Full preview')};PV.m=store.get('suite.preview','auto')===1?1:'auto';syncPerf();suiteHead.append(perf);regs.push({sync:syncPerf});
 }
 let canvasWindow='';
 function openCanvasWindow(id){
@@ -143,6 +143,21 @@ function installCanvasWorkspace(){
  for(const [id,label] of [['lib','Effects and assets'],['panel','Properties'],['tlpanel','Layers and timeline']]){const p=by(id),closeButton=btn('×',()=>{if(canvasWindow===id)openCanvasWindow(id)},'suite-float-close');closeButton.title='Close '+label;closeButton.setAttribute('aria-label','Close '+label);p.prepend(closeButton)}
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&canvasWindow&&!document.querySelector('dialog[open]')){const id=canvasWindow;openCanvasWindow(id);nav.querySelector('[data-window="'+id+'"]').focus()}});
  body.dataset.canvasWindow='';
+}
+function installVisualTechniques(){
+ for(const select of by('pages').querySelectorAll('.suite-technique-picker select[aria-label="Technique"]')){
+  const parent=select.closest('.page'),prefix=parent?.dataset.t?.startsWith('fx3')?'fx3':'fx2';
+  const entries=Array.from(select.options).map(o=>({value:o.value,label:o.textContent,look:typeof LIB!=='undefined'?LIB.find(l=>l.id===prefix+'-'+o.value):null})).filter(x=>x.look);
+  if(!entries.length)continue;
+  const details=node('details','suite-visual-techniques'),summary=node('summary','','Browse visual presets'),search=node('input'),grid=node('div','suite-visual-grid'),more=btn('Show more',()=>{limit+=18;paint()},'suite-btn');let limit=18,epoch=0;
+  search.type='search';search.placeholder='Search presets';search.setAttribute('aria-label','Search visual presets');grid.setAttribute('aria-label','Visual presets');details.append(summary,search,grid,more);select.closest('.suite-technique-picker').after(details);
+  function paint(){const token=++epoch,query=search.value.trim().toLowerCase(),list=entries.filter(x=>x.label.toLowerCase().includes(query));grid.replaceChildren();
+   for(const [i,item] of list.slice(0,limit).entries()){const b=btn('',()=>{select.value=item.value;select.dispatchEvent(new Event('change',{bubbles:true}));details.open=false},'suite-visual-card'),cv=node('canvas'),label=node('span','',item.label);cv.width=cv.height=72;cv.setAttribute('aria-hidden','true');b.setAttribute('aria-label',item.label);b.setAttribute('aria-pressed',String(select.value===item.value));b.append(cv,label);grid.append(b);
+    setTimeout(()=>{if(token!==epoch||!details.open||!cv.isConnected)return;try{renderLookTo(cv,S,item.look.set,.25)}catch(e){b.title='Preview unavailable'}},i*60)
+   }more.hidden=limit>=list.length;if(!list.length)grid.append(node('p','note','No matching presets.'))
+  }
+  details.addEventListener('toggle',()=>{if(details.open){limit=18;paint()}else epoch++});search.addEventListener('input',()=>{limit=18;paint()});
+ }
 }
 function installLayerDrag(){const list=by('layers');let drag=null;
  const clear=()=>{list.querySelectorAll('.suite-drop-before,.suite-drop-after,.suite-dragging').forEach(r=>r.classList.remove('suite-drop-before','suite-drop-after','suite-dragging'))};
