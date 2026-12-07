@@ -58,3 +58,6 @@ Library and inspector tile grids now add columns as panels widen, with capped th
 
 ### Shared compact UI
 All four studios use shared control sizes, fixed-range tile density, compact icon quick tools, tighter settings spacing, and compact import/export and asset dialogs. Typography shortcuts use labeled icons. Home project cards retain bounded width. No engine changes. Browser verification pending.
+
+## CPU-first stabilization
+See [CPU checklist](docs/CPU-FIRST.md). Economy is default; complex simulation and advanced 3D deferred. No paid dependencies.

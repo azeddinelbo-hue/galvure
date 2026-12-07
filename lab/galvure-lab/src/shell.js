@@ -11,7 +11,7 @@ const cssGrad=(cols,deg=90)=>'linear-gradient('+deg+'deg,'+cols.join(',')+')';
 /* sample a colour list as a smooth ramp: rampAt(stops,0..1) -> [r,g,b] 0..255. Tools use it for gradients. */
 function rampAt(stops,u){const n=stops.length;u=Math.max(0,Math.min(1,u))*(n-1);const k=Math.min(n-2,Math.floor(u)),f=u-k,a=hex(stops[k]),b=hex(stops[k+1]);return a.map((v,i)=>255*(v+(b[i]-v)*f))}
 const getp=(o,k)=>k.split('.').reduce((a,p)=>a==null?a:a[p],o);
-const setp=(o,k,v)=>{const a=k.split('.');const l=a.pop();const t=a.reduce((x,p)=>x[p],o);t[l]=v};
+const setp=(o,k,v)=>{const a=k.split('.');const l=a.pop();const t=a.reduce((x,p)=>x==null?undefined:x[p],o);if(t&&typeof t==='object'&&v!==undefined)t[l]=v};
 const BRANDC=['#A10700','#740700','#F47F74','#D4FD4F','#C4C8CB','#FFFFFF','#0B0D10'];
 const S=JSON.parse(JSON.stringify(TOOL.state));S.bg=S.bg||'ink';S.bgc=S.bgc||'#1E232B';
 const DEFAULTS=JSON.parse(JSON.stringify(S));
@@ -105,8 +105,8 @@ function showTab(t){TABS().forEach(b=>b.setAttribute('aria-selected',b.dataset.t
 
 /* ---------- render ---------- */
 const PV={m:'auto',q:1,opts:['auto',1,.5,.25,.125]};
-function pvQ(){if(PV.m!=='auto')return PV.m;const n=LY.on?LY.list.length:1,sec=TL.dur||4,load=n*Math.max(1,sec/10);return load>12?.25:load>6?.5:1}
-function resize(){const zb=VIEW?Math.max(1,Math.min(VIEW.z,2)):1,r={width:cv.offsetWidth*zb,height:cv.offsetHeight*zb},d=Math.min(devicePixelRatio||1,2)*(PV.q=pvQ()),w=Math.round(r.width*d),h=Math.round(r.height*d);if(!rec&&(cv.width!==w||cv.height!==h)){cv.width=w;cv.height=h}}
+function pvQ(){if(PV.m!=='auto')return PV.m;const n=LY.on?LY.list.length:1,sec=TL.dur||4,load=n*Math.max(1,sec/10);if(TOOL.id==='galvure-lab-app')return load>8?.25:.5;return load>12?.25:load>6?.5:1}
+function resize(){const zb=VIEW?Math.max(1,Math.min(VIEW.z,2)):1,r={width:cv.offsetWidth*zb,height:cv.offsetHeight*zb};let d=Math.min(devicePixelRatio||1,2)*(PV.q=pvQ());if(TOOL.id==='galvure-lab-app'&&PV.m==='auto'){const cap=(drag||mdrag||TL.playing)?360:540;d=Math.min(d,cap/Math.max(1,r.width,r.height))}const w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));if(!rec&&(cv.width!==w||cv.height!==h)){cv.width=w;cv.height=h}}
 const lyc=document.createElement('canvas');
 function drawTo(c,W,Hh,t){c.width!==W&&(c.width=W);c.height!==Hh&&(c.height=Hh);const x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,W,Hh);
   if(!LY.on||LY.solo){TOOL.render(c,W,Hh,S,t);return}
@@ -119,13 +119,29 @@ function drawTo(c,W,Hh,t){c.width!==W&&(c.width=W);c.height!==Hh&&(c.height=Hh);
   x.globalAlpha=1;x.globalCompositeOperation='source-over'}
 async function drawToA(c,W,Hh,t){if(!ELON||LY.solo){drawTo(c,W,Hh,t);return}c.width!==W&&(c.width=W);c.height!==Hh&&(c.height=Hh);const x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,W,Hh);await lyComposeA(c,x,W,Hh,t,lyStates(t))}
 function frame(now){
-  if(!rec){resize();const dt=Math.min(.1,(now-(frame.l||now))/1000);frame.l=now;let t;
+  const cpu=TOOL.id==='galvure-lab-app',economy=cpu&&PV.m==='auto';
+  if(cpu&&(document.hidden||document.body.classList.contains('inhome'))){frame.l=now;frame.paintKey='';requestAnimationFrame(frame);return}
+  if(!rec){
+    const elapsed=now-(frame.l||now),minInterval=economy?1000/15:cpu?1000/30:0;
+    if(frame.l&&elapsed<minInterval){requestAnimationFrame(frame);return}
+    resize();const dt=Math.min(.25,elapsed/1000);frame.l=now;let t;
     if(hasKF()){if(TL.playing){TL.head+=dt;if(TL.head>TL.tout||TL.head<TL.tin)TL.head=TL.tin;moveHead();TL.dirty=true}
       if(TL.dirty){TL.dirty=false;TL.pending=false;if(TL.kf.length)applyPose(evalKF(TL.head));refresh();tlStatus()}t=TL.head}
     else if(TL.live){if(TL.playing){TL.head+=dt;if(TL.head>TL.tout||TL.head<TL.tin)TL.head=TL.tin;moveHead()}t=(TL.head-TL.tin)/Math.max(.1,TL.tout-TL.tin)*LOOP}
     else{if(!paused&&!drag)clock+=dt;t=clock%LOOP}
     if(TOOL.tick)TOOL.tick(dt,S,drag);
-    drawTo(cv,cv.width,cv.height,t);maskOverlay()}
+    if(cpu){
+      const selected=LY.list[LY.sel],states=LY.list.map((L,i)=>i===LY.sel?S:L.s);
+      const moving=TL.playing||(!paused&&!TL.live&&!hasKF())||LY.list.some(L=>L.vis&&L.media&&['video','cam','anim'].includes(L.media.kind));
+      const unknown=LY.list.some((L,i)=>L.vis&&states[i]?.ltype==='effect'&&!['fx2','fx3'].includes(states[i]?.fx));
+      const key=[LY.ver,cv.width,cv.height,t,LY.sel,LY.proj,LY.solo,paused,LY.list.map(L=>[L.id,L.vis,L.op,L.bl,L.a,L.b,L.media?.name].join(':')).join('|')].join(';');
+      // Legacy engines may update internal media/detection state without calling refresh.
+      // Poll those conservatively; pure treatments and static elements render only on changes.
+      if(moving||key!==frame.paintKey||drag||mdrag||(unknown&&now-(frame.painted||0)>750)){
+        drawTo(cv,cv.width,cv.height,t);frame.paintKey=key;frame.painted=now;
+      }
+      maskOverlay();
+    }else{drawTo(cv,cv.width,cv.height,t);maskOverlay()}}
   requestAnimationFrame(frame)}
 let mdrag=null;
 cv.addEventListener('pointerdown',e=>{if(maskTabOn()&&S[API.mask].type!=='none'){stopPlay();cv.setPointerCapture(e.pointerId);mdrag=maskPoint(e);if(S[API.mask].type==='paint')maskPaintAt(mdrag);return}if(!TOOL.drag&&!elSel())return;stopPlay();cv.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY};if(!touched){touched=true;$('hint').classList.add('gone')}});
@@ -138,11 +154,11 @@ $('reset').onclick=()=>{if(elSel()){Object.assign(S,{elx:.5,ely:.5,els:1,elr:0})
 /* ---------- video timeline (keyframes on TOOL.pose keys) ---------- */
 const TL={dur:LOOP,tin:0,tout:LOOP,head:0,kf:[],sel:-1,live:false,playing:false,fps:30,q:'high',gifloop:true,defEase:'ease-in-out',auto:true,pending:false,dirty:false};
 const capture=()=>{const p={};POSE.forEach(k=>p[k]=getp(S,k));return p};
-const applyPose=p=>{for(const k of POSE)setp(S,k,p[k])};
+const applyPose=p=>{if(!p)return;for(const k of POSE)if(Number.isFinite(p[k]))setp(S,k,p[k])};
 function evalKF(t){return evalKFof(TL.kf,t)}
 function evalKFof(k,t){if(!k.length)return null;if(t<=k[0].t)return k[0].pose;if(t>=k[k.length-1].t)return k[k.length-1].pose;
   let i=0;while(k[i+1].t<t)i++;const a=k[i],b=k[i+1];let u=(t-a.t)/(b.t-a.t);u=easeFn(a.ease,u);
-  const p={};for(const q of POSE)p[q]=a.pose[q]+(b.pose[q]-a.pose[q])*u;return p}
+  const p={};for(const q of POSE){const av=a.pose[q],bv=b.pose[q];if(Number.isFinite(av)&&Number.isFinite(bv))p[q]=av+(bv-av)*u;else if(Number.isFinite(av))p[q]=av;else if(Number.isFinite(bv))p[q]=bv}return p}
 const clampT=t=>Math.max(0,Math.min(TL.dur,Math.round(t*20)/20));
 function sortKF(){const cur=TL.kf[TL.sel];TL.kf.sort((a,b)=>a.t-b.t);TL.sel=cur?TL.kf.indexOf(cur):-1}
 function moveHead(){const hd=$('hd');if(hd){hd.style.left=(TL.head/TL.dur*100)+'%';hd.dataset.t=TL.head.toFixed(2)+' s'}const ly=$('layers');if(ly)ly.style.setProperty('--p',TL.head/TL.dur)}
@@ -208,11 +224,12 @@ if(LY.on)LY.list=[mkLayer(null,TL.kf)];
 function lyStates(t){const out=[];let first=true;
   LY.list.forEach((L,i)=>{if(!L.vis)return;if(t<L.a-1e-6||(L.b!=null&&t>L.b+1e-6))return;let st;
     if(i===LY.sel)st=Object.assign({},S);
-    else{st=Object.assign({},S,L.s);if(L.kf.length){const p=evalKFof(L.kf,t);for(const k of POSE)setp(st,k,p[k])}}
+    else{st=Object.assign({},S,L.s);if(L.kf.length){st=clone(st);const p=evalKFof(L.kf,t);if(p)for(const k of POSE)if(Number.isFinite(p[k]))setp(st,k,p[k])}}
     st._ly=i;st._top=ELON?false:!first;first=false;out.push({L,st})});
   return out}
 const lySave=L=>{L.s=pickL();L.kf=TL.kf};
-function lyLoad(L){if(TOOL.id==='galvure-lab-app')Object.assign(S,typeDefaults(L.s||{}));Object.assign(S,L.s);TL.kf=L.kf;L.s=null;L.kf=[];TL.sel=-1;TL.pending=false;TL.dirty=true}
+function mergeLabState(base,saved){const out=clone(base);for(const [k,v] of Object.entries(saved||{})){if(v===undefined||v===null&&out[k]!=null)continue;if(v&&typeof v==='object'&&!Array.isArray(v)&&out[k]&&typeof out[k]==='object'&&!Array.isArray(out[k]))out[k]=mergeLabState(out[k],v);else out[k]=clone(v)}return out}
+function lyLoad(L){if(TOOL.id==='galvure-lab-app'){const base={};for(const k of Object.keys(DEFAULTS))if(!SHAREDK.has(k)&&k[0]!=='_')base[k]=DEFAULTS[k];Object.assign(S,mergeLabState(base,L.s||{}))}else Object.assign(S,L.s);TL.kf=Array.isArray(L.kf)?L.kf:[];L.s=null;L.kf=[];TL.sel=-1;TL.pending=false;TL.dirty=true}
 function lyAfter(){if(TOOL.onChange)TOOL.onChange(null,S);LY.proj=false;renderLayers();renderTL();refresh();if(typeof libAuto==='function')libAuto()}
 function lySelect(i){if(!LY.list[i]||(i===LY.sel&&!LY.proj))return;stopPlay();LY.proj=false;if(i!==LY.sel){lySave(LY.list[LY.sel]);LY.sel=i;lyLoad(LY.list[i])}lyAfter()}
 function lyAdd(patch){if(!LY.on)return;LY.ver++;stopPlay();lySave(LY.list[LY.sel]);const base=clone(DEFAULTS),s={};
@@ -246,7 +263,7 @@ function renderLayers(){if(!LY.on)return;const box=$('layers');box.innerHTML='';
 function lyPack(){return{sel:LY.sel,list:LY.list.map((L,i)=>({name:L.name,auto:L.auto,vis:L.vis,op:L.op,bl:L.bl,a:L.a,b:L.b,s:clone(i===LY.sel?pickL():L.s),kf:clone(i===LY.sel?TL.kf:L.kf),m:ELON?elMediaDesc(L):null}))}}
 async function lyUnpack(o){if(!o||!Array.isArray(o.list)||!o.list.length)return;const out=[];let lost=0;
   for(const x of o.list){const el=ELON&&x.s&&x.s.ltype==='element'&&x.s.elk==='media';let media=null;if(el){media=await elMediaFrom(x.m).catch(()=>null);if(!media){lost++;continue}}
-    const L=mkLayer(x.s,x.kf,x.name);Object.assign(L,{auto:!!x.auto,vis:x.vis!==false,op:x.op==null?1:x.op,bl:x.bl||'source-over',a:x.a||0,b:x.b==null?null:x.b,media});out.push(L)}
+    const defaults=TOOL.id==='galvure-lab-app'?Object.fromEntries(Object.entries(DEFAULTS).filter(([k])=>!SHAREDK.has(k)&&k[0]!=='_')):null;const L=mkLayer(defaults?mergeLabState(defaults,x.s):x.s,Array.isArray(x.kf)?x.kf:[],x.name);Object.assign(L,{auto:!!x.auto,vis:x.vis!==false,op:x.op==null?1:x.op,bl:x.bl||'source-over',a:x.a||0,b:x.b==null?null:x.b,media});out.push(L)}
   if(!out.length)return;LY.list=out;LY.sel=Math.min(o.sel||0,out.length-1);lyLoad(LY.list[LY.sel]);lyAfter();if(lost)say(lost+' video or webcam layer'+(lost>1?'s were':' was')+' not restored: a saved look keeps pictures, text and shapes only.',1)}
 if(LY.on){
   const lyEl=$('layers');let cd=null;

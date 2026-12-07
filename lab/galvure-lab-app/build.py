@@ -117,6 +117,9 @@ ht=patch(ht,"function build(){const g=++gen;let i=0;const ids=[...cards.keys()];
   function pump(){const g=gen,todo=[...vis].filter(id=>!drawn.has(id));let i=0;(function next(){if(g!==gen||i>=todo.length)return;const id=todo[i++];if(drawn.has(id))return next();drawn.add(id);const c=cards.get(id);if(c)renderLookTo(c.cv,S,c.look.set,LOOP*.25);setTimeout(next,16)})()}
   function build(){++gen;drawn.clear();if(!io){io=new IntersectionObserver(es=>{es.forEach(e=>{const id=e.target.dataset.id;if(e.isIntersecting)vis.add(id);else vis.delete(id)});pump()},{rootMargin:'160px'});cards.forEach(c=>io.observe(c.el))}pump()}""",'ht lazy thumbs')
 ht=patch(ht,"return{sync(){wrap.querySelectorAll('.tile')","return{sync(){filter();wrap.querySelectorAll('.tile')",'ht sync filter')
+ht=patch(ht,"b.addEventListener('pointerenter',e=>{if(e.pointerType==='touch')return;hover=L.id;","b.addEventListener('pointerenter',e=>{if(e.pointerType==='touch'||document.hidden||document.body.dataset.suite==='1'&&PV.m==='auto')return;hover=L.id;",'cpu economy 1')
+ht=patch(ht,"cv.width=cv.height=160;const em=document.createElement('em');","cv.width=cv.height=96;const em=document.createElement('em');",'cpu economy 2')
+ht=patch(ht,"if(c)renderLookTo(c.cv,S,c.look.set,LOOP*.25);setTimeout(next,16)","if(c&&!document.hidden&&!document.body.classList.contains('inhome')&&c.el.getClientRects().length)renderLookTo(c.cv,S,c.look.set,LOOP*.25);else drawn.delete(id);setTimeout(next,80)",'cpu economy 3')
 ht='const HT=(function(){\n'+ht+'\n})();\n'
 
 tool=("/* ==== TOOL:BEGIN ==== */\n/* name:'GALVURE Lab' id:'galvure-lab-app'. Built by galvure-lab-app/build.py from halftone-lab, grain-gradient, blueprint-lab, construction-grid, icon-outro, foil-lab, liquid-chrome, chrome-icon-set, mockup-stage, riso-lab. Edit sources, not this. */\n"

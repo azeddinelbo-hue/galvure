@@ -3855,16 +3855,16 @@ function mountLibrary(d,S,api){
   function filter(){const t=q.trim().toLowerCase();cards.forEach(c=>{c.el.hidden=!!t&&!c.look.name.toLowerCase().includes(t)});const w3=document.body.dataset.ws==='3d';secs.forEach((x,i)=>{x.s.hidden=![...x.g.children].some(e=>!e.hidden)||(CAT3D.has(i)!==w3)})}
   search.oninput=()=>{q=search.value;filter()};
   LIB.forEach((L,i)=>{const b=document.createElement('button');b.type='button';b.className='tile';b.dataset.id=L.id;b.style.setProperty('--i',i);b.setAttribute('aria-label',L.name);b.title=L.name;
-    const cv=document.createElement('canvas');cv.className='th';cv.width=cv.height=160;const em=document.createElement('em');em.textContent=L.name;b.append(cv,em);
+    const cv=document.createElement('canvas');cv.className='th';cv.width=cv.height=96;const em=document.createElement('em');em.textContent=L.name;b.append(cv,em);
     if(L.ai||L.cur){const bd=document.createElement('i');bd.textContent=L.ai?'AI':'Cursor';bd.title=L.ai?'Uses face / body / hand detection. The preview shows regions until a person is in the picture.':'Reacts to the pointer';bd.style.cssText='position:absolute;top:5px;right:5px;font:700 9px/1 Archivo,sans-serif;letter-spacing:.04em;padding:3px 5px;border-radius:6px;background:rgba(11,13,16,.78);color:#D4FD4F;font-style:normal;pointer-events:none';b.style.position='relative';b.appendChild(bd)}
     b.onclick=()=>{const lab=window.__lab;if(lab&&lab.lyEffect)lab.lyEffect(S=>applyLook(L));else applyLook(L);api.changed('look')};
     if(window.__lab&&window.__lab.LY.on){const ad=document.createElement('i');ad.textContent='+';ad.title='Add as a new layer';ad.setAttribute('role','button');ad.setAttribute('aria-label','Add '+L.name+' as a new layer');ad.className='addly';ad.onclick=ev=>{ev.stopPropagation();window.__lab.lyAdd(S=>applyLook(L))};b.appendChild(ad)}
-    b.addEventListener('pointerenter',e=>{if(e.pointerType==='touch')return;hover=L.id;const loop=()=>{if(hover!==L.id)return;renderLookTo(cv,S,L.set,performance.now()/1000%LOOP);raf=requestAnimationFrame(loop)};cancelAnimationFrame(raf);loop()});
+    b.addEventListener('pointerenter',e=>{if(e.pointerType==='touch'||document.hidden||document.body.dataset.suite==='1'&&PV.m==='auto')return;hover=L.id;const loop=()=>{if(hover!==L.id)return;renderLookTo(cv,S,L.set,performance.now()/1000%LOOP);raf=requestAnimationFrame(loop)};cancelAnimationFrame(raf);loop()});
     b.addEventListener('pointerleave',()=>{if(hover===L.id){hover=null;cancelAnimationFrame(raf);renderLookTo(cv,S,L.set,LOOP*.25)}});
     secs[L.cat].g.appendChild(b);cards.set(L.id,{el:b,cv,look:L})});
   /* GALVURE Lab app: thumbnails are drawn only when their tile is on screen (hidden 3D categories never wake WebGL) */
   const vis=new Set(),drawn=new Set();let io=null;
-  function pump(){const g=gen,todo=[...vis].filter(id=>!drawn.has(id));let i=0;(function next(){if(g!==gen||i>=todo.length)return;const id=todo[i++];if(drawn.has(id))return next();drawn.add(id);const c=cards.get(id);if(c)renderLookTo(c.cv,S,c.look.set,LOOP*.25);setTimeout(next,16)})()}
+  function pump(){const g=gen,todo=[...vis].filter(id=>!drawn.has(id));let i=0;(function next(){if(g!==gen||i>=todo.length)return;const id=todo[i++];if(drawn.has(id))return next();drawn.add(id);const c=cards.get(id);if(c&&!document.hidden&&!document.body.classList.contains('inhome')&&c.el.getClientRects().length)renderLookTo(c.cv,S,c.look.set,LOOP*.25);else drawn.delete(id);setTimeout(next,80)})()}
   function build(){++gen;drawn.clear();if(!io){io=new IntersectionObserver(es=>{es.forEach(e=>{const id=e.target.dataset.id;if(e.isIntersecting)vis.add(id);else vis.delete(id)});pump()},{rootMargin:'160px'});cards.forEach(c=>io.observe(c.el))}pump()}
   filter();setTimeout(build,50);
   return{sync(){filter();wrap.querySelectorAll('.tile').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===S.look));
