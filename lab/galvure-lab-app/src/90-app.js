@@ -50,6 +50,7 @@ const tabs=[
   {id:'ms-camera',label:'Camera',icon:ICON.scene,show:isFx('ms'),sections:msT('camera').sections.map(s=>wrapSec('ms',Object.assign({},s,{title:s.title==='Floor and background'?'Floor':s.title,controls:s.controls.filter(c=>c.type!=='background')})))},
   {id:'rs-inks',label:'Inks',icon:ICON.col,show:isFx('rs'),sections:RSX.TOOL.tabs[0].sections.map(s=>wrapSec('rs',s))},
   {id:'rs-screen',label:'Screen',icon:ICON.grad,show:isFx('rs'),sections:RSX.TOOL.tabs[1].sections.map(s=>wrapSec('rs',s))},
+  {id:'fx2-treatment',label:'Treatment',icon:ICON.fin,show:isFx('fx2'),sections:FX2.TOOL.tabs[0].sections.map(s=>wrapSec('fx2',s))},
   {id:'mask',label:'Mask',icon:ICON.mask,sections:[{title:'Where the effect applies',controls:[
     ...htWhere.controls.filter(c=>c.type!=='mask').map(c=>Object.assign({},c,{show:S=>onlyHT(S)&&(!c.show||c.show(S))})),
     {type:'chips',key:'bp.keep',items:[['Keep the picture elsewhere','picture'],['Empty elsewhere','clear']],show:isFx('bp')},
@@ -65,16 +66,17 @@ const state=Object.assign(jclone(HT.state),{fx:'halftone',
   ci:strip(jclone(CIX.TOOL.state),['bg','bgc']),
   ms:Object.assign(strip(jclone(MSX.TOOL.state),['bg','bgc']),{art:'below'}),
   rs:jclone(RSX.TOOL.state),
+  fx2:jclone(FX2.TOOL.state),
   foil:Object.assign(strip(jclone(FOILE.TOOL.state),['bg','bgc']),{useBelow:false})});
 const pre=(id,ks)=>ks.map(k=>id+'.'+k);
-const pose=HT.pose.concat(pre('gg',GGX.TOOL.pose),pre('bp',BPX.TOOL.pose.filter(k=>!/^(mask\.|zoom|dx|dy)/.test(k))),pre('cg',CGX.TOOL.pose.filter(k=>!/^(zoom|dx|dy)$/.test(k))),pre('io',IOX.TOOL.pose),pre('foil',FOILE.TOOL.pose),pre('lc',LCX.TOOL.pose),pre('ci',CIX.TOOL.pose),pre('ms',MSX.TOOL.pose),pre('rs',RSX.TOOL.pose));
+const pose=HT.pose.concat(pre('gg',GGX.TOOL.pose),pre('bp',BPX.TOOL.pose.filter(k=>!/^(mask\.|zoom|dx|dy)/.test(k))),pre('cg',CGX.TOOL.pose.filter(k=>!/^(zoom|dx|dy)$/.test(k))),pre('io',IOX.TOOL.pose),pre('foil',FOILE.TOOL.pose),pre('lc',LCX.TOOL.pose),pre('ci',CIX.TOOL.pose),pre('ms',MSX.TOOL.pose),pre('rs',RSX.TOOL.pose),pre('fx2',FX2.TOOL.pose));
 const motions=(HT.motions||[]).concat((GGX.TOOL.motions||[]).map(m=>wrapMotion('gg','Gradient',m)),(BPX.TOOL.motions||[]).map(m=>wrapMotion('bp','Lines',m)),(CGX.TOOL.motions||[]).map(m=>wrapMotion('cg','Construction',m)),(IOX.TOOL.motions||[]).map(m=>wrapMotion('io','End card',m)),(FOILE.TOOL.motions||[]).map(m=>wrapMotion('foil','3D',m)),(LCX.TOOL.motions||[]).map(m=>wrapMotion('lc','Chrome',m)),(CIX.TOOL.motions||[]).map(m=>wrapMotion('ci','Icons',m)),(MSX.TOOL.motions||[]).map(m=>wrapMotion('ms','Mockup',m)),RSX.TOOL.motions.map(m=>wrapMotion('rs','Riso',m)));
 const fxOf=st=>st&&st.fx||'halftone',EN=id=>ENGX[id]&&ENGX[id].T;
 const T={
   id:'galvure-lab-app',name:'GALVURE Lab',filePrefix:'GALVURE_LAB_',loopSeconds:4,hint:HT.hint,maskTab:'mask',zoomKey:'zoom',scaleKey:'scale',
   studio:Object.assign({},HT.studio,{workspaces:['static','motion','3d'],wsDefault:'motion'}),
   layers:{shared:HT.layers.shared,name:st=>{const f=fxOf(st),L=LABX.items.find(i=>i.id===st.look);if(f!=='halftone')return L?L.name:ENGX[f].name;return HT.layers.name(st)}},
-  state,pose,motions,tabs,noLook:[],presetKeys:HT.presetKeys.concat(['fx','gg','bp','cg','io','foil','lc','ci','ms','rs']),presetTitle:'My looks',
+  state,pose,motions,tabs,noLook:[],presetKeys:HT.presetKeys.concat(['fx','gg','bp','cg','io','foil','lc','ci','ms','rs','fx2']),presetTitle:'My looks',
   get drag(){const f=fxOf(S);if(f==='halftone')return HT.drag;const E=EN(f);return E&&E.drag?(dx,dy)=>E.drag(dx,dy,PX(f)):null},set drag(v){},
   onChange(key,st){if(key&&key.indexOf('.')>0){const id=key.slice(0,key.indexOf('.')),E=EN(id);if(E&&E.onChange&&id!=='io')E.onChange(key.slice(id.length+1),PX(id))}HT.onChange(key,st)},
   async init(st,api){await HT.init(st,api);for(const id of Object.keys(ENGX)){const E=EN(id);if(E.init&&id!=='bp'&&id!=='io')try{await E.init(PX(id),wapi(id,api))}catch(e){console.warn(id,e)}}},

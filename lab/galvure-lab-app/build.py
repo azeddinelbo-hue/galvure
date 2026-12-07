@@ -120,7 +120,7 @@ ht=patch(ht,"return{sync(){wrap.querySelectorAll('.tile')","return{sync(){filter
 ht='const HT=(function(){\n'+ht+'\n})();\n'
 
 tool=("/* ==== TOOL:BEGIN ==== */\n/* name:'GALVURE Lab' id:'galvure-lab-app'. Built by galvure-lab-app/build.py from halftone-lab, grain-gradient, blueprint-lab, construction-grid, icon-outro, foil-lab, liquid-chrome, chrome-icon-set, mockup-stage, riso-lab. Edit sources, not this. */\n"
-      +app('00-adapter.js')+'\n'+gg+bp+cg+io+fo+lc+ci+ms+rs+app('20-labx.js')+'\n'+ht+app('90-app.js')+'\n/* ==== TOOL:END ==== */\n')
+      +app('00-adapter.js')+'\n'+gg+bp+cg+io+fo+lc+ci+ms+rs+app('40-effects.js')+'\n'+app('20-labx.js')+'\n'+ht+app('90-app.js')+'\n/* ==== TOOL:END ==== */\n')
 tmp=os.path.join(here,'src','_app-tool.js'); open(tmp,'w',encoding='utf-8').write(tool)
 out=os.path.join(here,'galvure-lab-app.html')
 if os.path.exists(out):

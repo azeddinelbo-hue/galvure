@@ -34,3 +34,7 @@ FOILE.FX.MATS.forEach(m=>{const ap=s=>{s.mat=m.id;s.gradOn=0;FOILE.FX.applyMat(s
   LABX.items.push({id:'foil-'+m.id,cat:'3D foil',name:m.name,fx:'foil',three:true,apply:engUse('foil','foil-'+m.id,ap),preview:engPreview('foil',ap,s=>{s.where=0;s.useBelow=false})})});
 FOILE.FX.SHAPES.filter(s=>s.id!=='cut').forEach(sh=>{const ap=s=>{s.shape=sh.id};
   LABX.items.push({id:'shape-'+sh.id,cat:'3D shapes',name:sh.name,fx:'foil',three:true,apply:engUse('foil','shape-'+sh.id,ap),preview:engPreview('foil',ap,s=>{s.where=0;s.useBelow=false;s.yaw=-28;s.pitch=14})})});
+
+ENGX.fx2={T:FX2.TOOL,name:'Image treatment'};
+LABX.cats.push({name:'Image treatments'},{name:'Distortion & repetition'});
+FX2.modes.forEach(([name,kind],i)=>{const id='fx2-'+kind,ap=s=>Object.assign(s,jclone(FX2.TOOL.state),{kind,levels:kind==='posterize'?4:kind==='kaleido'?8:kind==='radial'?6:kind==='repeat'?5:4,scale:kind==='grain'?300:kind==='bayer'?180:80});LABX.items.push({id,cat:i<10?'Image treatments':'Distortion & repetition',name,fx:'fx2',apply:engUse('fx2',id,ap),preview:engPreview('fx2',ap)})});
