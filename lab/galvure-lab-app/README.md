@@ -30,3 +30,10 @@ From this folder, run `python -I build.py` to assemble the ten engines and shell
 
 See [licences and outstanding redistribution checks](LICENCES.md).
 
+
+## Studio suite (draft)
+Open `galvure-lab-app.html` to access the new hub. Design, Motion, 3D and Typography use separate URL routes and independently saved project copies. The creative engines and GLV format are unchanged. The **Studios** action resumes the latest project in the chosen studio; **Send to…** transfers an editable project or a selected layer bundle (including lower dependencies for effects). Shared assets are stored locally using the existing template database. The new project entry in the hub starts a fresh project.
+
+Typography currently reuses the existing text controls; it is not yet a font editor. 3D reuses the existing four WebGL effect engines, not a new general-purpose 3D scene engine. Engine-owned media and video/webcam restoration retain the limits of the existing project format; an incomplete media bundle is blocked from transfer. Serve the app over the same HTTP origin for persistent shared projects; file-URL IndexedDB behavior varies by browser. No external services or new dependencies are required.
+
+UI-only rebuild: `python -I build-suite.py`. The full `build.py` also attaches the suite after building the original engines, but needs the original sibling engine sources (not all are in this branch). Browser-level regression and visual verification are still required.

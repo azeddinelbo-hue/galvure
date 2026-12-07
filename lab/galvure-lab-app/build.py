@@ -132,3 +132,6 @@ for f in glob.glob(os.path.join(root,'halftone-lab','lib','mp-*.js'))+[os.path.j
     d=os.path.join(ld,os.path.basename(f))
     if not os.path.exists(d) or os.path.getsize(d)!=os.path.getsize(f): shutil.copy(f,d)
 print('app built',out)
+
+# Attach the independent studio UI after the existing engine build.
+subprocess.check_call([sys.executable,'-I',os.path.join(here,'build-suite.py')])
