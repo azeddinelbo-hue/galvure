@@ -311,3 +311,15 @@ body[data-suite] .suite-tool-icon:disabled{opacity:.35;cursor:default}
 .suite-lock-options label{display:flex;gap:4px;align-items:center;font-size:11px;margin:0}
 .suite-lock-options input{width:auto!important;min-height:0!important}
 .suite-compare{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+.suite-font-fields{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.suite-font-fields label{margin:0;font-size:11px}
+.suite-font-grid{display:grid;grid-template-columns:repeat(8,1fr);max-width:240px;margin:12px auto;touch-action:none;border:1px solid var(--line);gap:1px;background:var(--line)}
+.suite-font-cell{aspect-ratio:1;min-width:0;padding:0;border:0;background:var(--bg);cursor:crosshair}
+.suite-font-cell[aria-pressed=true]{background:var(--fg)}
+.suite-font-cell:nth-child(n+73):nth-child(-n+80){border-bottom:2px solid var(--suite-accent)}
+.suite-font-cell:focus-visible{outline:2px solid var(--suite-accent);outline-offset:-2px}
+.suite-font-nav{display:flex;flex-wrap:wrap;gap:3px;margin:8px 0;max-height:90px;overflow:auto}
+.suite-font-nav button{padding:4px 6px!important}
+.suite-font-nav button[aria-pressed=true]{border-color:var(--suite-accent)}
+.suite-dialog .suite-font-footer{flex-wrap:wrap}

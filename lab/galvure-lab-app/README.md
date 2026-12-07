@@ -73,3 +73,6 @@ See [editing checklist](docs/EDITING.md) for lightweight canvas and layer tools,
 
 ## CPU-first creative workflow batch 5
 Added selected-effect variations (FX2/FX3, deterministic seed, parameter locks, intensity and six low-resolution previews), before/after preview, compatible property copy/paste, ten layer motion presets using existing keyframes, circular/stacked/progressive type, text direction, animated type parameters and rounded/polygon/star shapes. Nonstandard shapes rasterize in interchange exports; joining scripts retain whole-line shaping. Existing keyframes require confirmation before preset replacement. Browser testing pending, syntax checks passed. No paid resources.
+
+## Local font workshop — batch 6
+Typography Studio includes a basic 8×12 editable glyph grid, BMP character mapping (maximum 256 glyphs), adjustable advance width, editable JSON projects, specimen preview and a dependency-free TrueType writer. Grid contours are vector outlines; this is a limited grid-font tool, not freeform Bézier glyph editing, kerning, variable fonts or Arabic OpenType shaping. Font files can be exported locally; direct embedded font import is not yet implemented. The writer's SFNT checksum and JavaScript syntax passed; browser and independent font validation pending.
