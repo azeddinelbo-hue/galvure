@@ -41,6 +41,16 @@ async function ensure() {
     applyMode();
     app.importBtn.hidden = true;
     app.exportBtn.hidden = true;
+    const share = document.createElement('button');
+    share.type = 'button';
+    share.className = 'gv-btn';
+    share.textContent = 'Save preview to project';
+    share.disabled = !app.engine.renderer;
+    share.onclick = () => {
+      const preview = app.engine.thumbnail(720);
+      if (preview) window.dispatchEvent(new CustomEvent('galvure-scene-preview', { detail: preview.toDataURL('image/png') }));
+    };
+    app.toolbar.append(share);
     await app.loadDoc(pending || blank()); pending = null; applyMode(); syncHeader(); return app;
   })().catch((e) => { mounting = null; if (root) { root.remove(); root = null; } app = null; classic = true; applyMode(); if (typeof say === 'function') say('The 3D Studio could not load: ' + (e.message || e), 1); throw e; }).then((a) => { mounting = null; return a; });
   return mounting;

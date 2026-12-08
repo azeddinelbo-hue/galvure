@@ -233,6 +233,16 @@ input.onchange=safe(async()=>{const f=input.files[0];input.value='';if(!f)return
 homeRender=async function(){if(!active)await renderHub()};
 homeOpen=async function(){if(!suiteReady)return;if(!active){HOME.open=true;body.classList.add('inhome');by('home').hidden=true;await renderHub();return}await go(null)};
 const suiteHead=node('div','suite-head');
+window.addEventListener('galvure-scene-preview',safe(async event=>{
+ if(active!=='3d'||!PRJ.id)return;
+ const preview=event.detail;
+ if(typeof preview!=='string'||!preview.startsWith('data:image/'))throw Error('Could not save the 3D preview.');
+ const name=(PRJ.name||'3D scene')+' — preview';
+ const layer=blankLayer('shape');
+ Object.assign(layer,{name,vis:true,s:elState('media'),m:{t:'img',url:preview,name}});
+ await write('templates',{id:newId(),name,parentId:currentRoot(),category:'Shared assets',suiteAsset:true,studio:'design',data:{layers:{sel:0,list:[layer]}},thumb:preview,updated:Date.now()});
+ say('3D preview saved to this project’s Shared assets.');
+}));
 const studioIcons={design:'<rect x="3" y="3" width="14" height="14" rx="2"/><path d="M5 14l4-5 3 3 2-2 3 4"/>',motion:'<rect x="3" y="4" width="14" height="12" rx="2"/><path d="m8 7 5 3-5 3z"/>','3d':'<path d="m10 2 7 4v8l-7 4-7-4V6zM3 6l7 4 7-4M10 10v8"/>',type:'<path d="M4 5h12M10 5v12M7 17h6"/>'};
 const studioButtons={};
 let libtools,fxInspector,fxHint,fxBrowser,fxTabs,fxSettings,designTitle,resizeHandles=[];
@@ -240,9 +250,55 @@ const layout=()=>store.get('suite.layout.'+active,{left:300,right:320,layers:260
 function sizes(){const app=document.querySelector('.app'),w=app.clientWidth,h=app.clientHeight,p=layout(),center=Math.max(280,Math.round(w*.32));const l=Math.max(180,Math.min(p.left,w-center-180)),r=Math.max(180,Math.min(p.right,w-l-center));app.style.setProperty('--suite-left',l+'px');app.style.setProperty('--suite-right',r+'px');app.style.setProperty('--suite-layers',Math.max(115,Math.min(p.layers,h-180))+'px');app.style.setProperty('--suite-timeline',Math.max(120,Math.min(p.timeline,h-180))+'px');app.style.setProperty('--suite-effects',Math.max(100,Math.min(p.effects,h-150))+'px');requestAnimationFrame(fitView)}
 function resizeGrip(key,orientation,sign,host){const grip=node('div','suite-grip suite-grip-'+key);grip.tabIndex=0;grip.setAttribute('role','separator');grip.setAttribute('aria-orientation',orientation);grip.setAttribute('aria-label','Resize '+key+' panel');const move=d=>{const p=layout();p[key]=Math.max(100,Math.min(2000,p[key]+d*sign));store.set('suite.layout.'+active,p);sizes()};grip.addEventListener('keydown',e=>{const d=orientation==='vertical'?{ArrowLeft:-12,ArrowRight:12}[e.key]:{ArrowUp:-12,ArrowDown:12}[e.key];if(d){e.preventDefault();move(d)}});grip.addEventListener('pointerdown',e=>{if(!matchMedia('(min-width:901px)').matches)return;e.preventDefault();grip.setPointerCapture(e.pointerId);let last=orientation==='vertical'?e.clientX:e.clientY;const drag=e=>{const n=orientation==='vertical'?e.clientX:e.clientY;move(n-last);last=n};const done=()=>{grip.removeEventListener('pointermove',drag);grip.removeEventListener('pointerup',done);grip.removeEventListener('pointercancel',done)};grip.addEventListener('pointermove',drag);grip.addEventListener('pointerup',done);grip.addEventListener('pointercancel',done)});host.append(grip);return grip}
 function syncInspector(){if(!active||!fxInspector)return;const panel=by('panel'),selected=!LY.proj&&S.ltype==='effect',effectTab=by('suite-effect-tab');panel.dataset.suiteEffect=selected?'1':'0';effectTab.disabled=!selected;if(!selected&&panel.dataset.pt==='effect')by('ptabs').querySelector('[data-p=design]').click();fxInspector.hidden=panel.dataset.pt!=='effect'||!selected;fxHint.hidden=!selected||panel.dataset.pt!=='design';if(designTitle)designTitle.textContent=active==='type'?'Typography':active==='3d'?'Scene':'Properties';}
+function openPatternEditor(){
+ const d=modal('Create pattern','Edit a repeating tile, then save it as SVG or insert it into this composition.');
+ const controls=node('div','suite-pattern-fields'),preview=node('div','suite-pattern-preview');
+ preview.setAttribute('role','img');preview.setAttribute('aria-label','Repeating pattern preview');
+ const field=(label,input)=>{const wrap=node('label');wrap.append(node('span','',label),input);controls.append(wrap);return input};
+ const select=(label,items)=>{const el=node('select');for(const item of items)el.append(node('option','',item));return field(label,el)};
+ const input=(label,type,initial)=>{const el=node('input');el.type=type;el.value=initial;return field(label,el)};
+ const motif=select('Motif',['Circle','Square','Diamond','Triangle']);
+ const repeat=select('Repeat',['Grid','Brick','Half-drop','Mirror']);
+ const fill=input('Motif color','color','#f2eade'),paper=input('Background','color','#251617');
+ const size=input('Motif size (%)','range',65),spacing=input('Cell size (px)','range',64),angle=input('Rotation','range',0);
+ const variation=input('Size variation (%)','range',0),seed=input('Seed','number',42);
+ function range(el,min,max){el.min=min;el.max=max}
+ range(size,5,100);range(spacing,16,160);range(angle,0,360);range(variation,0,70);range(seed,0,4294967295);
+ const shapes={
+  Circle:'<circle r="1"/>',Square:'<rect x="-1" y="-1" width="2" height="2"/>',
+  Diamond:'<path d="M0 -1 1 0 0 1 -1 0Z"/>',Triangle:'<path d="M0 -1 1 1 -1 1Z"/>'
+ };
+ function build(){
+  const cell=Number(spacing.value),period=cell*2,base=cell*Number(size.value)/200;
+  let state=Number(seed.value)>>>0;
+  const random=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296};
+  let marks='';
+  for(let row=0;row<2;row++)for(let col=0;col<2;col++){
+   const radius=base*(1-Number(variation.value)/100*random());
+   const x=(col+.5+(repeat.value==='Brick'?row*.5:0))*cell;
+   const y=(row+.5+(repeat.value==='Half-drop'?col*.5:0))*cell;
+   const mirror=repeat.value==='Mirror'&&col%2?-1:1;
+   for(const offsetX of [-period,0,period])for(const offsetY of [-period,0,period]){
+    if(x+offsetX < -cell||x+offsetX > period+cell||y+offsetY < -cell||y+offsetY > period+cell)continue;
+    marks+='<g transform="translate('+(x+offsetX)+' '+(y+offsetY)+') rotate('+Number(angle.value)+') scale('+(radius*mirror)+' '+radius+')">'+shapes[motif.value]+'</g>';
+   }
+  }
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+period+' '+period+'" width="'+period+'" height="'+period+'"><rect width="100%" height="100%" fill="'+paper.value+'"/><g fill="'+fill.value+'">'+marks+'</g></svg>';
+ }
+ const url=()=> 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(build());
+ const update=()=>{preview.style.backgroundImage='url("'+url()+'")';preview.style.backgroundSize=Number(spacing.value)*2+'px'};
+ controls.addEventListener('input',update);
+ d.append(controls,preview);
+ d.append(btn('Download SVG tile',()=>dl(new Blob([build()],{type:'image/svg+xml'}),'galvure-pattern.svg')),
+  btn('Insert tile',safe(async()=>{
+   await lyAddFile(new File([build()],'galvure-pattern.svg',{type:'image/svg+xml'}));close();
+  })),btn('Close',close));
+ update();
+}
 let animationLibrary;
 function refreshTools(){
- libtools.replaceChildren();libtools.hidden=active!=='type'&&active!=='motion';
+ libtools.replaceChildren();libtools.hidden=active==='3d';
+ if(active==='design')libtools.append(btn('Create pattern',openPatternEditor));
  const iconAction=(label,svg,fn)=>{const b=btn('',fn,'suite-tool-icon');b.title=label;b.setAttribute('aria-label',label);b.innerHTML='<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+svg+'</svg>';return b};
  if(active==='type'){
  const strip=node('div','suite-quick-tools');strip.setAttribute('role','group');strip.setAttribute('aria-label','Typography quick tools');
@@ -507,6 +563,24 @@ function installCreativeTools(){
  const icon=(label,path,fn)=>{const b=btn('',fn,'suite-tool-icon');b.title=label;b.setAttribute('aria-label',label);b.innerHTML='<svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">'+path+'</svg>';toolbar.append(b);return b};
  let copied=null;
  const current=()=>!LY.proj&&LY.list[LY.sel];
+ const clipboardId=()=> 'layer-clipboard:'+currentRoot();
+ const copyObject=icon('Copy object to project clipboard','<rect x="7" y="7" width="10" height="10"/><path d="M4 13V3h10"/>',safe(async()=>{
+  const layer=current();if(!layer||S.ltype!=='element')return;
+  const data=await captureBundle('layer');
+  await write('templates',{id:clipboardId(),suiteImport:true,data});
+  say('Object copied. Paste it in Design, Typography, or Motion in this project.');
+ }));
+ const pasteObject=icon('Paste object in place','<rect x="4" y="5" width="12" height="12"/><path d="M7 3h6v4H7z"/>',safe(async()=>{
+  if(active==='3d'||busy||rec)return;
+  const clip=await IDB.get('templates',clipboardId());
+  const layer=clip?.data?.layers?.list?.[0];
+  if(!layer){say('Copy an object in this project first.',1);return}
+  if(active==='type'&&layer.s.elk!=='text'){say('Typography accepts text objects from the project clipboard.',1);return}
+  const currentLayers=lyPack();assertTransferable({layers:currentLayers});
+  histCommit();
+  await lyUnpack({sel:currentLayers.list.length,list:[...currentLayers.list,clone(layer)]});
+  histCommit('Paste object in place');
+ }));
  const copy=icon('Copy layer properties','<rect x="7" y="7" width="10" height="10"/><path d="M4 13V3h10"/>',()=>{const L=current();if(!L)return;copied={kind:S.ltype,elk:S.elk,fx:S.fx,s:clone(pickL()),op:L.op,bl:L.bl};say('Layer properties copied')});
  const paste=icon('Paste compatible properties','<rect x="4" y="5" width="12" height="12"/><path d="M7 3h6v4H7z"/>',()=>{const L=current();if(!L||L.locked||!copied||copied.kind!==S.ltype||(S.ltype==='element'&&copied.elk!==S.elk)||(S.ltype==='effect'&&copied.fx!==S.fx)){say('Select an unlocked compatible layer first.',1);return}if(TL.kf.length){say('Paste is available on non-keyframed layers.',1);return}histCommit();if(S.ltype==='element'){for(const k of ['elx','ely','els','elr','elflip','elfit','elcol','elbold',...TYPE_KEYS])if(copied.s[k]!==undefined)S[k]=clone(copied.s[k])}else if(['fx2','fx3'].includes(S.fx))S[S.fx]=clone(copied.s[S.fx]);else{say('Property paste currently supports elements and CPU effects.',1);return}L.op=copied.op;L.bl=copied.bl;renderLayers();refresh();histCommit('Paste properties')});
  const vary=icon('Explore effect variations','<rect x="3" y="3" width="14" height="14" rx="2"/><circle cx="7" cy="7" r="1"/><circle cx="13" cy="13" r="1"/><circle cx="10" cy="10" r="1"/>',()=>variations());
@@ -519,6 +593,7 @@ function installCreativeTools(){
  const power=node('input');power.type='number';power.min='1';power.max='100';power.step='1';power.value='35';field('Travel / amplitude (%)',power);
  const easing=node('select');for(const [v,n] of [['auto','Recommended'],['linear','Linear'],['ease-in','Ease in'],['ease-out','Ease out'],['ease-in-out','Ease in-out'],['galvure','Smooth out'],['back-out','Overshoot']]){const o=node('option','',n);o.value=v;easing.append(o)}field('Easing',easing);
  const start=node('select');for(const [v,n] of [['head','Playhead'],['layer','Layer start']]){const o=node('option','',n);o.value=v;start.append(o)}field('Start at',start);
+ const cycles=node('input');cycles.type='number';cycles.min='1';cycles.max='12';cycles.step='1';cycles.value='1';field('Loop cycles',cycles);
  motion.append(meta,form,grid);
  const presets=[['Slide in','slide'],['Orbit','orbit'],['Float','float'],['Pulse','pulse'],['Spin','spin'],['Swing','swing'],['Pop in','pop'],['Type wave','typewave'],['Effect phase','phase'],['Effect strength','strength']];
  const modeHas=(key)=>S.fx==='fx2'?FX2.modeHas(S.fx2.kind,key):S.fx==='fx3'?FX3.modeHas(S.fx3.kind,key):false;
@@ -529,8 +604,9 @@ function installCreativeTools(){
   const a0=Math.max(0,L.a||0),b0=Math.min(TL.dur,L.b==null?TL.dur:L.b),at=start.value==='layer'?a0:Math.max(a0,TL.head),D=Math.min(clamp(Number(dur.value)||1,.1,60),b0-at);
   if(D<.099){say('Move the playhead earlier in this layer or extend its duration.',1);return}
   if(TL.kf.length&&!confirm('Replace all existing keyframes on this layer? Other layers are unchanged.'))return;
-  histCommit();stopPlay();if(k==='typewave')S.elstyle='wave';const base=capture(),v=clamp((Number(power.value)||35)/100,.01,1),n=['orbit','float','swing','pulse','strength'].includes(k)?8:k==='pop'?3:1,keys=[];
-  for(let i=0;i<=n;i++){const u=i/n,a=u*2*Math.PI,o={};if(k==='slide')o.elx=base.elx-v*.65*(1-u);
+  histCommit();stopPlay();if(k==='typewave')S.elstyle='wave';const repetitions=['orbit','float','swing','pulse','strength'].includes(k)?Math.round(clamp(Number(cycles.value)||1,1,12)):1;
+  const base=capture(),v=clamp((Number(power.value)||35)/100,.01,1),n=['orbit','float','swing','pulse','strength'].includes(k)?8*repetitions:k==='pop'?3:1,keys=[];
+  for(let i=0;i<=n;i++){const u=i/n,a=u*2*Math.PI*repetitions,o={};if(k==='slide')o.elx=base.elx-v*.65*(1-u);
    if(k==='orbit'){o.elx=base.elx+v*.35*(Math.cos(a)-1);o.ely=base.ely+v*.35*Math.sin(a)}
    if(k==='float')o.ely=base.ely+v*.18*Math.sin(a);if(k==='pulse')o.els=clamp(base.els*(1+v*.5*Math.sin(a)),.05,4);
    if(k==='spin')o.elr=base.elr+360*u*v;if(k==='swing')o.elr=base.elr+v*60*Math.sin(a);
@@ -558,7 +634,7 @@ function installCreativeTools(){
  const b=btn('',()=>{if(current()?.id!==sid||S.fx!==id||current().locked)return;histCommit();S[id]=clone(v);changed(id+'.kind');histCommit('Apply variation');close()});const c=document.createElement('canvas');c.width=w;c.height=h;b.append(c,node('span','','Variation '+(j+1)));tiles.append(b);setTimeout(()=>{if(e!==epoch||!d.open)return;try{TOOL.render(c,w,h,{...ls[i].st,[id]:v},t,base)}catch(err){b.disabled=true;b.title=String(err)}},j*60)}};
  const footer=node('footer');footer.append(btn('Generate',generate),btn('New seed',()=>{seedField.value=String((Number(seedField.value)+101)>>>0);generate()}),btn('Close',close));d.append(footer);generate()
  }
- regs.push({sync(){const L=current();copy.disabled=!L;paste.disabled=!L||!!L.locked;vary.disabled=!L||L.locked||S.ltype!=='effect'||!['fx2','fx3'].includes(S.fx)||!!TL.kf.length;before.disabled=!L||S.ltype!=='effect';motion.hidden=!L;toolbar.hidden=!L}});refresh()
+ regs.push({sync(){const L=current();copyObject.disabled=!L||S.ltype!=='element';pasteObject.disabled=active==='3d';copy.disabled=!L;paste.disabled=!L||!!L.locked;vary.disabled=!L||L.locked||S.ltype!=='effect'||!['fx2','fx3'].includes(S.fx)||!!TL.kf.length;before.disabled=!L||S.ltype!=='effect';motion.hidden=!L;toolbar.hidden=!L}});refresh()
 }
 
 
