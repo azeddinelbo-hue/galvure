@@ -6,9 +6,13 @@ const body = document.body;
 let app = null, mounting = null, root = null, pending = null, classic = false, saveTimer = 0, editorMounted = false, switching = false;
 const $ = (id) => document.getElementById(id);
 const loadScript = (src) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Could not load ' + src + '. Check your connection and reload.')); document.head.append(s); });
-let coreP = null, ioP = null;
+let coreP = null, ioP = null, sharedAssetStore = null;
 const loadCore = () => coreP || (coreP = loadScript('lib/studio3d.js?v=1').then(() => window.GalvureStudio3D).catch((e) => { coreP = null; throw e; }));
 const loadIO = () => ioP || (ioP = loadCore().then(() => loadScript('lib/studio3d-io.js?v=1')).then(() => window.__GV3D_IO).catch((e) => { ioP = null; throw e; }));
+const assetStore = async () => {
+  const G = await loadCore();
+  return sharedAssetStore ||= new G.importer.AssetStore();
+};
 const isActive = () => body.dataset.studio === '3d' && !body.classList.contains('inhome') && !(typeof HOME !== 'undefined' && HOME.open);
 const nativeOn = () => !classic && editorMounted && isActive();
 const blank = () => window.GalvureStudio3D.schema.newDoc('Untitled 3D scene');
@@ -27,12 +31,12 @@ function labfx(canvas, params) {
 }
 
 /* ---------- mounting ---------- */
-function persist() { clearTimeout(saveTimer); if (typeof saveMark === 'function') saveMark('unsaved'); saveTimer = setTimeout(() => { if (typeof autosave === 'function') autosave(); }, 900); }
+function persist() { clearTimeout(saveTimer); if (typeof saveMark === 'function') saveMark('unsaved'); saveTimer = setTimeout(() => { if (typeof autosave === 'function') autosave(true); }, 900); }
 async function ensure() {
   if (app) return app; if (mounting) return mounting;
   mounting = (async () => {
     const G = await loadCore(); root = document.createElement('div'); root.id = 'gv3d-root'; root.classList.add('gv-hosted'); const host = document.querySelector('.app'); host.append(root);
-    app = G.mount(root, { io: loadIO, font: (k) => fetch('fonts/' + k + '.ttf').then((r) => { if (!r.ok) throw new Error('Font file not found'); return r.arrayBuffer(); }), labfx, labfxLooks, gifEncode: typeof gifEncode === 'function' ? gifEncode : null, onChange: persist, onHistory: syncHeader });
+    app = G.mount(root, { store: await assetStore(), io: loadIO, font: (k) => fetch('fonts/' + k + '.ttf').then((r) => { if (!r.ok) throw new Error('Font file not found'); return r.arrayBuffer(); }), labfx, labfxLooks, gifEncode: typeof gifEncode === 'function' ? gifEncode : null, onChange: persist, onHistory: syncHeader });
     app.importBtn.title = 'Import a supported 3D model or scene asset. For Blender projects, export as GLB first.';
     applyMode();
     app.importBtn.hidden = true;
@@ -69,11 +73,6 @@ async function sync() {
 }
 
 /* ---------- project integration ---------- */
-const signature2d = projSig;
-projSig = function () {
-  const scene = app?.doc.toJSON() || pending;
-  return scene ? signature2d() + JSON.stringify(scene) : signature2d();
-};
 const oldPack = projPack; projPack = function () { const o = oldPack.apply(this, arguments); if (app) o.scene3d = app.doc.toJSON(); else if (pending) o.scene3d = pending; return o; };
 const oldOpen = projOpen; projOpen = async function (o) {
   const r = await oldOpen.apply(this, arguments); const data = o && o.scene3d ? o.scene3d : null; pending = data;
@@ -96,6 +95,6 @@ document.addEventListener('keydown', (e) => {
 new MutationObserver(() => sync()).observe(body, { attributes: true, attributeFilter: ['data-studio', 'class'] });
 window.addEventListener('galvure-editor-mounted', () => { editorMounted = true; sync(); });
 window.addEventListener('pagehide', () => { if (app) pending = app.doc.toJSON(); });
-Object.assign(window.__lab || {}, { studio3d: { get app() { return app; }, ensure, release, get active() { return nativeOn(); }, setClassic(v) { classic = !!v; applyMode(); } } });
+Object.assign(window.__lab || {}, { studio3d: { get app() { return app; }, ensure, release, assetStore, get active() { return nativeOn(); }, setClassic(v) { classic = !!v; applyMode(); } } });
 if (document.readyState !== 'loading') setTimeout(sync, 0); else document.addEventListener('DOMContentLoaded', () => sync());
 })();

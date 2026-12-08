@@ -51,13 +51,15 @@ function projectItem(record){
   for(const document of documents)await IDB.del('projects',document.id);
   await IDB.del('projects',record.id);await renderHub();
  }));
- actions.append(trigger,rename,duplicate,archive,remove);card.append(actions);return card;
+ const backup=btn('Export project backup',safe(()=>exportProject(record)));
+ actions.append(trigger,rename,duplicate,archive,backup,remove);card.append(actions);return card;
 }
 const fmt=r=>r.updated?new Date(r.updated).toLocaleDateString(undefined,{month:'short',day:'numeric'}):'Template';
 const savedProjects=async()=>{const rows=await IDB.all('projects');return rows.sort((a,b)=>(b.updated||0)-(a.updated||0))};
 const assetRows=async()=> (await IDB.all('templates')).filter(r=>r.suiteAsset===true).sort((a,b)=>(b.updated||0)-(a.updated||0));
 let parentProject=null;
 const rootId=record=>record.parentId||record.id;
+const currentRoot=()=>parentProject?.id||PRJ.id;
 const write=IDB.put.bind(IDB);
 IDB.put=function(storeName,record){
  if(storeName==='projects'&&active&&record.id===PRJ.id){
@@ -167,8 +169,66 @@ async function renderHub(){const e=++hubEpoch;Object.entries(navBtns).forEach(([
 }
 function chooseStudio(action,id){const d=modal(action==='asset'?'Open asset in…':'Create project','Choose a separate studio.');for(const [k,v] of Object.entries(STUDIO))d.append(btn(v.name,safe(async()=>{close();await go(k,null,action==='asset'?{asset:id}:{new:'1'})})));d.append(node('p','suite-note','Your existing projects remain unchanged.'),btn('Cancel',close))}
 async function openTemplate(t){const k=typeOf(t);const id=newId();await write('projects',{id,name:t.name,studio:k,data:clone(t.data),thumb:t.thumb||t.preview,updated:Date.now()});await go(k,id)}
+const projectSchema='galvure-lab-project';
+function sceneAssetKeys(documents){
+ return [...new Set(documents.flatMap(record=>Object.values(record.data?.scene3d?.assets||{}).flatMap(asset=>[
+  ...(asset.type==='svg'?[]:[asset.id]),...(asset.resources||[]).map(resource=>resource.key)
+ ]).filter(Boolean)))];
+}
+const readDataUrl=blob=>new Promise((resolve,reject)=>{
+ const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error);reader.readAsDataURL(blob);
+});
+async function exportProject(root){
+ const children=(await savedProjects()).filter(record=>record.parentId===root.id);
+ const documents=[root,...children];
+ const assets=(await assetRows()).filter(asset=>asset.parentId===root.id);
+ for(const record of [...documents,...assets])assertTransferable(record.data);
+ const keys=sceneAssetKeys([...documents,...assets]),blobs=[];
+ if(keys.length){
+  const assets3d=await window.__lab.studio3d.assetStore();
+  for(const key of keys){
+   const blob=await assets3d.get(key);
+   if(!blob)throw Error('A 3D dependency is missing. Relink the asset before exporting this project.');
+   blobs.push({key,data:await readDataUrl(blob)});
+  }
+ }
+ const data={schema:projectSchema,version:1,documents,assets,blobs};
+ dl(new Blob([JSON.stringify(data)],{type:'application/json'}),(root.name||'Galvure project')+'.galvure');
+}
+async function importProject(bundle){
+ const {documents,assets,blobs}=bundle;
+ if(bundle.version!==1||!Array.isArray(documents)||!documents.length||!Array.isArray(assets)||!Array.isArray(blobs))throw Error('Unsupported project backup.');
+ if(documents.some(record=>!record?.data||!Object.hasOwn(STUDIO,record.studio||typeOf(record)))||new Set(documents.map(typeOf)).size!==documents.length)throw Error('The backup contains invalid studio documents.');
+ const required=sceneAssetKeys([...documents,...assets]),packed=new Map(blobs.map(blob=>[blob.key,blob.data]));
+ if(required.some(key=>!/^data:[^,]*;base64,/.test(packed.get(key)||'')))throw Error('The backup is missing a 3D dependency.');
+ if(required.length){
+  const assets3d=await window.__lab.studio3d.assetStore();
+  for(const key of required){
+   if(await assets3d.get(key))continue;
+   const response=await fetch(packed.get(key));await assets3d.put(key,await response.blob());
+  }
+ }
+ const root=documents[0],id=newId(),writtenProjects=[],writtenAssets=[];
+ try{
+  for(const record of documents.slice(1)){
+   const studio=typeOf(record),docId=id+'--'+studio;
+   await write('projects',{...record,id:docId,parentId:id,studio,archived:false});
+   writtenProjects.push(docId);
+  }
+  for(const asset of assets){
+   const assetId=newId();
+   await write('templates',{...asset,id:assetId,parentId:id,suiteAsset:true});
+   writtenAssets.push(assetId);
+  }
+  await write('projects',{...root,id,parentId:null,studio:typeOf(root),archived:false,updated:Date.now()});
+ }catch(error){
+  await Promise.allSettled([...writtenProjects.map(key=>IDB.del('projects',key)),...writtenAssets.map(key=>IDB.del('templates',key))]);
+  throw error;
+ }
+ await go(typeOf(root),id);
+}
 const input=node('input');input.id='suite-file';input.type='file';input.accept='.glv,.galvure,.json,.psd,image/*';input.hidden=true;body.append(input);
-input.onchange=safe(async()=>{const f=input.files[0];input.value='';if(!f)return;if(/\.(glv|galvure|json)$/i.test(f.name)){const data=JSON.parse(await f.text());if(data._tool&&data._tool!==TOOL.id)throw Error('This project belongs to a different tool.');const id=newId(),k=typeOf({data});await write('projects',{id,name:f.name.replace(/\.[^.]+$/,''),studio:k,data,updated:Date.now()});await go(k,id)}else{const id=newId(),b=await f.arrayBuffer();await write('templates',{id,suiteImport:true,category:'Pending import',name:f.name,bytes:b,mime:f.type});await go('design',null,{import:id})}});
+input.onchange=safe(async()=>{const f=input.files[0];input.value='';if(!f)return;if(/\.(glv|galvure|json)$/i.test(f.name)){const data=JSON.parse(await f.text());if(data?.schema===projectSchema){await importProject(data);return}if(data._tool&&data._tool!==TOOL.id)throw Error('This project belongs to a different tool.');const id=newId(),k=typeOf({data});await write('projects',{id,name:f.name.replace(/\.[^.]+$/,''),studio:k,data,updated:Date.now()});await go(k,id)}else{const id=newId(),b=await f.arrayBuffer();await write('templates',{id,suiteImport:true,category:'Pending import',name:f.name,bytes:b,mime:f.type});await go('design',null,{import:id})}});
 /* Hub remains separate from the working editor, and never shares its navigation tabs. */
 homeRender=async function(){if(!active)await renderHub()};
 homeOpen=async function(){if(!suiteReady)return;if(!active){HOME.open=true;body.classList.add('inhome');by('home').hidden=true;await renderHub();return}await go(null)};
@@ -490,11 +550,13 @@ function installCreativeTools(){
  const origin=clone(S[id]),sid=L.id,prefix=id+'.',sliders=TOOL.tabs.filter(t=>t.id.startsWith(id+'-')).flatMap(t=>t.sections.flatMap(s=>s.controls)).filter(c=>c.type==='slider'&&c.key.startsWith(prefix)&&(!c.show||c.show(S))&&Number.isFinite(origin[c.key.slice(prefix.length)]));
  const d=modal('Explore variations','Randomize unlocked settings, then apply a preview. Only the selected effect is varied.');const label=node('label','','Variation intensity'),strength=node('input');strength.type='range';strength.min='.05';strength.max='1';strength.step='.05';strength.value='.35';label.append(strength);d.append(label);
  const locks=node('div','suite-lock-options');const unique=new Map(sliders.map(c=>[c.key,c]));for(const c of unique.values()){const l=node('label'),ch=node('input');ch.type='checkbox';ch.dataset.key=c.key;l.append(ch,document.createTextNode(c.label||c.key));locks.append(l)}d.append(node('p','','Lock parameters:'),locks);
- const tiles=node('div','suite-variations');d.append(tiles);let seed=42,epoch=0;
- const generate=()=>{const e=++epoch;tiles.replaceChildren();const locked=new Set([...locks.querySelectorAll('input:checked')].map(x=>x.dataset.key)),t=TL.head||0,[a,b]=RATIOS[EX.ratio],w=Math.max(2,Math.round(144*a/Math.max(a,b))),h=Math.max(2,Math.round(144*b/Math.max(a,b))),ls=lyStates(t),i=ls.findIndex(x=>x.L.id===sid);if(i<0)return;const base=document.createElement('canvas');base.width=w;base.height=h;lyComposeS(base,base.getContext('2d'),w,h,t,ls.slice(0,i));let n=seed;const random=()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296};
+ const tiles=node('div','suite-variations');d.append(tiles);let epoch=0;
+ const seedField=node('input');seedField.type='number';seedField.min='0';seedField.max='4294967295';seedField.step='1';seedField.value='42';
+ const seedLabel=node('label','','Seed');seedLabel.append(seedField);tiles.before(seedLabel);
+ const generate=()=>{const e=++epoch;tiles.replaceChildren();const locked=new Set([...locks.querySelectorAll('input:checked')].map(x=>x.dataset.key)),t=TL.head||0,[a,b]=RATIOS[EX.ratio],w=Math.max(2,Math.round(144*a/Math.max(a,b))),h=Math.max(2,Math.round(144*b/Math.max(a,b))),ls=lyStates(t),i=ls.findIndex(x=>x.L.id===sid);if(i<0)return;const base=document.createElement('canvas');base.width=w;base.height=h;lyComposeS(base,base.getContext('2d'),w,h,t,ls.slice(0,i));let n=Number(seedField.value)>>>0;const random=()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296};
  for(let j=0;j<6;j++){const v=clone(origin);for(const c of unique.values()){if(locked.has(c.key))continue;const k=c.key.slice(prefix.length),lo=+c.min,hi=+c.max,step=+c.step||.01;v[k]=Math.min(hi,Math.max(lo,Math.round((v[k]+(random()-.5)*(hi-lo)*Number(strength.value))/step)*step))}if(v.black!=null&&v.white!=null&&v.black>=v.white){if(!locked.has(prefix+'white'))v.white=Math.min(1,v.black+.05);else if(!locked.has(prefix+'black'))v.black=Math.max(0,v.white-.05)}
  const b=btn('',()=>{if(current()?.id!==sid||S.fx!==id||current().locked)return;histCommit();S[id]=clone(v);changed(id+'.kind');histCommit('Apply variation');close()});const c=document.createElement('canvas');c.width=w;c.height=h;b.append(c,node('span','','Variation '+(j+1)));tiles.append(b);setTimeout(()=>{if(e!==epoch||!d.open)return;try{TOOL.render(c,w,h,{...ls[i].st,[id]:v},t,base)}catch(err){b.disabled=true;b.title=String(err)}},j*60)}};
- const footer=node('footer');footer.append(btn('Generate',()=>{seed+=101;generate()}),btn('Close',close));d.append(footer);generate()
+ const footer=node('footer');footer.append(btn('Generate',generate),btn('New seed',()=>{seedField.value=String((Number(seedField.value)+101)>>>0);generate()}),btn('Close',close));d.append(footer);generate()
  }
  regs.push({sync(){const L=current();copy.disabled=!L;paste.disabled=!L||!!L.locked;vary.disabled=!L||L.locked||S.ltype!=='effect'||!['fx2','fx3'].includes(S.fx)||!!TL.kf.length;before.disabled=!L||S.ltype!=='effect';motion.hidden=!L;toolbar.hidden=!L}});refresh()
 }
@@ -721,10 +783,10 @@ async function captureBundle(scope){if(busy||rec)throw Error('Finish or cancel t
 function transferDialog(only){const d=modal('Save shared asset','Save an editable layer bundle. Selected effects include the layers below them.');const s=node('select');s.id='suite-target';if(!only)for(const [k,v] of Object.entries(STUDIO))if(k!==active){const o=node('option','',v.name);o.value=k;s.append(o)}const lib=node('option','','Shared asset library');lib.value='library';s.append(lib);const label=node('label','','Destination');label.htmlFor=s.id;d.append(label,s);
  const scope=node('select');scope.id='suite-scope';[['project','Entire project'],['layer','Selected layer / dependent stack']].forEach(([v,l])=>{const o=node('option','',l);o.value=v;scope.append(o)});const sl=node('label','','Transfer');sl.htmlFor=scope.id;d.append(sl,scope);
  const foot=node('footer');const send=btn('Send copy',safe(async()=>{send.disabled=true;try{await saveCurrent();const data=await captureBundle(scope.value),name=scope.value==='layer'?LY.list[LY.sel].name:PRJ.name,id=newId(),thumb=thumbNow();
- if(s.value==='library'){await write('templates',{id,name,category:'Shared assets',suiteAsset:true,parentId:parentProject?.id||PRJ.id,studio:active,data,thumb,updated:Date.now()});close();say('Saved to shared assets.')}
+ if(s.value==='library'){await write('templates',{id,name,category:'Shared assets',suiteAsset:true,parentId:currentRoot(),studio:active,data,thumb,updated:Date.now()});close();say('Saved to shared assets.')}
  else{await write('projects',{id,name:name+' — '+STUDIO[s.value].name,studio:s.value,data,thumb,updated:Date.now()});close();location.href=url(s.value,id)}
  }finally{send.disabled=false}}),'suite-btn suite-primary');foot.append(btn('Cancel',close),send);d.append(foot)}
-async function assetsDialog(){const d=modal('Shared assets','Import a reusable layer bundle into this project.');const rows=(await assetRows()).filter(r=>!r.parentId||r.parentId===(parentProject?.id||PRJ.id)),g=node('div','suite-grid');for(const r of rows)g.append(projectCard(r,async()=>{assertTransferable(r.data);const now=clone(projPack()),incoming=clone(r.data.layers?.list||[]);if(!incoming.length)throw Error('This asset contains no transferable layers.');const old=now.layers.list;await lyUnpack({sel:old.length+incoming.length-1,list:old.concat(incoming)});histCommit('Import shared asset');close();say('Added '+r.name+'.')},'Layer bundle · '+fmt(r)));if(!g.children.length)d.append(node('p','suite-note','Use Save asset in Effects & graphics to save your first asset.'));else d.append(g);d.append(btn('Close',close))}
+async function assetsDialog(){const d=modal('Shared assets','Import a reusable layer bundle into this project.');const rows=(await assetRows()).filter(r=>!r.parentId||r.parentId===currentRoot()),g=node('div','suite-grid');for(const r of rows)g.append(projectCard(r,async()=>{assertTransferable(r.data);const now=clone(projPack()),incoming=clone(r.data.layers?.list||[]);if(!incoming.length)throw Error('This asset contains no transferable layers.');const old=now.layers.list;await lyUnpack({sel:old.length+incoming.length-1,list:old.concat(incoming)});histCommit('Import shared asset');close();say('Added '+r.name+'.')},'Layer bundle · '+fmt(r)));if(!g.children.length)d.append(node('p','suite-note','Use Save asset in Effects & graphics to save your first asset.'));else d.append(g);d.append(btn('Close',close))}
 function blankLayer(kind){return {name:kind==='text'?'Text':'Background',auto:false,vis:kind==='text',op:1,bl:'source-over',a:0,b:null,s:elState(kind,kind==='text'?{eltext:'TYPE'}:{elshape:'rect'}),kf:[],m:null}}
 async function newProject(){await startProject(null,parentProject?.name||'Untitled '+STUDIO[active].name.replace(' Studio',''));if(parentProject)PRJ.id=parentProject.id+'--'+active;if(active==='type'||active==='3d'){await lyUnpack({sel:0,list:[blankLayer(active==='type'?'text':'shape')]});histReset()}await autosave(true)}
 async function boot(){
