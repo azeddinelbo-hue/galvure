@@ -1,0 +1,55 @@
+name: Publish GALVURE site
+on:
+  workflow_run:
+    workflows: [Sync GALVURE Lab into the site]
+    branches: [galvure-lab-studios]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: galvure-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: galvure-lab-studios
+          path: studio-source
+          persist-credentials: false
+          sparse-checkout: dist/lab
+      - name: Prepare public site and current Lab
+        run: |
+          mkdir -p publish
+          cp -- *.html style.css site.js publish/
+          cp -R -- assets fonts publish/
+          cp -R -- studio-source/dist/lab publish/lab
+          test -s publish/lab/index.html
+          test -s publish/lab/src/suite.js
+          test -s publish/lab/lib/studio3d.js
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: publish
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy GALVURE
+        id: deployment
+        uses: actions/deploy-pages@v4
