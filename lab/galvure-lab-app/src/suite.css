@@ -615,3 +615,8 @@ body[data-suite].studio[data-studio=motion] #tlpanel .ticks span:first-child{vis
  body[data-suite][data-gv3d=on] .gv3d.gv-hosted .gv-bottom{order:4}
  body[data-suite][data-gv3d=on] .gv3d.gv-hosted :is(input,select,textarea){font-size:16px}
 }
+
+/* Prevent 3D sections from shrinking into each other inside the phone scroller. */
+@media(max-width:700px) and (pointer:coarse){
+ body[data-suite][data-gv3d=on] .gv3d.gv-hosted :is(.gv-left,.gv-right,.gv-bottom){flex:none}
+}
