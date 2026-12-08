@@ -5939,7 +5939,7 @@ function studioMount(){if(!ST)return;
 
 /* ---------- element layers (TOOL.studio.elements): picture, video, GIF, text, shape, webcam. Effect layers act on everything below them. ---------- */
 const ELON=!!(LY.on&&ST.elements);
-const ELDEF={gvTracks:{},ltype:'effect',elk:'none',elx:.5,ely:.5,els:1,elr:0,elflip:false,elfit:'contain',eltext:'Your text',elcol:'#FFFFFF',elbold:true,elshape:'rect',elfont:'Archivo',elstyle:'plain',elwide:1,eltall:1,eltrack:0,ellead:1.15,elskew:0,elstroke:.035,elaccent:'#A10700',elcopies:6,elspread:.18,elangle:45,elwave:.25,elphase:0,elalign:'center',eldirection:'inherit',elradius:2,elglyphscale:.5,elglyphturn:45,elsides:5,elround:.15,elinner:.45};
+const ELDEF={gvTracks:{},elpath:'',ltype:'effect',elk:'none',elx:.5,ely:.5,els:1,elr:0,elflip:false,elfit:'contain',eltext:'Your text',elcol:'#FFFFFF',elbold:true,elshape:'rect',elfont:'Archivo',elstyle:'plain',elwide:1,eltall:1,eltrack:0,ellead:1.15,elskew:0,elstroke:.035,elaccent:'#A10700',elcopies:6,elspread:.18,elangle:45,elwave:.25,elphase:0,elalign:'center',eldirection:'inherit',elradius:2,elglyphscale:.5,elglyphturn:45,elsides:5,elround:.15,elinner:.45};
 if(ELON){Object.assign(S,ELDEF);Object.assign(DEFAULTS,clone(ELDEF));['elx','ely','els','elr',...(TOOL.id==='galvure-lab-app'?['elwide','eltall','eltrack','ellead','elskew','elstroke','elspread','elangle','elwave','elphase','elradius','elglyphscale','elglyphturn','elround','elinner']:[])].forEach(k=>{if(!POSE.includes(k))POSE.push(k)})}
 const TYPE_KEYS=['elfont','elstyle','elwide','eltall','eltrack','ellead','elskew','elstroke','elaccent','elcopies','elspread','elangle','elwave','elphase','elalign','eldirection','elradius','elglyphscale','elglyphturn','elsides','elround','elinner'];
 const typeDefaults=st=>{const q={};for(const k of TYPE_KEYS)q[k]=st[k]??ELDEF[k];return q};
@@ -5970,6 +5970,11 @@ function typeRender(x,st,fs){
 const lyTypeOf=(L,i)=>ELON?((i===LY.sel?S:L.s).ltype||'effect'):'effect';
 function elDraw(x,L,st,W,Hh,t){const m=Math.min(W,Hh),sc=st.els;x.save();x.translate(W*st.elx,Hh*st.ely);x.rotate(st.elr*Math.PI/180);if(st.elflip)x.scale(-1,1);
   if(st.elk==='text'){typeRender(x,st,m*.12*sc)}
+  else if(st.elk==='shape'&&st.elshape==='path'){
+    const size=m*.4*sc;x.fillStyle=st.elcol;
+    x.scale(size/100,size/100);x.translate(-50,-50);
+    if(st.elpath)try{x.fill(new Path2D(st.elpath));}catch(error){/* Invalid imported vector data leaves the layer blank. */}
+  }
   else if(st.elk==='shape'){const s=m*.4*sc;x.fillStyle=st.elcol;x.beginPath();if(['line','arc','pie'].includes(st.elshape)){const angle=Math.max(1,Math.min(360,st.elangle??45))*Math.PI/180;if(st.elshape==='line'){x.moveTo(-s/2,0);x.lineTo(s/2,0)}else{if(st.elshape==='pie')x.moveTo(0,0);x.arc(0,0,s/2,-Math.PI/2,-Math.PI/2+angle);if(st.elshape==='pie')x.closePath()}if(st.elshape!=='pie'){x.strokeStyle=st.elcol;x.lineWidth=s*Math.max(.005,st.elstroke??.035);x.lineCap='round';x.stroke()}}else if(st.elshape==='ellipse')x.ellipse(0,0,s/2,s/2,0,0,Math.PI*2);else if(st.elshape==='rounded'&&typeof x.roundRect==='function')x.roundRect(-s/2,-s/2,s,s,s*Math.max(0,Math.min(.5,st.elround)));else if(['polygon','star'].includes(st.elshape)){const n=Math.max(3,Math.min(16,Math.round(st.elsides||5))),star=st.elshape==='star',N=star?n*2:n;for(let i=0;i<N;i++){const a=i/N*Math.PI*2-Math.PI/2,r=s*.5*(star&&i%2?st.elinner:1);i?x.lineTo(Math.cos(a)*r,Math.sin(a)*r):x.moveTo(Math.cos(a)*r,Math.sin(a)*r)}x.closePath()}else x.rect(-s/2,-s/2,s,s);if(!['line','arc'].includes(st.elshape))x.fill()}
   else if(L.media){const d=L.media.at(t-L.a);const sw=d&&(d.videoWidth||d.naturalWidth||d.width),sh=d&&(d.videoHeight||d.naturalHeight||d.height);
     if(sw&&sh){const f=(st.elfit==='cover'?Math.max(W/sw,Hh/sh):Math.min(W/sw,Hh/sh))*sc;x.drawImage(d,-sw*f/2,-sh*f/2,sw*f,sh*f)}}
@@ -5988,7 +5993,7 @@ async function lyComposeA(c,x,W,Hh,t,ls){let eff=false;for(const {L,st} of ls){i
 LY.baseCv=document.createElement('canvas');LY.baseCv.width=256;LY.baseCv.height=256;LY.ver=0;LY.baseSig='';
 LY.snap=(c,W,Hh)=>{LY.baseSig=lyBaseSig();const bw=256,bh=Math.max(2,Math.round(256*Hh/W));LY.baseCv.width!==bw&&(LY.baseCv.width=bw);LY.baseCv.height!==bh&&(LY.baseCv.height=bh);const b=LY.baseCv.getContext('2d');b.clearRect(0,0,bw,bh);b.drawImage(c,0,0,bw,bh);LY.baseCv.sig='b'+LY.baseSig};
 LY.timeSig=t=>{let s='';LY.list.forEach((L,i)=>{if(!L.vis)return;const m=L.media;if(m&&(m.kind==='video'||m.kind==='cam'||m.kind==='anim'))s+=m.kind==='anim'?t.toFixed(2):(m.el?(m.el.currentTime||0).toFixed(3):performance.now()|0)});return s};
-function lyBaseSig(){let s='';LY.list.forEach((L,i)=>{const st=i===LY.sel?S:L.s;if(st.ltype!=='element')return;s+=L.id+(L.vis?'v':'h')+[st.elx,st.ely,st.els,st.elr,L.op,L.bl,L.a,L.b,st.eltext,st.elcol,st.elshape,st.elfit,st.elflip,st.elbold,...TYPE_KEYS.map(k=>st[k]??ELDEF[k])].join(',')+';'});return s}
+function lyBaseSig(){let s='';LY.list.forEach((L,i)=>{const st=i===LY.sel?S:L.s;if(st.ltype!=='element')return;s+=L.id+(L.vis?'v':'h')+[st.elx,st.ely,st.els,st.elr,L.op,L.bl,L.a,L.b,st.eltext,st.elcol,st.elshape,st.elpath,st.elfit,st.elflip,st.elbold,...TYPE_KEYS.map(k=>st[k]??ELDEF[k])].join(',')+';'});return s}
 async function seekEls(t){for(const L of LY.list){const m=L.media;if(L.vis&&m&&(m.kind==='video')&&m.seek)await m.seek(t-L.a)}}
 async function elStart(){for(const L of LY.list){const m=L.media;if(L.vis&&m&&m.kind==='video'&&m.start)await m.start()}}
 function elStop(){for(const L of LY.list){const m=L.media;if(m&&m.kind==='video'&&m.stop)m.stop()}}

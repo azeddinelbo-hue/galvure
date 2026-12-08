@@ -653,3 +653,5 @@ body[data-gv3d=on] #gv3d-root .gv-toolbar [hidden] {display:none!important}
 .suite-pattern-fields label {display:grid;gap:3px;min-width:0}
 .suite-pattern-fields input,.suite-pattern-fields select {max-width:100%}
 .suite-pattern-preview {width:100%;min-height:170px;margin:10px 0;border:1px solid var(--line)}
+
+.suite-path-canvas{display:block;width:min(100%,320px);height:auto;border:1px solid var(--line);cursor:crosshair}

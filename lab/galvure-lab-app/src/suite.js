@@ -313,6 +313,47 @@ async function saveArtworkAsset(){
  await write('templates',{id:newId(),name,parentId:currentRoot(),category:'Shared assets',suiteAsset:true,studio:'design',data:{layers:{sel:0,list:[layer]}},thumb:preview,updated:Date.now()});
  say('Artwork saved to this project’s Shared assets.');
 }
+function openPathEditor(){
+ const existing=!LY.proj&&S.elk==='shape'&&S.elshape==='path'?LY.list[LY.sel]:null;
+ const d=modal(existing?'Edit vector path':'Create vector path','Use the 100 × 100 grid to place anchor points. Edit the path data for Bézier curves.');
+ const field=node('textarea');field.rows=4;field.maxLength=16000;field.setAttribute('aria-label','SVG path data');
+ field.value=existing?S.elpath:'';
+ const error=node('p','note');error.setAttribute('role','status');
+ const grid=node('canvas','suite-path-canvas');grid.width=grid.height=320;grid.setAttribute('aria-label','Path canvas. Use the path data field for keyboard editing.');
+ const color=node('input');color.type='color';color.value=existing?S.elcol:'#a10700';color.setAttribute('aria-label','Path fill');
+ 
+ const valid=()=>/^[Mm][MmZzLlHhVvCcSsQqTtAaEe0-9.,+\s-]*$/.test(field.value.trim());
+ function render(){
+  const ctx=grid.getContext('2d');ctx.setTransform(3.2,0,0,3.2,0,0);ctx.clearRect(0,0,100,100);
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,100,100);ctx.strokeStyle='#e2e2e2';ctx.lineWidth=.3;
+  ctx.beginPath();for(let i=10;i<100;i+=10){ctx.moveTo(i,0);ctx.lineTo(i,100);ctx.moveTo(0,i);ctx.lineTo(100,i)}ctx.stroke();
+  if(!valid())return;
+  const path=new Path2D(field.value);ctx.fillStyle=color.value;ctx.globalAlpha=.28;ctx.fill(path);ctx.globalAlpha=1;ctx.strokeStyle=color.value;ctx.lineWidth=.65;ctx.stroke(path);
+ }
+ grid.onclick=event=>{
+  const box=grid.getBoundingClientRect(),x=Math.round(100*(event.clientX-box.left)/box.width),y=Math.round(100*(event.clientY-box.top)/box.height);
+  const next=(field.value.trim()?'L':'M')+x+' '+y;
+  field.value=(field.value.trim()+' '+next).trim();render();
+ };
+ field.oninput=color.oninput=render;
+ const gridActions=node('div','suite-keyframe-row');gridActions.append(
+  btn('Close contour',()=>{if(valid()&&!/z$/i.test(field.value.trim())){field.value=field.value.trim()+' Z';render()}}),
+  btn('Clear',()=>{field.value='';render()}));
+ const commit=btn(existing?'Update vector layer':'Add vector layer',()=>{
+  if(!valid()){error.textContent='Enter valid SVG path data starting with M.';return}
+  if(existing&&(existing.locked||LY.list[LY.sel]!==existing)){error.textContent='Select the original unlocked layer to update it.';return}
+  histCommit();
+  if(existing){S.elpath=field.value;S.elcol=color.value;changed('elpath')}
+  else lyAddEl('shape',null,'Vector path',{elshape:'path',elpath:field.value,elcol:color.value});
+  histCommit('Edit vector path');close();
+ });
+ const download=btn('Download SVG',()=>{
+  if(!valid()){error.textContent='Enter valid SVG path data starting with M.';return}
+  const markup='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path fill="'+color.value+'" d="'+field.value.trim()+'"/></svg>';
+  dl(new Blob([markup],{type:'image/svg+xml'}),'galvure-path.svg');
+ });
+ d.append(grid,gridActions,field,color,error,commit,download,btn('Cancel',close));render();
+}
 function openPatternEditor(){
  const d=modal('Create pattern','Edit a repeating tile, then save it as SVG or insert it into this composition.');
  const controls=node('div','suite-pattern-fields'),preview=node('div','suite-pattern-preview');
@@ -361,7 +402,7 @@ function openPatternEditor(){
 let animationLibrary;
 function refreshTools(){
  libtools.replaceChildren();libtools.hidden=active==='3d';
- if(active==='design')libtools.append(btn('Create pattern',openPatternEditor),btn('Save artwork to Shared assets',safe(saveArtworkAsset)));
+ if(active==='design')libtools.append(btn('Create pattern',openPatternEditor),btn('Edit vector path',openPathEditor),btn('Save artwork to Shared assets',safe(saveArtworkAsset)));
  const iconAction=(label,svg,fn)=>{const b=btn('',fn,'suite-tool-icon');b.title=label;b.setAttribute('aria-label',label);b.innerHTML='<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+svg+'</svg>';return b};
  if(active==='type'){
  const strip=node('div','suite-quick-tools');strip.setAttribute('role','group');strip.setAttribute('aria-label','Typography quick tools');
