@@ -5930,7 +5930,7 @@ const typeDefaults=st=>{const q={};for(const k of TYPE_KEYS)q[k]=st[k]??ELDEF[k]
 function typeRender(x,st,fs){
  const s=Object.assign({},st,typeDefaults(st)),lines=String(s.eltext||'').split('\n'),style=s.elstyle;
  const fonts={'Archivo':'Archivo, Helvetica, Arial, sans-serif','Sans':'Arial, sans-serif','Serif':'Georgia, serif','Mono':'monospace','System':'system-ui, sans-serif'};
- x.font=(s.elbold?'700 ':'400 ')+fs+'px '+(fonts[s.elfont]||fonts.Archivo);x.textBaseline='middle';x.textAlign=s.elalign;if('direction' in x)x.direction=s.eldirection||'inherit';
+ x.font=(s.elbold?'700 ':'400 ')+fs+'px '+(window.GalvureProjectFonts?.get(s.elfont)||fonts[s.elfont]||fonts.Archivo);x.textBaseline='middle';x.textAlign=s.elalign;if('direction' in x)x.direction=s.eldirection||'inherit';
  x.scale(s.elwide,s.eltall);x.transform(1,0,Math.tan(s.elskew*Math.PI/180),1,0,0);x.lineJoin='round';x.lineWidth=Math.max(.2,fs*s.elstroke);
  const nativeTracking='letterSpacing' in x;if(nativeTracking)x.letterSpacing=(fs*s.eltrack)+'px';
  const paint=(txt,xx,yy,mode)=>{if(mode==='outline')x.strokeText(txt,xx,yy);else{x.fillText(txt,xx,yy);if(mode==='both')x.strokeText(txt,xx,yy)}};

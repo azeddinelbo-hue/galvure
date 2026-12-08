@@ -141,7 +141,7 @@ const themeButton=btn('Toggle theme',()=>by('theme').click());themeButton.setAtt
 const navBtns={};Object.entries(viewNames).forEach(([k,v])=>{const b=btn(v,()=>setView(k),'');navBtns[k]=b;nav.append(b)});nav.append(themeButton,node('small','','Local creative workspace'));
 async function renderHub(){const e=++hubEpoch;Object.entries(navBtns).forEach(([k,b])=>b.setAttribute('aria-current',k===hubView?'true':'false'));
  const rows=await savedProjects(),assets=await assetRows();
- HOME.user=(await IDB.all('templates')).filter(r=>!r.suiteAsset&&!r.suiteImport).map(r=>({...r,category:r.category||'My templates'}));if(e!==hubEpoch)return;
+ HOME.user=(await IDB.all('templates')).filter(r=>!r.suiteAsset&&!r.suiteImport&&!r.suiteFont).map(r=>({...r,category:r.category||'My templates'}));if(e!==hubEpoch)return;
  const q=query.toLowerCase(),match=r=>!q||String(r.name||'').toLowerCase().includes(q);
  const wasFocused=document.activeElement?.id==='suite-search';const caret=wasFocused?document.activeElement.selectionStart:0;
  main.replaceChildren();const top=node('div','suite-top'),search=node('input');search.id='suite-search';search.type='search';search.placeholder='Search projects, assets, templates…';search.setAttribute('aria-label','Search');search.value=query;search.oninput=()=>{query=search.value;renderHub()};top.append(btn('New project',()=>chooseStudio('new'),'suite-btn suite-primary'),search);main.append(top);
@@ -169,6 +169,39 @@ async function renderHub(){const e=++hubEpoch;Object.entries(navBtns).forEach(([
 }
 function chooseStudio(action,id){const d=modal(action==='asset'?'Open asset in…':'Create project','Choose a separate studio.');for(const [k,v] of Object.entries(STUDIO))d.append(btn(v.name,safe(async()=>{close();await go(k,null,action==='asset'?{asset:id}:{new:'1'})})));d.append(node('p','suite-note','Your existing projects remain unchanged.'),btn('Cancel',close))}
 async function openTemplate(t){const k=typeOf(t);const id=newId();await write('projects',{id,name:t.name,studio:k,data:clone(t.data),thumb:t.thumb||t.preview,updated:Date.now()});await go(k,id)}
+const projectFonts=window.GalvureProjectFonts=new Map();
+const fontRecords=async()=> (await IDB.all('templates')).filter(record=>record.suiteFont===true&&record.parentId===currentRoot());
+async function registerFont(record){
+ if(projectFonts.has(record.fontKey))return;
+ const response=await fetch(record.fontData),family='GalvureLocal'+record.fontKey.replace(/[^a-z0-9]/gi,'');
+ const face=new FontFace(family,await response.arrayBuffer());
+ await face.load();document.fonts.add(face);projectFonts.set(record.fontKey,family);
+}
+async function addProjectFont(blob,name,license){
+ const record={id:newId(),fontKey:'project-font-'+newId(),name,license,suiteFont:true,parentId:currentRoot(),fontData:await readDataUrl(blob)};
+ await registerFont(record);await write('templates',record);
+ if(!LY.proj&&S.elk==='text'&&!LY.list[LY.sel]?.locked){histCommit();S.elfont=record.fontKey;changed('elfont');histCommit('Apply project font')}
+ say('Font added to this project.');
+ return record;
+}
+async function openProjectFonts(){
+ const d=modal('Project fonts','Import a font file you have permission to use and share with this project.');
+ const file=node('input');file.type='file';file.accept='.ttf,.otf,.woff,.woff2';
+ const license=node('input');license.placeholder='License or permission';license.setAttribute('aria-label','Font license or permission');
+ d.append(file,license,btn('Import font',safe(async()=>{
+  const font=file.files[0];
+  if(!font||!license.value.trim()){say('Select a font and enter its license or permission.',1);return}
+  await addProjectFont(font,font.name.replace(/\.[^.]+$/,''),license.value.trim());await openProjectFonts();
+ })));
+ for(const font of await fontRecords()){
+  const apply=btn(font.name,safe(async()=>{
+   if(LY.proj||S.elk!=='text'||LY.list[LY.sel]?.locked){say('Select an unlocked text layer.',1);return}
+   await registerFont(font);histCommit();S.elfont=font.fontKey;changed('elfont');histCommit('Apply project font');close();
+  }));
+  apply.style.fontFamily=projectFonts.get(font.fontKey)||'';apply.title=font.license;d.append(apply);
+ }
+ d.append(btn('Close',close));
+}
 const projectSchema='galvure-lab-project';
 function sceneAssetKeys(documents){
  return [...new Set(documents.flatMap(record=>Object.values(record.data?.scene3d?.assets||{}).flatMap(asset=>[
@@ -192,11 +225,12 @@ async function exportProject(root){
    blobs.push({key,data:await readDataUrl(blob)});
   }
  }
- const data={schema:projectSchema,version:1,documents,assets,blobs};
+ const fonts=(await IDB.all('templates')).filter(record=>record.suiteFont&&record.parentId===root.id);
+ const data={schema:projectSchema,version:1,documents,assets,blobs,fonts};
  dl(new Blob([JSON.stringify(data)],{type:'application/json'}),(root.name||'Galvure project')+'.galvure');
 }
 async function importProject(bundle){
- const {documents,assets,blobs}=bundle;
+ const {documents,assets,blobs,fonts=[]}=bundle;
  if(bundle.version!==1||!Array.isArray(documents)||!documents.length||!Array.isArray(assets)||!Array.isArray(blobs))throw Error('Unsupported project backup.');
  if(documents.some(record=>!record?.data||!Object.hasOwn(STUDIO,record.studio||typeOf(record)))||new Set(documents.map(typeOf)).size!==documents.length)throw Error('The backup contains invalid studio documents.');
  const required=sceneAssetKeys([...documents,...assets]),packed=new Map(blobs.map(blob=>[blob.key,blob.data]));
@@ -208,6 +242,7 @@ async function importProject(bundle){
    const response=await fetch(packed.get(key));await assets3d.put(key,await response.blob());
   }
  }
+ if(!Array.isArray(fonts)||fonts.some(font=>!font?.fontKey||!/^data:[^,]*;base64,/.test(font.fontData||'')))throw Error('The backup contains invalid font data.');
  const root=documents[0],id=newId(),writtenProjects=[],writtenAssets=[];
  try{
   for(const record of documents.slice(1)){
@@ -220,6 +255,7 @@ async function importProject(bundle){
    await write('templates',{...asset,id:assetId,parentId:id,suiteAsset:true});
    writtenAssets.push(assetId);
   }
+  for(const font of fonts){const fontId=newId();await write('templates',{...font,id:fontId,parentId:id,suiteFont:true});writtenAssets.push(fontId)}
   await write('projects',{...root,id,parentId:null,studio:typeOf(root),archived:false,updated:Date.now()});
  }catch(error){
   await Promise.allSettled([...writtenProjects.map(key=>IDB.del('projects',key)),...writtenAssets.map(key=>IDB.del('templates',key))]);
@@ -329,7 +365,7 @@ function refreshTools(){
  const iconAction=(label,svg,fn)=>{const b=btn('',fn,'suite-tool-icon');b.title=label;b.setAttribute('aria-label',label);b.innerHTML='<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+svg+'</svg>';return b};
  if(active==='type'){
  const strip=node('div','suite-quick-tools');strip.setAttribute('role','group');strip.setAttribute('aria-label','Typography quick tools');
- strip.append(iconAction('Font workshop','<path d="M3 19 10 4h4l7 15M6 14h12M2 21h20"/>',safe(async()=>{if(!window.GalvureFontWorkshop)await loadScript('src/font-workshop.js');window.GalvureFontWorkshop.open({dialog,button:btn,node,download:dl});dialog.classList.add('suite-font-workspace');dialog.addEventListener('close',()=>dialog.classList.remove('suite-font-workspace'),{once:true})})));
+ strip.append(iconAction('Font workshop','<path d="M3 19 10 4h4l7 15M6 14h12M2 21h20"/>',safe(async()=>{if(!window.GalvureFontWorkshop)await loadScript('src/font-workshop.js');window.GalvureFontWorkshop.open({dialog,button:btn,node,download:dl,install:safe(async (data,family)=>{await addProjectFont(new Blob([data],{type:'font/ttf'}),family,'Created in GALVURE Font Workshop');close()})});dialog.classList.add('suite-font-workspace');dialog.addEventListener('close',()=>dialog.classList.remove('suite-font-workspace'),{once:true})})));
  strip.append(iconAction('Add text','<path d="M3 5h12M9 5v14M5 19h8M19 9v8M15 13h8"/>',()=>lyAddEl('text',null,'Text')));
  const presets=[['Outline','outline','<path d="m4 19 6-14h3l7 14M7 13h10"/>'],['Stretch','plain','<path d="M3 6v12m18-12v12M6 12h12m-9-3-3 3 3 3m6-6 3 3-3 3"/>'],['Gradient','gradient','<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 8h16M4 12h16M4 16h16" stroke-opacity=".5"/>'],['Wave','wave','<path d="M3 13c3-11 6 11 9 0s6-11 9 0"/>'],['Repeat','repeat','<rect x="3" y="3" width="10" height="10"/><path d="M7 16h9V7M11 20h9v-9"/>'],['Extrude','extrude','<path d="m12 3 8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/>']];
  for(const [label,style,svg] of presets)strip.append(iconAction(label,svg,()=>{if(LY.proj||S.elk!=='text')lyAddEl('text',null,'Text');S.elstyle=style;if(label==='Stretch'){S.elwide=1.65;S.eltall=.85}changed('elstyle');histCommit('Typography: '+label)}));
@@ -341,7 +377,7 @@ function refreshTools(){
   modes.append(control);
  }
  strip.classList.add('suite-lettering-tools');
- libtools.append(modes,strip);
+ libtools.append(modes,btn('Project fonts',safe(openProjectFonts)),strip);
  }
  if(active==='motion'||active==='type'){
   const showEffects=btn('Browse graphics & effects',()=>{
@@ -912,6 +948,9 @@ async function boot(){
   else if(asset){const r=await IDB.get('templates',asset);if(!r?.suiteAsset)throw Error('Shared asset not found.');await startProject(clone(r.data),r.name);await autosave(true)}
   else if(imp){const r=await IDB.get('templates',imp);if(!r?.suiteImport)throw Error('Import file not found.');await newProject();await lyAddFile(new File([r.bytes],r.name,{type:r.mime}));await autosave(true);await IDB.del('templates',imp)}
   else await newProject();
+  const loadedFonts=await Promise.allSettled((await fontRecords()).map(registerFont));
+  if(loadedFonts.some(result=>result.status==='rejected'))say('Some project fonts could not be loaded.',1);
+  if(loadedFonts.length)refresh();
   const lastView=store.get('suite.view.'+PRJ.id,null);
   if(active==='type'&&['compose','lettering','animate'].includes(lastView?.typeMode))typeMode=lastView.typeMode;
   setupEditor();applyStudio(active,true);restoreDocumentView();
