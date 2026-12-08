@@ -6,7 +6,7 @@ const num=(v,min,max,fallback)=>Number.isFinite(Number(v))?clamp(Math.round(Numb
 const color=(v,f)=>/^#[0-9a-f]{6}$/i.test(v||'')?v:f;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const id=()=>globalThis.crypto?.randomUUID?.()||Math.random().toString(36).slice(2);
-const card=(x,y,w,h,i=0)=>({id:id(),x,y,w,h,name:'Card '+(i+1),fill:['#28292d','#45474c','#35373b','#a10700'][i%4],stroke:'#ffffff',strokeWidth:0,radius:-1,opacity:100,text:'',ink:'#ffffff',font:48,align:'left',pad:24,fit:'cover',media:null});
+const card=(x,y,w,h,i=0)=>({id:id(),x,y,w,h,name:'Card '+(i+1),fill:['#28292d','#45474c','#35373b','#a10700'][i%4],stroke:'#ffffff',strokeWidth:0,radius:-1,opacity:100,text:'',ink:'#ffffff',font:48,align:'left',pad:24,fit:'cover',enter:'none',delay:0,enterDuration:.6,media:null});
 function partition(cols,rows,count,seed){
  let a=[[0,0,cols,rows]],s=seed>>>0; const rnd=()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296);
  while(a.length<Math.min(count,cols*rows)){
@@ -41,7 +41,7 @@ function normalize(raw){
  let size=0;
  for(const [i,v] of raw.cards.entries()){
   const c=card(num(v.x,0,11,0),num(v.y,0,11,0),num(v.w,1,12,1),num(v.h,1,12,1),i);
-  Object.assign(c,{name:String(v.name||c.name).slice(0,80),fill:color(v.fill,c.fill),stroke:color(v.stroke,c.stroke),strokeWidth:num(v.strokeWidth,0,64,0),radius:num(v.radius,-1,512,-1),opacity:num(v.opacity,0,100,100),text:String(v.text||'').slice(0,2000),ink:color(v.ink,c.ink),font:num(v.font,8,512,48),align:['left','center','right'].includes(v.align)?v.align:'left',pad:num(v.pad,0,512,24),fit:v.fit==='contain'?'contain':'cover'});
+  Object.assign(c,{name:String(v.name||c.name).slice(0,80),fill:color(v.fill,c.fill),stroke:color(v.stroke,c.stroke),strokeWidth:num(v.strokeWidth,0,64,0),radius:num(v.radius,-1,512,-1),opacity:num(v.opacity,0,100,100),text:String(v.text||'').slice(0,2000),ink:color(v.ink,c.ink),font:num(v.font,8,512,48),align:['left','center','right'].includes(v.align)?v.align:'left',pad:num(v.pad,0,512,24),fit:v.fit==='contain'?'contain':'cover',enter:['none','fade','slide-up','scale'].includes(v.enter)?v.enter:'none',delay:Number.isFinite(Number(v.delay))?clamp(Number(v.delay),0,29):0,enterDuration:Number.isFinite(Number(v.enterDuration))?clamp(Number(v.enterDuration),.1,10):.6});
   if(v.media){
    const src=String(v.media.src||''),kind=v.media.kind;
    if(!['image','video'].includes(kind)||!new RegExp('^data:'+kind+'/(?:png|jpeg|webp|gif|svg\\+xml|avif|mp4|webm|ogg|quicktime);base64,','i').test(src))throw Error('Unsupported embedded media.');
@@ -57,16 +57,16 @@ function fitBox(b,sw,sh,fit){
 }
 function textLines(c){return c.text.split('\n').slice(0,80)}
 function textX(c,b){return c.align==='center'?b.x+b.w/2:c.align==='right'?b.x+b.w-c.pad:b.x+c.pad}
-function paintCard(ctx,d,c,media){
- const b=rect(d,c);ctx.save();ctx.globalAlpha=c.opacity/100;ctx.beginPath();ctx.roundRect(b.x,b.y,b.w,b.h,b.r);ctx.clip();ctx.fillStyle=c.fill;ctx.fillRect(b.x,b.y,b.w,b.h);
+function paintCard(ctx,d,c,media,t){
+ const b=rect(d,c);ctx.save();let progress=1;if(Number.isFinite(t)&&c.enter!=='none'){const u=clamp((t-c.delay)/c.enterDuration,0,1);progress=1-Math.pow(1-u,3);if(c.enter==='slide-up')ctx.translate(0,(1-progress)*Math.min(80,b.h*.2));if(c.enter==='scale'){const k=.9+.1*progress;ctx.translate(b.x+b.w/2,b.y+b.h/2);ctx.scale(k,k);ctx.translate(-b.x-b.w/2,-b.y-b.h/2)}}ctx.globalAlpha=c.opacity/100*progress;ctx.beginPath();ctx.roundRect(b.x,b.y,b.w,b.h,b.r);ctx.clip();ctx.fillStyle=c.fill;ctx.fillRect(b.x,b.y,b.w,b.h);
  if(media){const sw=media.videoWidth||media.naturalWidth,sh=media.videoHeight||media.naturalHeight;if(sw&&sh&&(!media.videoWidth||media.readyState>=2)){const p=fitBox(b,sw,sh,c.fit);ctx.drawImage(media,p.x,p.y,p.w,p.h)}}
  if(c.text){ctx.fillStyle=c.ink;ctx.font='600 '+c.font+'px Arial, sans-serif';ctx.textAlign=c.align;ctx.textBaseline='top';textLines(c).forEach((line,i)=>ctx.fillText(line,textX(c,b),b.y+c.pad+i*c.font*1.2,Math.max(1,b.w-2*c.pad)))}
  if(c.strokeWidth){ctx.lineWidth=c.strokeWidth*2;ctx.strokeStyle=c.stroke;ctx.beginPath();ctx.roundRect(b.x,b.y,b.w,b.h,b.r);ctx.stroke()}ctx.restore();
 }
-function render(canvas,d,cache,selection){
+function render(canvas,d,cache,selection,t){
  const ctx=canvas.getContext('2d');ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.scale(canvas.width/d.width,canvas.height/d.height);
  if(!d.transparent){ctx.fillStyle=d.background;ctx.fillRect(0,0,d.width,d.height)}
- for(const c of d.cards)paintCard(ctx,d,c,cache.get(c.id)?.el);
+ for(const c of d.cards)paintCard(ctx,d,c,cache.get(c.id)?.el,t);
  const c=d.cards.find(c=>c.id===selection);
  if(c){const b=rect(d,c);ctx.save();ctx.strokeStyle='#00aaff';ctx.lineWidth=3*d.width/canvas.width;ctx.strokeRect(b.x,b.y,b.w,b.h);ctx.restore()}
 }
@@ -112,8 +112,8 @@ function readData(file){return new Promise((resolve,reject)=>{const r=new FileRe
 function blobOf(canvas,type='image/png'){return new Promise((res,rej)=>canvas.toBlob(b=>b?res(b):rej(Error('Canvas export failed.')),type,.94))}
 const makeCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
 function open(api){
- const {dialog,download,insert,load,projectId}=api;
- let d=copy(sessions.get(projectId)||defaultDoc()),selected=d.cards[0]?.id,cache=new Map(),pending=new Map(),closed=false,playing=false,raf=0,last=0,job=null,history=[],future=[];
+ const {dialog,download,insert,load,pdfWriter,projectId}=api;
+ let d=copy(sessions.get(projectId)||defaultDoc()),selected=d.cards[0]?.id,cache=new Map(),pending=new Map(),closed=false,playing=false,motionStart=0,raf=0,last=0,job=null,history=[],future=[];
  const el=(tag,txt)=>{const n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;return n};
  const button=(txt,fn)=>{const b=el('button',txt);b.type='button';b.className='suite-btn';b.onclick=()=>Promise.resolve().then(fn).catch(e=>report(e.message||String(e),true));return b};
  const status=el('p','Select a card to edit its contents.');status.setAttribute('role','status');status.className='bento-status';
@@ -135,9 +135,9 @@ function open(api){
   n.onchange=()=>{if(job){report('Finish or cancel the video export first.',true);sync();return}on(type==='checkbox'?n.checked:type==='number'?Number(n.value):n.value)};wrap.append(n);g.append(wrap);return n;
  }
  function persist(){sessions.set(projectId,copy(d))}
- function preview(){
+ function preview(t){
   const scale=Math.min(1,720/d.width,720/d.height),w=Math.max(1,Math.round(d.width*scale)),h=Math.max(1,Math.round(d.height*scale));
-  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}render(canvas,d,cache,selected);
+  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}render(canvas,d,cache,selected,t);
  }
  function release(entry){if(entry?.el?.tagName==='VIDEO'){entry.el.pause();entry.el.removeAttribute('src');entry.el.load()}}
  async function refreshMedia(){
@@ -206,6 +206,9 @@ function open(api){
   field(f,'Fill','color',c.fill,v=>cardChange('fill',v));field(f,'Stroke','color',c.stroke,v=>cardChange('stroke',v));field(f,'Text color','color',c.ink,v=>cardChange('ink',v));field(f,'Text alignment','select',c.align,v=>cardChange('align',v),{items:[['left','Left'],['center','Center'],['right','Right']]});
   field(f,'Text','textarea',c.text,v=>cardChange('text',v.slice(0,2000)),{wide:true});
   field(f,'Media fit','select',c.fit,v=>cardChange('fit',v),{items:[['cover','Fill / crop'],['contain','Fit inside']]});
+  field(f,'Entry animation','select',c.enter||'none',v=>cardChange('enter',v),{items:[['none','None'],['fade','Fade in'],['slide-up','Slide up'],['scale','Scale in']],wide:true});
+  field(f,'Delay (seconds)','number',c.delay||0,v=>cardChange('delay',clamp(Number.isFinite(v)?v:0,0,29)),{min:0,max:29,step:.1});
+  field(f,'Entry duration (s)','number',c.enterDuration||.6,v=>cardChange('enterDuration',clamp(Number.isFinite(v)?v:.6,.1,10)),{min:.1,max:10,step:.1});
   const file=el('input');file.type='file';file.accept='image/png,image/jpeg,image/webp,image/gif,image/svg+xml,image/avif,video/mp4,video/webm,video/ogg,video/quicktime';file.setAttribute('aria-label','Import card media');file.onchange=()=>addMedia(file.files[0],c.id).catch(e=>report(e.message,true));inspector.append(file,el('p',c.media?.name||'No media'));
   row(inspector,button('Remove media',()=>cardChange('media',null)));
  }
@@ -214,9 +217,9 @@ function open(api){
  canvas.onpointerdown=e=>{if(job)return;const p=point(e),c=d.cards.find(c=>{const b=rect(d,c);return p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h});if(c){selected=c.id;drag={p,c};canvas.setPointerCapture(e.pointerId);sync();preview()}};
  canvas.onpointerup=e=>{if(!drag)return;const {p,c}=drag;drag=null;const q=point(e),b=rect(d,{x:0,y:0,w:1,h:1,radius:0});const dx=Math.round((q.x-p.x)/(b.w+d.gap)),dy=Math.round((q.y-p.y)/(b.h+d.gap));if(!dx&&!dy)return;const next=copy(d),n=next.cards.find(x=>x.id===c.id);if(!n)return;n.x+=dx;n.y+=dy;apply(next)};
  canvas.onpointercancel=()=>{drag=null};
- function frame(t){if(closed)return;if(playing&&t-last>66){last=t;preview()}raf=requestAnimationFrame(frame)}
+ function frame(t){if(closed)return;if(playing&&t-last>66){last=t;preview(((t-motionStart)/1000)%duration)}raf=requestAnimationFrame(frame)}
  async function requireMedia(){await refreshMedia();if(d.cards.some(c=>c.media&&!cache.has(c.id)))throw Error('One or more media assets could not be decoded.')}
- const toggle=button('Play media',async()=>{if(job)return;await requireMedia();playing=!playing;for(const {el} of cache.values())if(el.tagName==='VIDEO'){if(playing)await el.play();else el.pause()}toggle.textContent=playing?'Pause media':'Play media';preview()});tools.append(toggle);
+ const toggle=button('Play motion',async()=>{if(job)return;await requireMedia();playing=!playing;motionStart=performance.now();for(const {el} of cache.values())if(el.tagName==='VIDEO'){if(playing)await el.play();else el.pause()}toggle.textContent=playing?'Pause motion':'Play motion';preview()});tools.append(toggle);
  let duration=5;const dur=fields(middle);field(dur,'Video length (seconds)','number',duration,v=>{duration=num(v,1,30,5)},{min:1,max:30});
  async function still(type){if(job)throw Error('Video export in progress.');await requireMedia();const cv=makeCanvas(d.width,d.height);render(cv,d,cache);download(await blobOf(cv,type),type==='image/jpeg'?'bento.jpg':'bento.png')}
  async function psd(){
@@ -224,6 +227,13 @@ function open(api){
   const children=[];if(!d.transparent){const bg=makeCanvas(d.width,d.height);const x=bg.getContext('2d');x.fillStyle=d.background;x.fillRect(0,0,d.width,d.height);children.push({name:'Background',canvas:bg})}
   for(const c of d.cards){const b=rect(d,c),left=Math.floor(b.x),top=Math.floor(b.y),cv=makeCanvas(Math.ceil(b.x+b.w)-left,Math.ceil(b.y+b.h)-top);const ctx=cv.getContext('2d');ctx.translate(-left,-top);paintCard(ctx,d,c,cache.get(c.id)?.el);children.push({name:c.name,left,top,canvas:cv})}
   const composite=makeCanvas(d.width,d.height);render(composite,d,cache);const data=window.agPsd.writePsd({width:d.width,height:d.height,children,canvas:composite},{generateThumbnail:false});download(new Blob([data],{type:'image/vnd.adobe.photoshop'}),'bento.psd')
+ }
+ async function pdf(){
+  if(job)throw Error('Video export in progress.');if(typeof pdfWriter!=='function')throw Error('The Lab PDF export engine is unavailable.');
+  await requireMedia();const items=[];
+  if(!d.transparent){const bg=makeCanvas(d.width,d.height);const x=bg.getContext('2d');x.fillStyle=d.background;x.fillRect(0,0,d.width,d.height);items.push({k:'bg',name:'Background',op:1,bl:'source-over',cv:bg})}
+  for(const c of d.cards){const b=rect(d,c),left=Math.floor(b.x),top=Math.floor(b.y),cv=makeCanvas(Math.ceil(b.x+b.w)-left,Math.ceil(b.y+b.h)-top);const x=cv.getContext('2d');x.translate(-left,-top);paintCard(x,d,c,cache.get(c.id)?.el);items.push({k:'pic',name:c.name,op:1,bl:'source-over',cv,rot:0,cx:left+cv.width/2,cy:top+cv.height/2,dw:cv.width,dh:cv.height})}
+  const bytes=await pdfWriter(items,d.width,d.height);download(new Blob([bytes],{type:'application/pdf'}),'bento.pdf');
  }
  async function video(format,toLab=false){
   if(job)throw Error('Video export already running.');if(closed)return;
@@ -234,13 +244,13 @@ function open(api){
   const state={cancelled:false,stop(){state.cancelled=true}};job=state;const tracks=[],chunks=[];let timer,recorder;
   try{
    await requireMedia();if(closed||state.cancelled)return;
-   playing=false;toggle.textContent='Play media';
+   playing=false;toggle.textContent='Play motion';
    for(const {el} of cache.values())if(el.tagName==='VIDEO'){el.currentTime=0;await el.play()}
    if(closed||state.cancelled)return;
-   render(cv,d,cache);const stream=cv.captureStream(15);tracks.push(...stream.getTracks());recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:2500000});
+   render(cv,d,cache,undefined,0);const stream=cv.captureStream(15);tracks.push(...stream.getTracks());recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:2500000});
    const done=new Promise((resolve,reject)=>{recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};recorder.onstop=resolve;recorder.onerror=()=>reject(Error('Video encoding failed.'))});
    state.stop=()=>{state.cancelled=true;if(recorder.state!=='inactive')recorder.stop()};
-   recorder.start(250);const start=performance.now();timer=setInterval(()=>{if(recorder.state==='inactive')return;render(cv,d,cache);const elapsed=(performance.now()-start)/1000;report('Recording '+Math.min(duration,elapsed).toFixed(1)+' / '+duration+' s (silent, 15 fps).');if(elapsed>=duration)recorder.stop()},67);
+   recorder.start(250);const start=performance.now();timer=setInterval(()=>{if(recorder.state==='inactive')return;const elapsed=(performance.now()-start)/1000;render(cv,d,cache,undefined,elapsed);report('Recording '+Math.min(duration,elapsed).toFixed(1)+' / '+duration+' s (silent, 15 fps).');if(elapsed>=duration)recorder.stop()},67);
    await done;if(state.cancelled||closed)return;
    const blob=new Blob(chunks,{type:mime.split(';')[0]});if(!blob.size)throw Error('Browser produced an empty video.');
    if(toLab)await insert(new File([blob],'bento.'+format,{type:blob.type}));else download(blob,'bento.'+format);
@@ -248,9 +258,9 @@ function open(api){
   }finally{clearInterval(timer);if(recorder&&recorder.state!=='inactive')recorder.stop();tracks.forEach(t=>t.stop());for(const {el} of cache.values())if(el.tagName==='VIDEO')el.pause();job=null;if(!closed)preview()}
  }
  const exports=el('div');exports.className='bento-row';
- exports.append(button('PNG',()=>still('image/png')),button('JPG',()=>still('image/jpeg')),button('SVG',async()=>{await requireMedia();download(new Blob([svg(d,cache)],{type:'image/svg+xml'}),'bento.svg')}),button('PSD (card layers)',psd),button('HTML / CSS',()=>download(new Blob([html(d)],{type:'text/html'}),'bento.html')),button('WebM',()=>video('webm')),button('MP4',()=>video('mp4')),button('Cancel video',()=>job?.stop?.()),button('Save editable Bento',()=>download(new Blob([JSON.stringify(d)],{type:'application/json'}),'bento.bento.json')));
+ exports.append(button('PNG',()=>still('image/png')),button('JPG',()=>still('image/jpeg')),button('SVG',async()=>{await requireMedia();download(new Blob([svg(d,cache)],{type:'image/svg+xml'}),'bento.svg')}),button('PSD (card layers)',psd),button('PDF / Illustrator',pdf),button('HTML / CSS',()=>download(new Blob([html(d)],{type:'text/html'}),'bento.html')),button('WebM',()=>video('webm')),button('MP4',()=>video('mp4')),button('Cancel video',()=>job?.stop?.()),button('Save editable Bento',()=>download(new Blob([JSON.stringify(d)],{type:'application/json'}),'bento.bento.json')));
  const importer=el('input');importer.type='file';importer.accept='.json,application/json';importer.setAttribute('aria-label','Open editable Bento project');importer.onchange=async()=>{try{const f=importer.files[0];if(!f)return;if(f.size>105e6)throw Error('Bento file is too large.');const next=normalize(JSON.parse(await f.text()));if(replaceLayout(next))report('Bento project loaded.')}catch(e){report(e.message,true)}finally{importer.value=''}};
- exports.append(button('Open Bento',()=>importer.click()),button('Insert still into Lab',async()=>{await requireMedia();const cv=makeCanvas(d.width,d.height);render(cv,d,cache);await insert(new File([await blobOf(cv)],'bento.png',{type:'image/png'}));report('Still submitted to the Lab layer importer.')}),button('Insert video into Lab',()=>video('webm',true)),button('Close',()=>dialog.close()));importer.hidden=true;dialog.append(exports,importer,el('p','Video export is silent, up to 1280 px and 15 fps. PSD contains raster card layers; SVG contains vector cards and embedded artwork. Save the editable Bento JSON separately. Lab insertion creates one rendered media layer.'));
+ exports.append(button('Open Bento',()=>importer.click()),button('Insert still into Lab',async()=>{await requireMedia();const cv=makeCanvas(d.width,d.height);render(cv,d,cache);await insert(new File([await blobOf(cv)],'bento.png',{type:'image/png'}));report('Still submitted to the Lab layer importer.')}),button('Insert video into Lab',()=>video('webm',true)),button('Close',()=>dialog.close()));importer.hidden=true;dialog.append(exports,importer,el('p','Video export is silent, up to 1280 px and 15 fps. PNG/JPG/PSD/PDF/SVG export the final static card state and current video frame. PSD and PDF contain raster card layers; SVG contains vector cards and embedded artwork. PDF opens in Illustrator; it is not native AI. Save the editable Bento JSON separately. Lab insertion creates one rendered media layer.'));
  dialog.addEventListener('close',()=>{closed=true;job?.stop?.();cancelAnimationFrame(raf);for(const entry of cache.values())release(entry);cache.clear();persist();dialog.classList.remove('suite-bento-workspace')},{once:true});
  sync();preview();refreshMedia();raf=requestAnimationFrame(frame);
 }
