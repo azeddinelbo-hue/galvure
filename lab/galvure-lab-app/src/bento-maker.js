@@ -21,6 +21,7 @@ function partition(cols,rows,count,seed){
 }
 const defaultDoc=()=>({version:1,width:1080,height:1080,cols:4,rows:4,gap:16,padding:24,radius:24,background:'#111215',transparent:false,cards:partition(4,4,5,12)});
 function valid(d){
+ if(d.cards.length>96)return 'The layout supports up to 96 cards.';
  if(d.width*d.height>16777216)return 'Canvas exceeds 16 megapixels.';
  if(d.width<=2*d.padding+(d.cols-1)*d.gap||d.height<=2*d.padding+(d.rows-1)*d.gap)return 'Reduce gap or padding, or increase canvas size.';
  let occupied=new Set();
@@ -90,13 +91,13 @@ function svg(d,cache){
  return '<svg xmlns="http://www.w3.org/2000/svg" width="'+d.width+'" height="'+d.height+'" viewBox="0 0 '+d.width+' '+d.height+'"><defs>'+defs+'</defs>'+body+'</svg>';
 }
 function html(d){
- const css='.bento{box-sizing:border-box;container-type:inline-size;display:grid;grid-template-columns:repeat('+d.cols+',minmax(0,1fr));grid-template-rows:repeat('+d.rows+',minmax(0,1fr));aspect-ratio:'+d.width+'/'+d.height+';width:100%;max-width:'+d.width+'px;gap:'+d.gap/d.width*100+'cqw;padding:'+d.padding/d.width*100+'cqw;background:'+(d.transparent?'transparent':d.background)+'}.card{position:relative;min-width:0;min-height:0;overflow:hidden;box-sizing:border-box}.card img,.card video{position:absolute;inset:0;width:100%;height:100%;display:block}.card span{position:absolute;inset:0;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;font:600 1em/1.2 Arial,sans-serif;box-sizing:border-box}@media(max-width:600px){.bento{aspect-ratio:auto;grid-template-columns:1fr;grid-template-rows:none;gap:12px;padding:12px}.card{grid-area:auto!important;min-height:160px}.card span{font-size:max(16px,1em)}}';
+ const css='.bento-wrap{width:100%;max-width:'+d.width+'px;container-type:inline-size}.bento{box-sizing:border-box;display:grid;grid-template-columns:repeat('+d.cols+',minmax(0,1fr));grid-template-rows:repeat('+d.rows+',minmax(0,1fr));aspect-ratio:'+d.width+'/'+d.height+';width:100%;max-width:'+d.width+'px;gap:'+d.gap/d.width*100+'cqw;padding:'+d.padding/d.width*100+'cqw;background:'+(d.transparent?'transparent':d.background)+'}.card{position:relative;min-width:0;min-height:0;overflow:hidden;box-sizing:border-box}.card img,.card video{position:absolute;inset:0;width:100%;height:100%;display:block}.card span{position:absolute;inset:0;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;font:600 1em/1.2 Arial,sans-serif;box-sizing:border-box}@media(max-width:600px){.bento{aspect-ratio:auto;grid-template-columns:1fr;grid-template-rows:none;gap:12px;padding:12px}.card{grid-area:auto!important;min-height:160px}.card span{font-size:max(16px,1em)}}';
  const cards=d.cards.map(c=>{
   const style='grid-area:'+(c.y+1)+' / '+(c.x+1)+' / span '+c.h+' / span '+c.w+';background:'+c.fill+';border-radius:'+(c.radius<0?d.radius:c.radius)/d.width*100+'cqw;opacity:'+c.opacity/100+';box-shadow:inset 0 0 0 '+c.strokeWidth/d.width*100+'cqw '+c.stroke;
   const media=c.media?(c.media.kind==='video'?'<video muted loop autoplay playsinline aria-label="'+esc(c.media.name)+'" src="'+esc(c.media.src)+'" style="object-fit:'+c.fit+'"></video>':'<img alt="'+esc(c.media.name)+'" src="'+esc(c.media.src)+'" style="object-fit:'+c.fit+'">'):'';
   return '<div class="card" style="'+style+'">'+media+'<span style="color:'+c.ink+';text-align:'+c.align+';padding:'+c.pad/d.width*100+'cqw;font-size:'+c.font/d.width*100+'cqw">'+esc(c.text)+'</span></div>';
  }).join('\n');
- return '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bento layout</title><style>'+css+'</style></head><body><main class="bento" aria-label="Bento layout">\n'+cards+'\n</main></body></html>';
+ return '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bento layout</title><style>'+css+'</style></head><body><div class="bento-wrap"><main class="bento" aria-label="Bento layout">\n'+cards+'\n</main></div></body></html>';
 }
 const mediaLoad=m=>new Promise((resolve,reject)=>{
  const el=m.kind==='video'?document.createElement('video'):new Image();
@@ -112,7 +113,7 @@ function blobOf(canvas,type='image/png'){return new Promise((res,rej)=>canvas.to
 const makeCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
 function open(api){
  const {dialog,download,insert,load,projectId}=api;
- let d=copy(sessions.get(projectId)||defaultDoc()),selected=d.cards[0]?.id,cache=new Map(),closed=false,playing=false,raf=0,last=0,job=null,history=[],future=[];
+ let d=copy(sessions.get(projectId)||defaultDoc()),selected=d.cards[0]?.id,cache=new Map(),pending=new Map(),closed=false,playing=false,raf=0,last=0,job=null,history=[],future=[];
  const el=(tag,txt)=>{const n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;return n};
  const button=(txt,fn)=>{const b=el('button',txt);b.type='button';b.className='suite-btn';b.onclick=()=>Promise.resolve().then(fn).catch(e=>report(e.message||String(e),true));return b};
  const status=el('p','Select a card to edit its contents.');status.setAttribute('role','status');status.className='bento-status';
@@ -141,9 +142,12 @@ function open(api){
  function release(entry){if(entry?.el?.tagName==='VIDEO'){entry.el.pause();entry.el.removeAttribute('src');entry.el.load()}}
  async function refreshMedia(){
   for(const [key,v] of cache){if(!d.cards.some(c=>c.id===key&&c.media?.src===v.src)){release(v);cache.delete(key)}}
-  for(const c of d.cards){if(!c.media||cache.has(c.id))continue;const src=c.media.src;
-   try{const media=await mediaLoad(c.media);if(closed||!d.cards.some(x=>x.id===c.id&&x.media?.src===src)){release({el:media});continue}cache.set(c.id,{src,el:media});if(playing&&media.tagName==='VIDEO')media.play().catch(()=>{});preview()}
-   catch(e){report(c.name+': '+e.message,true)}
+  for(const c of d.cards){if(!c.media||cache.has(c.id))continue;const src=c.media.src,key=c.id;
+   if(pending.get(key)?.src===src){await pending.get(key).task;continue}
+   const record={src,task:null};pending.set(key,record);
+   record.task=(async()=>{try{const media=await mediaLoad(c.media);if(closed||!d.cards.some(x=>x.id===key&&x.media?.src===src)){release({el:media});return}const previous=cache.get(key);if(previous)release(previous);cache.set(key,{src,el:media});if(playing&&media.tagName==='VIDEO')media.play().catch(()=>{});preview()}
+   catch(e){if(!closed)report(c.name+': '+e.message,true)}finally{if(pending.get(key)===record)pending.delete(key)}})();
+   await record.task;
   }
  }
  function apply(next,rebuild=true){
@@ -154,7 +158,7 @@ function open(api){
  function change(key,value){const next=copy(d);next[key]=value;apply(next)}
  function cardChange(key,value){const next=copy(d),c=next.cards.find(c=>c.id===selected);if(c){c[key]=value;apply(next)}}
  function undo(redo=false){if(job)return;const from=redo?future:history,to=redo?history:future;if(!from.length)return;to.push(copy(d));d=from.pop();selected=d.cards.find(c=>c.id===selected)?.id||d.cards[0]?.id;persist();sync();preview();refreshMedia()}
- function replaceLayout(next){if(d.cards.some(c=>c.media||c.text)&&!confirm('Replace the current cards and their contents?'))return;apply(next)}
+ function replaceLayout(next){if(d.cards.some(c=>c.media||c.text)&&!confirm('Replace the current cards and their contents?'))return false;return apply(next)}
  function generate(seed,count){const next=copy(d);next.cards=partition(d.cols,d.rows,count,seed);replaceLayout(next)}
  function add(){
   for(let y=0;y<d.rows;y++)for(let x=0;x<d.cols;x++)if(!d.cards.some(c=>x>=c.x&&x<c.x+c.w&&y>=c.y&&y<c.y+c.h)){const next=copy(d),c=card(x,y,1,1,d.cards.length);next.cards.push(c);if(apply(next)){selected=c.id;sync();preview()}return}
@@ -178,7 +182,7 @@ function open(api){
   if(closed||!d.cards.some(c=>c.id===target)){release({el:media});return}
   const next=copy(d),c=next.cards.find(c=>c.id===target);c.media=m;
   if(next.cards.reduce((n,c)=>n+(c.media?.src.length||0),0)>100e6){release({el:media});throw Error('Total encoded media limit is 100 MB.')}
-  release({el:media});apply(next);report('Media added to '+c.name+'.')
+  release({el:media});if(apply(next))report('Media added to '+c.name+'.')
  }
  function sync(){
   if(closed)return;
@@ -222,15 +226,17 @@ function open(api){
   const composite=makeCanvas(d.width,d.height);render(composite,d,cache);const data=window.agPsd.writePsd({width:d.width,height:d.height,children,canvas:composite},{generateThumbnail:false});download(new Blob([data],{type:'image/vnd.adobe.photoshop'}),'bento.psd')
  }
  async function video(format,toLab=false){
-  if(job)throw Error('Video export already running.');await requireMedia();
+  if(job)throw Error('Video export already running.');if(closed)return;
   const types=format==='mp4'?['video/mp4']:['video/webm;codecs=vp8','video/webm'];const mime=types.find(t=>globalThis.MediaRecorder?.isTypeSupported(t));
   if(!mime)throw Error(format.toUpperCase()+' recording is unavailable in this browser. Try WebM.');
   const ratio=Math.min(1,1280/Math.max(d.width,d.height)),cv=makeCanvas(Math.max(2,Math.round(d.width*ratio/2)*2),Math.max(2,Math.round(d.height*ratio/2)*2));
   if(!cv.captureStream)throw Error('Canvas video recording is unavailable in this browser.');
-  const state={cancelled:false,stop:null};job=state;const tracks=[],chunks=[];let timer,recorder;
+  const state={cancelled:false,stop(){state.cancelled=true}};job=state;const tracks=[],chunks=[];let timer,recorder;
   try{
+   await requireMedia();if(closed||state.cancelled)return;
    playing=false;toggle.textContent='Play media';
    for(const {el} of cache.values())if(el.tagName==='VIDEO'){el.currentTime=0;await el.play()}
+   if(closed||state.cancelled)return;
    render(cv,d,cache);const stream=cv.captureStream(15);tracks.push(...stream.getTracks());recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:2500000});
    const done=new Promise((resolve,reject)=>{recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};recorder.onstop=resolve;recorder.onerror=()=>reject(Error('Video encoding failed.'))});
    state.stop=()=>{state.cancelled=true;if(recorder.state!=='inactive')recorder.stop()};
@@ -243,7 +249,7 @@ function open(api){
  }
  const exports=el('div');exports.className='bento-row';
  exports.append(button('PNG',()=>still('image/png')),button('JPG',()=>still('image/jpeg')),button('SVG',async()=>{await requireMedia();download(new Blob([svg(d,cache)],{type:'image/svg+xml'}),'bento.svg')}),button('PSD (card layers)',psd),button('HTML / CSS',()=>download(new Blob([html(d)],{type:'text/html'}),'bento.html')),button('WebM',()=>video('webm')),button('MP4',()=>video('mp4')),button('Cancel video',()=>job?.stop?.()),button('Save editable Bento',()=>download(new Blob([JSON.stringify(d)],{type:'application/json'}),'bento.bento.json')));
- const importer=el('input');importer.type='file';importer.accept='.json,application/json';importer.setAttribute('aria-label','Open editable Bento project');importer.onchange=async()=>{try{const f=importer.files[0];if(!f)return;if(f.size>105e6)throw Error('Bento file is too large.');const next=normalize(JSON.parse(await f.text()));replaceLayout(next);report('Bento project loaded.')}catch(e){report(e.message,true)}finally{importer.value=''}};
+ const importer=el('input');importer.type='file';importer.accept='.json,application/json';importer.setAttribute('aria-label','Open editable Bento project');importer.onchange=async()=>{try{const f=importer.files[0];if(!f)return;if(f.size>105e6)throw Error('Bento file is too large.');const next=normalize(JSON.parse(await f.text()));if(replaceLayout(next))report('Bento project loaded.')}catch(e){report(e.message,true)}finally{importer.value=''}};
  exports.append(button('Open Bento',()=>importer.click()),button('Insert still into Lab',async()=>{await requireMedia();const cv=makeCanvas(d.width,d.height);render(cv,d,cache);await insert(new File([await blobOf(cv)],'bento.png',{type:'image/png'}));report('Still submitted to the Lab layer importer.')}),button('Insert video into Lab',()=>video('webm',true)),button('Close',()=>dialog.close()));importer.hidden=true;dialog.append(exports,importer,el('p','Video export is silent, up to 1280 px and 15 fps. PSD contains raster card layers; SVG contains vector cards and embedded artwork. Save the editable Bento JSON separately. Lab insertion creates one rendered media layer.'));
  dialog.addEventListener('close',()=>{closed=true;job?.stop?.();cancelAnimationFrame(raf);for(const entry of cache.values())release(entry);cache.clear();persist();dialog.classList.remove('suite-bento-workspace')},{once:true});
  sync();preview();refreshMedia();raf=requestAnimationFrame(frame);
