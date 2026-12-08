@@ -641,3 +641,5 @@ body[data-suite] :is(.suite-motion-tools,.suite-motion-fields,.suite-motion-grid
 .suite-project-actions {padding:4px 0}
 .suite-project-actions summary {cursor:pointer}
 .suite-project-actions button {margin:4px 4px 0 0}
+
+body[data-suite][data-suite-effects=open] .suite-library-head .suite-motion-tools {display:none}
