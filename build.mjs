@@ -2,12 +2,28 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 const out = path.resolve('dist');
+const labSource = path.resolve('lab/galvure-lab-app');
+const labOutput = path.join(out, 'lab');
+const labFiles = ["fonts","lib","sample","src/suite.js","src/suite.css","src/studio3d-host.js","src/font-workshop.js","galvure-lab-app.html","LICENCES.md"];
+async function buildLab() {
+  await fs.mkdir(labOutput, { recursive: true });
+  for (const file of labFiles) {
+    const target = path.join(labOutput, file === 'galvure-lab-app.html' ? 'index.html' : file);
+    await fs.mkdir(path.dirname(target), { recursive: true });
+    await fs.cp(path.join(labSource, file), target, { recursive: true });
+  }
+  console.log('Built GALVURE Lab at dist/lab/');
+}
+if (process.argv.includes('--lab-only')) {
+  await buildLab();
+  process.exit(0);
+}
 const nav = [
   ['index.html','Home'],['work.html','Work'],['studio.html','Studio'],['expertise.html','Expertise'],['method.html','Method'],['contact.html','Contact']
 ];
 const arrow = '<span aria-hidden="true">↗</span>';
 function shell(id,title,description,content){
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#101113"><meta name="description" content="${description}"><title>${title} — GALVURE</title><link rel="icon" href="assets/galvure-mark.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head><body data-page="${id}"><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="logo" href="index.html" aria-label="Galvure home"><img src="assets/galvure-wordmark-white.svg" alt="GALVURE"></a><nav class="desktop-nav" aria-label="Main navigation">${nav.map(([url,label])=>`<a href="${url}" ${id===label.toLowerCase()?'aria-current="page"':''}>${label}</a>`).join('')}</nav><a class="header-contact" href="contact.html">Let's talk ${arrow}</a><button class="menu-toggle" type="button" aria-label="Open menu" aria-controls="mobile-menu" aria-expanded="false"><span></span><span></span></button></header><nav id="mobile-menu" class="mobile-menu" aria-label="Mobile navigation" inert>${nav.map(([url,label],i)=>`<a href="${url}"><small>0${i+1}</small>${label}${arrow}</a>`).join('')}</nav><main id="main">${content}</main><footer class="site-footer"><div class="footer-top"><p>Ready to make<br><em>value visible?</em></p><a href="contact.html" class="circle-link" aria-label="Contact Galvure">↗</a></div><div class="footer-bottom"><a href="index.html"><img src="assets/galvure-wordmark-white.svg" alt="GALVURE"></a><span>Independent brand & creative partner<br>Morocco · Everywhere</span><span>Mastery in every detail.<br>© <span id="year">2026</span> GALVURE</span><a href="#main">Back to top ↑</a></div></footer><script src="site.js" defer></script></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#101113"><meta name="description" content="${description}"><title>${title} — GALVURE</title><link rel="icon" href="assets/galvure-mark.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head><body data-page="${id}"><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="logo" href="index.html" aria-label="Galvure home"><img src="assets/galvure-wordmark-white.svg" alt="GALVURE"></a><nav class="desktop-nav" aria-label="Main navigation">${nav.map(([url,label])=>`<a href="${url}" ${id===label.toLowerCase()?'aria-current="page"':''}>${label}</a>`).join('')}</nav><a class="header-contact" href="contact.html">Let's talk ${arrow}</a><button class="menu-toggle" type="button" aria-label="Open menu" aria-controls="mobile-menu" aria-expanded="false"><span></span><span></span></button></header><nav id="mobile-menu" class="mobile-menu" aria-label="Mobile navigation" inert>${nav.map(([url,label],i)=>`<a href="${url}"><small>0${i+1}</small>${label}${arrow}</a>`).join('')}</nav><main id="main">${content}</main><footer class="site-footer"><div class="footer-top"><p>Ready to make<br><em>value visible?</em></p><a href="contact.html" class="circle-link" aria-label="Contact Galvure">↗</a></div><div class="footer-bottom"><a href="index.html"><img src="assets/galvure-wordmark-white.svg" alt="GALVURE"></a><span>Independent brand & creative partner<br>Morocco · Everywhere</span><span>Mastery in every detail.<br>© <span id="year">2026</span> GALVURE</span><a href="lab/">Open GALVURE Lab ↗</a><a href="#main">Back to top ↑</a></div></footer><script src="site.js" defer></script></body></html>`;
 }
 const pages = {
  'index.html': shell('home','Brand & creative partner','Galvure helps ambitious businesses make their real value visible through identity, communication and digital experiences.',`<section class="home-hero dark"><div class="hero-meta"><span>Independent creative practice / Morocco</span><span>Brand systems with purpose</span></div><div class="hero-display"><p class="overline">GALVURE / BRAND & CREATIVE PARTNER</p><h1>Make your<br><em>value visible.</em></h1><div class="hero-row"><p>We shape the identities and experiences that help people see the quality behind your business.</p><a class="circle-link" href="#next" aria-label="Explore Galvure">↓</a></div></div><div class="hero-visual" aria-hidden="true"><div class="visual-ring r1"></div><div class="visual-ring r2"></div><div class="visual-core"></div><span>G / 001</span></div><div class="hero-foot"><span>01 / 05</span><span>Scroll to explore ↓</span></div></section>
@@ -39,4 +55,5 @@ for (let i=0;i<studies.length;i++) {
 pages['index.html'] = pages['index.html'].replace('<section class="section home-method dark">',`<section class="section home-portfolio"><div class="eyeline"><span>03 / Selected work</span><span>Portfolio preview</span></div><div class="home-portfolio-head"><h2>Ideas made<br><em>visible.</em></h2><a class="under-link" href="work.html">Explore the portfolio ${arrow}</a></div><div class="home-portfolio-grid">${studies.slice(0,2).map(s=>studyCard(s)).join('')}</div><p class="portfolio-disclosure">Concept placeholders shown until approved client projects are added.</p></section><section class="section home-method dark">`);
 await fs.mkdir(out,{recursive:true});
 for (const [name,html] of Object.entries(pages)) await fs.writeFile(path.join(out,name),html);
+await buildLab();
 console.log(`Built ${Object.keys(pages).length} pages`);
