@@ -529,6 +529,21 @@ function installExportMenu(){
  exMenuBuild();
 }
 function setupEditor(){suiteHead.setAttribute('role','group');suiteHead.setAttribute('aria-label','Switch workspace');for(const k of ['design','type','motion','3d']){const b=btn('',safe(()=>enter(k)),'suite-icon');b.innerHTML='<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+studioIcons[k]+'</svg>';b.title=STUDIO[k].name;b.setAttribute('aria-label',STUDIO[k].name);studioButtons[k]=b;suiteHead.append(b)}by('histgrp').after(suiteHead);installExportMenu();
+ const previousCommands=cmdItems;
+ cmdItems=function(){
+  const commands=previousCommands();
+  const scene=window.__lab?.studio3d?.active;
+  const available=scene?[]:commands;
+  available.push({l:'Save project',k:'',f:safe(async()=>{await saveCurrent();say('Project saved.')})});
+  available.push({l:'Download backup',k:'',f:safe(exportCurrentProject)});
+  if(!scene){
+   available.push({l:'Find layer',k:'',f:openLayerSearch});
+   available.push({l:'Reset panel layout',k:'',f:()=>{
+    store.set(panelKey(),null);restorePanels();say('Panel layout reset for this workspace.');
+   }});
+  }
+  return available;
+ };
  by('back').title='Back to GALVURE Lab';by('back').setAttribute('aria-label','Back to GALVURE Lab');by('back').onclick=safe(()=>go(null));
  libtools=node('div','suite-library-head');const libhead=node('div','suite-library-bar');by('libtitle').before(libhead);libhead.append(by('libtitle'));const assetIcons=node('div','suite-asset-icons');for(const [label,draw,fn] of [['Shared assets','<rect x="3" y="6" width="14" height="11" rx="1"/><path d="M5 6V3h5l2 3"/>',()=>assetsDialog()],['Save asset','<path d="M10 3v9m-4-4 4 4 4-4M3 13v4h14v-4"/>',()=>transferDialog('library')]]){const b=btn('',fn,'suite-icon');b.title=label;b.setAttribute('aria-label',label);b.innerHTML='<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+draw+'</svg>';assetIcons.append(b)}libhead.append(assetIcons);libhead.after(libtools);
  fxBrowser=node('div','suite-fx-browser');by('libbody').before(fxBrowser);fxBrowser.append(by('libbody'));
