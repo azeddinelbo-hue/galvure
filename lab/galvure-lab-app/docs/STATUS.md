@@ -27,3 +27,7 @@ CPU effect exact values display percentages or degrees where appropriate without
 
 ## FILTR-inspired expansion
 13 original CPU filters added to FX2: sine/cubic/smooth value-noise/luminance displacement, lens grid, three warp grid modes, stochastic blur, adjustable three-stop gradient map, luminance bands, directional relief lighting, and combined color correction. Displacement supports clamp/repeat/mirror/transparent edges, bilinear premultiplied sampling, direction and applicable animation parameters. Render kernels cap at 960 px long edge. Existing blur/RGB/grain/fills/compositing retained. External media displacement maps and grouped texture masks not implemented; stochastic blur is not true blue noise, smooth noise is value noise rather than simplex, no FILTR shaders copied. Reference: https://antlii.work/filtr-tool and https://antlii.work/WIP-Tool. Syntax, unique controls and typed-pixel fixture execution passed for all 13; live browser and hardware checks pending. No dependencies or fees.
+
+## 3D Studio
+Implemented: Three.js workspace (see 3D-STUDIO.md). Verified here: 34 unit and 43 browser tests plus the existing workspace regression, all with software WebGL. Not verified: real GPUs, old hardware performance, MP4/WebM recording in other browsers, Lab-effects adapter. Unsupported: native .blend. No deployment.
+

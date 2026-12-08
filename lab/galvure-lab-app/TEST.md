@@ -27,3 +27,7 @@ Covered: baseline history entry; one slider drag = one step, named from the cont
 Found by testing and fixed: baseline taken before the starting layers existed (first undo would have removed the sample layer); History and zoom controls rendered stacked because `.studioonly` outranked them; opening a draft from the Files page did not reset history; the Saved label stuck at "Unsaved" when an edit left no net change; Alt fine step did nothing on integer sliders; phone header overflowed (it already did before this work, by 64 px).
 
 Not tested: undo of tool state kept outside the project (an engine's own cached picture, Construction's own logo); undo of a deleted webcam layer (the camera cannot be revived); video input; hardware GPU; Firefox and Safari; touch gestures; light mode; screen reader announcements; 1366 × 768 screenshot reviewed only for the header. The two-finger-scroll pan is untested.
+
+# 3D Studio
+`cd studio3d && npm test` (34 unit tests) and `npm run test:browser` (43 browser checks: init, WebGL fallback, imports, selection, transforms, duplicate/delete/undo, materials, procedurals, modifiers, lighting, camera, animation, serialization/migration, PNG/transparent PNG/GLB export, workspace switching, cleanup, context loss, Design/Motion/Typography open without 3D).
+

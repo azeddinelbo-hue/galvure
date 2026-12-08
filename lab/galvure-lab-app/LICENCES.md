@@ -27,3 +27,9 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
+## 3D Studio (bundled in lib/studio3d*.js)
+- three (r187) — MIT, Copyright © 2010-2025 three.js authors.
+- opentype.js — MIT, Copyright © 2015 Frederik De Bleser.
+- fflate (via three examples) — MIT, Copyright © 2023 Arjun Barrett.
+- esbuild (build tool only) — MIT, Copyright © Evan Wallace.
+

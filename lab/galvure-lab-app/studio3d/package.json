@@ -1,0 +1,19 @@
+{
+  "name": "galvure-studio3d",
+  "private": true,
+  "version": "1.0.0",
+  "description": "GALVURE Lab 3D Studio engine bundle (Three.js, open source, MIT). Build output goes to ../lib/.",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test tests/unit/*.test.mjs",
+    "test:browser": "node tests/browser/studio3d.cjs"
+  },
+  "dependencies": {
+    "opentype.js": "1.3.4",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}

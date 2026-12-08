@@ -76,3 +76,7 @@ Added selected-effect variations (FX2/FX3, deterministic seed, parameter locks, 
 
 ## Local font workshop — batch 6
 Typography Studio includes a basic 8×12 editable glyph grid, BMP character mapping (maximum 256 glyphs), adjustable advance width, editable JSON projects, specimen preview and a dependency-free TrueType writer. Grid contours are vector outlines; this is a limited grid-font tool, not freeform Bézier glyph editing, kerning, variable fonts or Arabic OpenType shaping. Font files can be exported locally; direct embedded font import is not yet implemented. The writer's SFNT checksum and JavaScript syntax passed. A 1,092-byte single-cell A/space font parsed all tables in fontTools with strict checksums and loaded via Chromium FontFace. Its A measured 72 px at 100 px font size. Full workshop UI and multi-glyph regression testing remain pending.
+
+## 3D Studio (Three.js)
+The 3D workspace is now a full Three.js studio: primitives, imported models, PBR materials and procedural textures, modifiers, lighting, camera framing, post effects, animation and export. See `docs/3D-STUDIO.md`. Rebuild with `cd studio3d && npm ci && npm run build`.
+
