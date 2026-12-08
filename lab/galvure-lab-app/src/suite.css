@@ -582,3 +582,20 @@ body[data-suite].studio[data-studio=motion] #tlpanel .ticks span:first-child{vis
  body[data-suite].studio .suite-float-close{right:0}
  body[data-suite].studio #panel .sr>input[type=range]{min-height:44px}
 }
+
+/* Keep phone timeline actions in their own touch-sized, scrollable row. */
+@media(max-width:700px) and (pointer:coarse){
+ body[data-suite].studio[data-studio=motion] #tlpanel .tlhead{
+  position:static!important;flex:none;left:auto;right:auto;top:auto!important;
+  width:100%!important;height:44px!important;min-height:44px;
+  display:flex;flex-wrap:nowrap;align-items:center;overflow-x:auto;
+  padding:0!important;gap:2px!important;scrollbar-width:thin
+ }
+ body[data-suite].studio[data-studio=motion] #tlpanel .tlhead :is(.ib,.chip){
+  width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important
+ }
+ body[data-suite].studio[data-studio=motion] #tlpanel .tlhead .suite-layer-actions .suite-tool-icon{
+  width:44px;min-width:44px;height:44px
+ }
+ body[data-suite].studio[data-studio=motion] #tlpanel .ticks{top:98px}
+}
