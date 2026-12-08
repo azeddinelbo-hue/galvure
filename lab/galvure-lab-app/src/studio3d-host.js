@@ -36,6 +36,7 @@ async function ensure() {
   mounting = (async () => {
     const G = await loadCore(); root = document.createElement('div'); root.id = 'gv3d-root'; root.classList.add('gv-hosted'); const host = document.querySelector('.app'); host.append(root); body.dataset.gv3d = 'on';
     app = G.mount(root, { io: loadIO, font: (k) => fetch('fonts/' + k + '.ttf').then((r) => { if (!r.ok) throw new Error('Font file not found'); return r.arrayBuffer(); }), labfx, labfxLooks, gifEncode: typeof gifEncode === 'function' ? gifEncode : null, onChange: persist, onHistory: syncHeader });
+    app.importBtn.title = 'Import a supported 3D model or scene asset. For Blender projects, export as GLB first.';
     if (app.engine.failed) { /* fallback panel is shown by the app */ }
     await app.loadDoc(pending || blank()); pending = null; classic = classicHint; classicHint = false; addClassicToggle(); applyMode(); syncHeader(); return app;
   })().catch((e) => { mounting = null; if (root) { root.remove(); root = null; } app = null; body.dataset.gv3d = 'off'; if (typeof say === 'function') say('The 3D Studio could not load: ' + (e.message || e), 1); throw e; }).then((a) => { mounting = null; return a; });

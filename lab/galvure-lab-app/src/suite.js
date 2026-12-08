@@ -5,9 +5,9 @@
 if(typeof TOOL==='undefined'||TOOL.id!=='galvure-lab-app')return;
 const STUDIO={
  design:{name:'Design Studio',mode:'static',desc:'Create static visuals, effects and brand assets.',library:'Effects & graphics'},
- motion:{name:'Motion Studio',mode:'motion',desc:'Animate artwork, type and visual systems.',library:'Effects & reveals'},
+ motion:{name:'Motion Studio',mode:'motion',desc:'Animate artwork, type and visual systems.',library:'Animation presets'},
  '3d':{name:'3D Studio',mode:'3d',desc:'Build dimensional objects, materials and mockups.',library:'Objects & materials'},
- type:{name:'Typography Studio',mode:'static',desc:'Compose and manipulate typographic assets.',library:'Type & effects'}
+ type:{name:'Typography Studio',mode:'static',desc:'Compose and manipulate typographic assets.',library:'Typography'}
 };
 const params=new URLSearchParams(location.search),route=params.get('studio');let active=Object.hasOwn(STUDIO,route)?route:null;
 const body=document.body;body.dataset.suite='1';body.dataset.studio=active||'home';
@@ -15,8 +15,33 @@ const by=id=>document.getElementById(id);
 const node=(tag,cl,txt)=>{const n=document.createElement(tag);if(cl)n.className=cl;if(txt!==undefined)n.textContent=txt;return n};
 const btn=(txt,fn,cl='suite-btn')=>{const b=node('button',cl,txt);b.type='button';b.onclick=fn;return b};
 const url=(studio,id,extra)=>{const u=new URL(location.href);u.search='';u.hash='';if(studio)u.searchParams.set('studio',studio);if(id)u.searchParams.set('project',id);if(extra)Object.entries(extra).forEach(([k,v])=>u.searchParams.set(k,v));return u.href};
-const mode=()=>active?STUDIO[active].mode:'static';
+let typeMode='compose';
+const timelineMode=()=>active==='motion'||(active==='type'&&typeMode==='animate');
+const mode=()=>timelineMode()?'motion':active?STUDIO[active].mode:'static';
 const typeOf=r=>{if(r.studio&&STUDIO[r.studio])return r.studio;const ls=r.data?.layers?.list||[];if(ls.some(x=>['foil','lc','ci','ms'].includes(x.s?.fx)&&x.s?.ltype==='effect'))return '3d';if(ls.some(x=>x.kf?.length)||r.data?.tl?.kf?.length)return 'motion';if(ls.some(x=>x.s?.elk==='text')&&ls.every(x=>x.s?.elk==='text'||x.s?.ltype==='effect'))return 'type';return 'design'};
+function projectItem(record){
+ const card=node('article','suite-project-item');
+ card.append(projectCard(record,()=>go(typeOf(record),record.id)));
+ const actions=node('details','suite-project-actions');
+ const trigger=node('summary','','Actions');
+ trigger.setAttribute('aria-label','Actions for '+(record.name||'Untitled project'));
+ const rename=btn('Rename',()=>{
+  const name=node('input');name.value=record.name||'';name.setAttribute('aria-label','Project name');
+  const d=modal('Rename project');
+  d.append(name,btn('Cancel',close),btn('Save',safe(async()=>{
+   const value=name.value.trim();if(!value){name.focus();return}
+   const latest=await IDB.get('projects',record.id);if(!latest)throw Error('Project no longer exists.');
+   await write('projects',{...latest,name:value});close();await renderHub();
+  })));
+  name.focus();
+ });
+ const duplicate=btn('Duplicate',safe(async()=>{
+  const latest=await IDB.get('projects',record.id);if(!latest)throw Error('Project no longer exists.');
+  await write('projects',{...latest,id:newId(),name:(latest.name||'Untitled')+' copy',updated:Date.now()});
+  await renderHub();
+ }));
+ actions.append(trigger,rename,duplicate);card.append(actions);return card;
+}
 const fmt=r=>r.updated?new Date(r.updated).toLocaleDateString(undefined,{month:'short',day:'numeric'}):'Template';
 const savedProjects=async()=>{const rows=await IDB.all('projects');return rows.sort((a,b)=>(b.updated||0)-(a.updated||0))};
 const assetRows=async()=> (await IDB.all('templates')).filter(r=>r.suiteAsset===true).sort((a,b)=>(b.updated||0)-(a.updated||0));
@@ -24,7 +49,7 @@ const write=IDB.put.bind(IDB);IDB.put=async function(storeName,record){if(storeN
 /* Never add an object just by entering a studio. */
 TOOL.onWorkspace=()=>{};
 const oldSet=wsSet;let motionTime=null;
-wsSet=function(id,quiet){oldSet(mode(),true);if(active!=='motion'){stopPlay();TL.auto=false;paused=true}if(!quiet&&active)say(STUDIO[active].name)};
+wsSet=function(id,quiet){oldSet(mode(),true);if(!timelineMode()){stopPlay();TL.auto=false;paused=true}if(!quiet&&active)say(STUDIO[active].name)};
 const oldAuto=libAuto;libAuto=function(){oldAuto();if(active)body.dataset.lib='open'};
 const oldHome=homeOpen;
 let suiteReady=false;
@@ -39,7 +64,7 @@ function message(error){const text=error instanceof Error?error.message:String(e
 const safe=fn=>async(...args)=>{try{return await fn(...args)}catch(e){message(e)}};
 async function saveCurrent(){if(HOME.open||!PRJ.id)return;if(busy||rec)throw Error('Finish or cancel the current export first.');histCommit();await autosave(true);if(SAVE.st==='failed')throw Error('Your project could not be saved. Export an editable GLV file before leaving.');if(!(await IDB.get('projects',PRJ.id)))throw Error('Project storage is unavailable. Export a GLV file before leaving.')}
 async function go(studio,id,extra){await saveCurrent();location.href=url(studio,id,extra)}
-async function enter(studio){const p=(await savedProjects()).find(r=>typeOf(r)===studio);await go(studio,p?.id,{ ...(p?{}:{new:'1'}) })}
+async function enter(studio){if(studio===active)return;const p=(await savedProjects()).find(r=>typeOf(r)===studio);await go(studio,p?.id,{ ...(p?{}:{new:'1'}) })}
 const paths={
  design:'<defs><linearGradient id="d" x2="1" y2="1"><stop stop-color="#fafafa"/><stop offset=".55" stop-color="#777"/><stop offset="1" stop-color="#171719"/></linearGradient><linearGradient id="r"><stop stop-color="#680300"/><stop offset=".7" stop-color="#fd3d32"/><stop offset="1" stop-color="#a10700"/></linearGradient></defs><rect width="320" height="190" fill="#17171a"/><ellipse cx="27" cy="17" rx="176" ry="171" fill="url(#d)"/><path d="M38 190Q146 61 320 42V112Q159 119 38 190" fill="url(#r)"/><path d="M38 190Q146 61 320 42" fill="none" stroke="#ff9b94" opacity=".5"/>',
  motion:'<defs><linearGradient id="m"><stop stop-color="#201b1e"/><stop offset="1" stop-color="#c71d16"/></linearGradient></defs><rect width="320" height="190" fill="#151518"/>'+Array.from({length:10},(_,i)=>'<rect x="'+(27+i*19)+'" y="'+(46-i*2)+'" width="84" height="115" rx="7" fill="url(#m)" fill-opacity="'+(.1+i*.055)+'" stroke="#ed7068" stroke-opacity="'+(.12+i*.07)+'"/>').join(''),
@@ -47,7 +72,7 @@ const paths={
  type:'<defs><linearGradient id="t" x2=".3" y2="1"><stop stop-color="#f9f9f9"/><stop offset=".55" stop-color="#9b9b9d"/><stop offset="1" stop-color="#da342a"/></linearGradient></defs><rect width="320" height="190" fill="#161618"/>'+Array.from({length:8},(_,i)=>'<text x="'+(55+i*6)+'" y="'+(154+i*2)+'" font-family="Arial, sans-serif" font-weight="900" font-size="173" fill="none" stroke="#ba3029" stroke-opacity=".45">A</text>').join('')+'<text x="55" y="154" font-family="Arial, sans-serif" font-weight="900" font-size="173" fill="url(#t)">A</text>'
 };
 function art(k){const a=node('div','suite-art');a.setAttribute('aria-hidden','true');a.innerHTML='<svg viewBox="0 0 320 190" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">'+paths[k]+'</svg>';return a}
-function projectCard(r,action,caption){const b=btn('',safe(action),'suite-project');if(r.thumb||r.preview){const im=node('img');im.alt='';im.src=r.thumb||r.preview;b.append(im)}else b.append(node('div','suite-empty-thumb'));b.append(node('strong','',r.name||'Untitled'),node('small','',caption||STUDIO[typeOf(r)].name+' · '+fmt(r)));return b}
+function projectCard(r,action,caption){const b=btn('',safe(action),'suite-project');if(r.thumb||r.preview){const im=node('img');im.alt='';im.loading='lazy';im.src=r.thumb||r.preview;b.append(im)}else b.append(node('div','suite-empty-thumb'));b.append(node('strong','',r.name||'Untitled'),node('small','',caption||STUDIO[typeOf(r)].name+' · '+fmt(r)));return b}
 function setView(v){hubView=v;query='';renderHub()}
 const viewNames={studios:'Studios',projects:'Projects',assets:'Assets',templates:'Templates'};
 const themeButton=btn('Toggle theme',()=>by('theme').click());themeButton.setAttribute('aria-label','Toggle light or dark theme');
@@ -57,15 +82,15 @@ async function renderHub(){const e=++hubEpoch;Object.entries(navBtns).forEach(([
  HOME.user=(await IDB.all('templates')).filter(r=>!r.suiteAsset&&!r.suiteImport).map(r=>({...r,category:r.category||'My templates'}));if(e!==hubEpoch)return;
  const q=query.toLowerCase(),match=r=>!q||String(r.name||'').toLowerCase().includes(q);
  const wasFocused=document.activeElement?.id==='suite-search';const caret=wasFocused?document.activeElement.selectionStart:0;
- main.replaceChildren();const top=node('div','suite-top'),search=node('input');search.id='suite-search';search.type='search';search.placeholder='Search projects, assets, templates…';search.setAttribute('aria-label','Search');search.value=query;search.oninput=()=>{query=search.value;renderHub()};top.append(node('span','suite-eyebrow','CREATIVE WORKSPACE'),search);main.append(top);
+ main.replaceChildren();const top=node('div','suite-top'),search=node('input');search.id='suite-search';search.type='search';search.placeholder='Search projects, assets, templates…';search.setAttribute('aria-label','Search');search.value=query;search.oninput=()=>{query=search.value;renderHub()};top.append(btn('New project',()=>chooseStudio('new'),'suite-btn suite-primary'),search);main.append(top);
  if(hubView==='studios'){
-   main.append(node('p','suite-eyebrow','Welcome to'));const title=node('h1');title.append('GALVURE ',node('span','','LAB'));main.append(title,node('p','','A creative suite for brand visuals, motion, 3D and typography.'));
-   const cards=node('div','suite-cards');for(const [k,v] of Object.entries(STUDIO)){const b=btn('',safe(()=>enter(k)),'suite-card');b.setAttribute('aria-label','Open '+v.name);const cp=node('div','suite-card-copy');cp.append(node('strong','',v.name),node('span','desc',v.desc),node('span','open','Open studio →'));b.append(art(k),cp);cards.append(b)}main.append(cards);
+   const title=node('h1');title.append('GALVURE ',node('span','','LAB'));main.append(title);
+   const cards=node('div','suite-cards');for(const k of ['design','type','motion','3d']){const v=STUDIO[k],b=btn('',safe(()=>enter(k)),'suite-card');b.setAttribute('aria-label','Open '+v.name);const cp=node('div','suite-card-copy');cp.append(node('strong','',v.name),node('span','desc',v.desc),node('span','open','Open studio →'));b.append(art(k),cp);cards.append(b)}
    const lower=node('div','suite-lower'),recent=node('section','suite-section');recent.append(node('h2','','Recent projects'));const grid=node('div','suite-grid');rows.filter(match).slice(0,4).forEach(r=>grid.append(projectCard(r,()=>go(typeOf(r),r.id))));if(!grid.children.length)recent.append(node('p','suite-note','No saved projects yet. Open a studio to begin.'));else recent.append(grid);lower.append(recent);
-   const quick=node('section','suite-section suite-actions');quick.append(node('h2','','Quick actions'),btn('+ New project',()=>chooseStudio('new')),btn('Import project',()=>by('suite-file').click()),btn('Shared assets',()=>setView('assets')),btn('Browse templates',()=>setView('templates')));lower.append(quick);main.append(lower)
+   const quick=node('section','suite-section suite-actions');quick.append(node('h2','','Quick actions'),btn('Import project',()=>by('suite-file').click()),btn('Shared assets',()=>setView('assets')),btn('Browse templates',()=>setView('templates')));lower.append(quick);main.append(lower,cards)
  }else{
    main.append(node('h1','',viewNames[hubView]));const grid=node('div','suite-grid');
-   if(hubView==='projects'){main.append(btn('+ New project',()=>chooseStudio('new'),'suite-btn suite-primary'));rows.filter(match).forEach(r=>grid.append(projectCard(r,()=>go(typeOf(r),r.id))))}
+   if(hubView==='projects'){rows.filter(match).forEach(r=>grid.append(projectItem(r)))}
    if(hubView==='assets'){main.append(node('p','','Reusable layer bundles saved from any studio. Open a copy in the studio you choose.'));assets.filter(match).forEach(r=>grid.append(projectCard(r,()=>chooseStudio('asset',r.id),'Shared asset · '+fmt(r))))}
    if(hubView==='templates'){main.append(node('p','','Existing GALVURE starter projects.'));tplAll().filter(r=>!r.suiteAsset&&match(r)).forEach((r)=>grid.append(projectCard(r,()=>openTemplate(r),r.category||'Template')))}
    const sec=node('section','suite-section');if(grid.children.length)sec.append(grid);else sec.append(node('p','suite-note','Nothing to show yet.'));main.append(sec)
@@ -87,29 +112,65 @@ const layout=()=>store.get('suite.layout.'+active,{left:300,right:320,layers:260
 function sizes(){const app=document.querySelector('.app'),w=app.clientWidth,h=app.clientHeight,p=layout(),center=Math.max(280,Math.round(w*.32));const l=Math.max(180,Math.min(p.left,w-center-180)),r=Math.max(180,Math.min(p.right,w-l-center));app.style.setProperty('--suite-left',l+'px');app.style.setProperty('--suite-right',r+'px');app.style.setProperty('--suite-layers',Math.max(115,Math.min(p.layers,h-180))+'px');app.style.setProperty('--suite-timeline',Math.max(120,Math.min(p.timeline,h-180))+'px');app.style.setProperty('--suite-effects',Math.max(100,Math.min(p.effects,h-150))+'px');requestAnimationFrame(fitView)}
 function resizeGrip(key,orientation,sign,host){const grip=node('div','suite-grip suite-grip-'+key);grip.tabIndex=0;grip.setAttribute('role','separator');grip.setAttribute('aria-orientation',orientation);grip.setAttribute('aria-label','Resize '+key+' panel');const move=d=>{const p=layout();p[key]=Math.max(100,Math.min(2000,p[key]+d*sign));store.set('suite.layout.'+active,p);sizes()};grip.addEventListener('keydown',e=>{const d=orientation==='vertical'?{ArrowLeft:-12,ArrowRight:12}[e.key]:{ArrowUp:-12,ArrowDown:12}[e.key];if(d){e.preventDefault();move(d)}});grip.addEventListener('pointerdown',e=>{if(!matchMedia('(min-width:901px)').matches)return;e.preventDefault();grip.setPointerCapture(e.pointerId);let last=orientation==='vertical'?e.clientX:e.clientY;const drag=e=>{const n=orientation==='vertical'?e.clientX:e.clientY;move(n-last);last=n};const done=()=>{grip.removeEventListener('pointermove',drag);grip.removeEventListener('pointerup',done);grip.removeEventListener('pointercancel',done)};grip.addEventListener('pointermove',drag);grip.addEventListener('pointerup',done);grip.addEventListener('pointercancel',done)});host.append(grip);return grip}
 function syncInspector(){if(!active||!fxInspector)return;const panel=by('panel'),selected=!LY.proj&&S.ltype==='effect',effectTab=by('suite-effect-tab');panel.dataset.suiteEffect=selected?'1':'0';effectTab.disabled=!selected;if(!selected&&panel.dataset.pt==='effect')by('ptabs').querySelector('[data-p=design]').click();fxInspector.hidden=panel.dataset.pt!=='effect'||!selected;fxHint.hidden=!selected||panel.dataset.pt!=='design';if(designTitle)designTitle.textContent=active==='type'?'Typography':active==='3d'?'Scene':'Properties';}
+let animationLibrary;
 function refreshTools(){
  libtools.replaceChildren();libtools.hidden=active!=='type'&&active!=='motion';
  const iconAction=(label,svg,fn)=>{const b=btn('',fn,'suite-tool-icon');b.title=label;b.setAttribute('aria-label',label);b.innerHTML='<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+svg+'</svg>';return b};
  if(active==='type'){
  const strip=node('div','suite-quick-tools');strip.setAttribute('role','group');strip.setAttribute('aria-label','Typography quick tools');
- strip.append(iconAction('Font workshop','<path d="M3 19 10 4h4l7 15M6 14h12M2 21h20"/>',safe(async()=>{if(!window.GalvureFontWorkshop)await loadScript('src/font-workshop.js');window.GalvureFontWorkshop.open({dialog,button:btn,node,download:dl})})));
+ strip.append(iconAction('Font workshop','<path d="M3 19 10 4h4l7 15M6 14h12M2 21h20"/>',safe(async()=>{if(!window.GalvureFontWorkshop)await loadScript('src/font-workshop.js');window.GalvureFontWorkshop.open({dialog,button:btn,node,download:dl});dialog.classList.add('suite-font-workspace');dialog.addEventListener('close',()=>dialog.classList.remove('suite-font-workspace'),{once:true})})));
  strip.append(iconAction('Add text','<path d="M3 5h12M9 5v14M5 19h8M19 9v8M15 13h8"/>',()=>lyAddEl('text',null,'Text')));
  const presets=[['Outline','outline','<path d="m4 19 6-14h3l7 14M7 13h10"/>'],['Stretch','plain','<path d="M3 6v12m18-12v12M6 12h12m-9-3-3 3 3 3m6-6 3 3-3 3"/>'],['Gradient','gradient','<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 8h16M4 12h16M4 16h16" stroke-opacity=".5"/>'],['Wave','wave','<path d="M3 13c3-11 6 11 9 0s6-11 9 0"/>'],['Repeat','repeat','<rect x="3" y="3" width="10" height="10"/><path d="M7 16h9V7M11 20h9v-9"/>'],['Extrude','extrude','<path d="m12 3 8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/>']];
  for(const [label,style,svg] of presets)strip.append(iconAction(label,svg,()=>{if(LY.proj||S.elk!=='text')lyAddEl('text',null,'Text');S.elstyle=style;if(label==='Stretch'){S.elwide=1.65;S.eltall=.85}changed('elstyle');histCommit('Typography: '+label)}));
- libtools.append(strip);
+ const modes=node('div','suite-type-modes');
+ modes.setAttribute('role','group');modes.setAttribute('aria-label','Typography mode');
+ for(const [id,label] of [['compose','Compose'],['lettering','Lettering'],['animate','Animate']]){
+  const control=btn(label,()=>setTypeMode(id),'suite-btn');
+  control.setAttribute('aria-pressed',String(typeMode===id));
+  modes.append(control);
  }
- if(active==='motion'){const strip=node('div','suite-quick-tools');strip.setAttribute('role','group');strip.setAttribute('aria-label','Motion quick tools');strip.append(iconAction('Animation presets','<path d="m12 3 9 9-9 9-9-9zM9 12h6M12 9v6"/>',()=>by('ptabs').querySelector('[data-p=anim]').click()));libtools.append(strip)}
+ strip.classList.add('suite-lettering-tools');
+ libtools.append(modes,strip);
+ }
+ if(active==='motion'||active==='type'){
+  const showEffects=btn('Browse graphics & effects',()=>{
+   const show=body.dataset.suiteEffects!=='open';
+   body.dataset.suiteEffects=show?'open':'closed';
+   showEffects.setAttribute('aria-expanded',String(show));
+  });
+  showEffects.setAttribute('aria-expanded',String(body.dataset.suiteEffects==='open'));
+  showEffects.setAttribute('aria-controls','libbody');
+  libtools.append(showEffects);
+ }
+ animationLibrary?.();
+}
+function setTypeMode(next){
+ if(active!=='type'||next===typeMode||busy||rec)return;
+ stopPlay();paused=true;TL.auto=false;
+ rememberPanels();
+ typeMode=next;
+ body.dataset.typeMode=next;
+ body.dataset.suiteEffects='closed';
+ wsSet(mode(),true);
+ refreshTools();
+ restorePanels();
+ alignTimelineActions();
+ by('ptabs').querySelector(next==='animate'?'[data-p=anim]':'[data-p=design]').click();
+ if(next!=='animate'&&!canvasWindows.has('panel'))openCanvasWindow('panel');
+ if(next==='animate'&&!canvasWindows.has('tlpanel'))openCanvasWindow('tlpanel');
+ renderTL();refresh();syncInspector();
+ libtools.querySelector('[aria-pressed="true"]')?.focus();
 }
 function applyStudio(k,initial=false){if(!STUDIO[k]||(!initial&&k===active))return;if(!initial&&(busy||rec)){say('Finish the current export before switching workspace.',1);return}
  if(!initial&&active==='motion'){motionTime={head:TL.head,auto:TL.auto};stopPlay()}
- active=k;alignTimelineActions();body.dataset.studio=k;body.dataset.lib='open';by('toolname').textContent=STUDIO[k].name;by('libtitle').textContent=k==='3d'?'Objects & materials':'Effects & graphics';document.title=STUDIO[k].name+' — GALVURE Lab';
+ active=k;alignTimelineActions();body.dataset.studio=k;body.dataset.lib='open';by('toolname').textContent=STUDIO[k].name;by('libtitle').textContent=STUDIO[k].library;document.title=STUDIO[k].name+' — GALVURE Lab';
  for(const [id,b] of Object.entries(studioButtons))b.setAttribute('aria-pressed',String(id===k));
  wsSet(mode(),true);if(k==='motion'){if(motionTime){TL.head=motionTime.head;TL.auto=motionTime.auto}paused=true}else{stopPlay();paused=true;TL.auto=false}
  by('ptabs').querySelector('[data-p=design]').click();body.dataset.mp='';by('mtabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed','false'));
- by('tlpanel').setAttribute('aria-label',k==='motion'?'Motion timeline':'Layers');refreshTools();syncInspector();sizes();if(!LY.proj&&S.ltype==='effect')by('suite-effect-tab').click();
+ by('tlpanel').setAttribute('aria-label',k==='motion'?'Motion timeline':'Layers');if(k==='type')body.dataset.typeMode=typeMode;refreshTools();restorePanels();syncInspector();sizes();if(!LY.proj&&S.ltype==='effect')by('suite-effect-tab').click();
  if(!initial){try{history.replaceState(null,'',url(k,PRJ.id))}catch(e){}autosave(true)}
 }
-function setupEditor(){suiteHead.setAttribute('role','group');suiteHead.setAttribute('aria-label','Switch workspace');for(const k of ['motion','3d','type','design']){const b=btn('',()=>applyStudio(k),'suite-icon');b.innerHTML='<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+studioIcons[k]+'</svg>';b.title=STUDIO[k].name;b.setAttribute('aria-label',STUDIO[k].name);studioButtons[k]=b;suiteHead.append(b)}by('histgrp').after(suiteHead);
+function setupEditor(){suiteHead.setAttribute('role','group');suiteHead.setAttribute('aria-label','Switch workspace');for(const k of ['design','type','motion','3d']){const b=btn('',safe(()=>enter(k)),'suite-icon');b.innerHTML='<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+studioIcons[k]+'</svg>';b.title=STUDIO[k].name;b.setAttribute('aria-label',STUDIO[k].name);studioButtons[k]=b;suiteHead.append(b)}by('histgrp').after(suiteHead);
  by('back').title='Back to GALVURE Lab';by('back').setAttribute('aria-label','Back to GALVURE Lab');by('back').onclick=safe(()=>go(null));
  libtools=node('div','suite-library-head');const libhead=node('div','suite-library-bar');by('libtitle').before(libhead);libhead.append(by('libtitle'));const assetIcons=node('div','suite-asset-icons');for(const [label,draw,fn] of [['Shared assets','<rect x="3" y="6" width="14" height="11" rx="1"/><path d="M5 6V3h5l2 3"/>',()=>assetsDialog()],['Save asset','<path d="M10 3v9m-4-4 4 4 4-4M3 13v4h14v-4"/>',()=>transferDialog('library')]]){const b=btn('',fn,'suite-icon');b.title=label;b.setAttribute('aria-label',label);b.innerHTML='<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+draw+'</svg>';assetIcons.append(b)}libhead.append(assetIcons);libhead.after(libtools);
  fxBrowser=node('div','suite-fx-browser');by('libbody').before(fxBrowser);fxBrowser.append(by('libbody'));
@@ -127,15 +188,37 @@ function setupEditor(){suiteHead.setAttribute('role','group');suiteHead.setAttri
  const originalSelect=lySelect;lySelect=function(i){originalSelect(i);if(!canvasWindows.has('panel'))openCanvasWindow('panel');if(!LY.proj&&S.ltype==='effect'&&by('panel').dataset.pt!=='anim')by('suite-effect-tab').click();else if(!LY.proj&&S.ltype==='element'&&by('panel').dataset.pt!=='anim')by('ptabs').querySelector('[data-p=design]').click()};regs.push({sync:syncInspector});resizeGrip('left','vertical',1,by('lib'));resizeGrip('right','vertical',-1,by('panel'));resizeGrip('layers','horizontal',-1,by('tlpanel'));resizeGrip('timeline','horizontal',-1,by('tlpanel'));
  installCanvasWorkspace();window.addEventListener('resize',sizes);installLayerDrag();installEditing();alignTimelineActions();installCreativeTools();installInspectorPolish();installInspectorPrecision();installFrameTiming();installWorkflowRefinement();installVisualTechniques();installStartingLooks();const perf=node('button','suite-icon','CPU');perf.type='button';perf.setAttribute('aria-label','Toggle economy preview');perf.title='Economy preview (15 FPS, reduced resolution; export unaffected)';const syncPerf=()=>{perf.setAttribute('aria-pressed',String(PV.m==='auto'));perf.textContent=PV.m==='auto'?'CPU':'HQ'};perf.onclick=()=>{PV.m=PV.m==='auto'?1:'auto';store.set('suite.preview',PV.m);syncPerf();refresh();say(PV.m==='auto'?'Economy preview':'Full preview')};PV.m=store.get('suite.preview','auto')===1?1:'auto';syncPerf();suiteHead.append(perf);regs.push({sync:syncPerf});
 }
-function alignTimelineActions(){const panel=by('tlpanel'),actions=panel?.querySelector('.suite-layer-actions'),head=panel?.querySelector('.tlhead');if(!actions||!head)return;if(active==='motion')head.append(actions);else panel.prepend(actions)}
+function alignTimelineActions(){const panel=by('tlpanel'),actions=panel?.querySelector('.suite-layer-actions'),head=panel?.querySelector('.tlhead');if(!actions||!head)return;if(timelineMode())head.append(actions);else panel.prepend(actions)}
 let canvasWindow='';
 const canvasWindows=new Set(),canvasOrder=['lib','panel','tlpanel'];
-const canvasPanels={lib:{dock:null,w:280,h:490},panel:{dock:null,w:285,h:520},tlpanel:{dock:null,w:300,h:260}};
+const defaultPanels=()=>({lib:{dock:null,w:280,h:490},panel:{dock:null,w:300,h:520},tlpanel:{dock:null,w:300,h:220}});
+let canvasPanels=defaultPanels();
+const panelKey=()=> 'suite.panels.'+active+(active==='type'?'.'+typeMode:'');
+function rememberPanels(){
+ store.set(panelKey(),{panels:canvasPanels,open:[...canvasWindows],order:[...canvasOrder]});
+}
+function restorePanels(){
+ const saved=store.get(panelKey(),null);
+ canvasPanels=saved?.panels||defaultPanels();
+ const desktop=matchMedia('(min-width: 900px)').matches;
+ const defaults=desktop?(timelineMode()?['lib','panel','tlpanel']:['lib','panel']):[];
+ canvasWindows.clear();
+ for(const id of saved?.open||defaults)if(Object.hasOwn(canvasPanels,id))canvasWindows.add(id);
+ if(saved?.order?.length===canvasOrder.length)canvasOrder.splice(0,canvasOrder.length,...saved.order);
+ else canvasOrder.splice(0,canvasOrder.length,'lib','panel','tlpanel');
+ canvasWindow=[...canvasWindows].at(-1)||'';
+ syncCanvasWindows();
+}
+function syncCanvasWindows(){
+ body.dataset.canvasWindows=[...canvasWindows].join(' ');
+ document.querySelectorAll('.suite-float-nav button').forEach(b=>b.setAttribute('aria-pressed',String(canvasWindows.has(b.dataset.window))));
+ layoutCanvasWindow();
+}
 function layoutCanvasWindow(){
  const app=document.querySelector('.app'),stage=by('stage');if(!app||!stage)return;
  const W=app.clientWidth,H=app.clientHeight;if(!W||!H)return;
  const gap=8,nav=Math.min(56,Math.round(W*.15)),small=W<700,open=canvasOrder.filter(id=>canvasWindows.has(id));
- const dockOf=id=>small?'bottom':canvasPanels[id].dock||(id==='panel'?'right':id==='tlpanel'&&active==='motion'?'bottom':'left');
+ const dockOf=id=>small?'bottom':canvasPanels[id].dock||(id==='panel'?'right':id==='tlpanel'&&timelineMode()?'bottom':'left');
  const groups={left:[],right:[],bottom:[]};for(const id of open)groups[dockOf(id)].push(id);
  const tucked=(!small&&groups.bottom.length&&!groups.bottom.includes('tlpanel'))?groups.bottom.splice(0):[];groups.left.push(...tucked);
  const maxBottom=Math.max(0,Math.min(Math.floor(H*(small?.48:.34)),H-160)),rows=small?Math.ceil(groups.bottom.length/2):groups.bottom.length?1:0;
@@ -148,7 +231,7 @@ function layoutCanvasWindow(){
  const place=(id,x,y,w,h,dock)=>{const p=by(id);for(const [k,v] of Object.entries({left:Math.round(x)+'px',top:Math.round(y)+'px',width:Math.max(0,Math.round(w))+'px',height:Math.max(0,Math.round(h))+'px',right:'auto',bottom:'auto'}))p.style.setProperty(k,v,'important');p.dataset.dock=dock};
  function split(total,ids,key){if(!ids.length)return[];if(ids.length===1)return[Math.min(total,Math.max(0,canvasPanels[ids[0]][key]))];const usable=Math.max(0,total-gap*(ids.length-1)),base=Math.min(110,usable/ids.length),extra=Math.max(0,usable-base*ids.length),sum=ids.reduce((n,id)=>n+Math.max(1,canvasPanels[id][key]),0);let remaining=usable;return ids.map((id,i)=>{const n=i===ids.length-1?remaining:Math.floor(base+extra*Math.max(1,canvasPanels[id][key])/sum);remaining-=n;return n})}
  for(const side of ['left','right']){const ids=groups[side],width=side==='left'?leftWidth:rightWidth,heights=split(Math.max(0,mainHeight-12),ids,'h');let y=ids.length===1&&tucked.includes(ids[0])?Math.max(12,mainHeight-heights[0]):12;ids.forEach((id,i)=>{place(id,side==='left'?nav+4:W-width-12,y,width,heights[i],tucked.includes(id)?'bottom':side);y+=heights[i]+gap})}
- if(rows){const ids=groups.bottom,available=Math.max(0,W-nav-16),rowHeight=(bottomHeight-gap*(rows-1))/rows;for(let row=0;row<rows;row++){const group=small?ids.slice(row*2,row*2+2):ids;let widths;if(group.length===1){const id=group[0],desired=id==='tlpanel'&&active==='motion'&&!canvasPanels[id].resized?720:canvasPanels[id].w;widths=[small?available:Math.min(available,Math.max(180,desired))]}else widths=split(available,group,'w');let x=nav+4;group.forEach((id,i)=>{place(id,x,bottomTop+row*(rowHeight+gap),widths[i],rowHeight,'bottom');x+=widths[i]+gap})}}
+ if(rows){const ids=groups.bottom,available=Math.max(0,W-nav-16),rowHeight=(bottomHeight-gap*(rows-1))/rows;for(let row=0;row<rows;row++){const group=small?ids.slice(row*2,row*2+2):ids;let widths;if(group.length===1){const id=group[0],desired=id==='tlpanel'&&timelineMode()&&!canvasPanels[id].resized?720:canvasPanels[id].w;widths=[small?available:Math.min(available,Math.max(180,desired))]}else widths=split(available,group,'w');let x=nav+4;group.forEach((id,i)=>{place(id,x,bottomTop+row*(rowHeight+gap),widths[i],rowHeight,'bottom');x+=widths[i]+gap})}}
  const left=nav+(leftWidth?leftWidth+16:0),right=rightWidth?rightWidth+24:0,bottom=rows?H-bottomTop+gap:0;
  for(const [k,v] of Object.entries({left:left+'px',right:right+'px',top:'0px',bottom:bottom+'px',width:'auto',height:'auto',gridArea:'1 / 1 / -1 / -1'}))stage.style.setProperty(k.replace(/[A-Z]/g,m=>'-'+m.toLowerCase()),v,'important');
  requestAnimationFrame(fitView);
@@ -156,14 +239,12 @@ function layoutCanvasWindow(){
 function resizeCanvasPanel(id,w,h){
  const panel=by(id),r=panel.getBoundingClientRect(),isSide=panel.dataset.dock!=='bottom';
  if(isSide)for(const other of canvasWindows){const q=by(other).getBoundingClientRect();if(Math.abs(q.left-r.left)<2&&Math.abs(q.width-r.width)<2)canvasPanels[other].w=w}
- canvasPanels[id].w=w;canvasPanels[id].h=h;canvasPanels[id].resized=true;layoutCanvasWindow();
+ canvasPanels[id].w=Math.max(150,Math.min(2000,w));canvasPanels[id].h=Math.max(105,Math.min(1600,h));canvasPanels[id].resized=true;layoutCanvasWindow();
 }
 function openCanvasWindow(id){
  if(canvasWindows.has(id)){canvasWindows.delete(id);if(canvasWindow===id)canvasWindow=Array.from(canvasWindows).at(-1)||''}
  else{canvasWindows.add(id);canvasWindow=id}
- body.dataset.canvasWindow='';body.dataset.canvasWindows=Array.from(canvasWindows).join(' ');
- document.querySelectorAll('.suite-float-nav button').forEach(b=>b.setAttribute('aria-pressed',String(canvasWindows.has(b.dataset.window))));
- layoutCanvasWindow();
+ syncCanvasWindows();rememberPanels();
 }
 function installCanvasWorkspace(){
  const app=document.querySelector('.app'),nav=node('nav','suite-float-nav');
@@ -174,17 +255,17 @@ function installCanvasWorkspace(){
  for(const [id,label] of [['lib','Effects and assets'],['panel','Properties'],['tlpanel','Layers and timeline']]){
   const p=by(id),head=btn(label,()=>{},'suite-window-head'),resize=btn('Resize',()=>{},'suite-window-resize'),closeButton=btn('×',()=>{if(canvasWindows.has(id))openCanvasWindow(id)},'suite-float-close');
   head.replaceChildren(node('span','suite-window-title',label));head.tabIndex=0;head.setAttribute('role','button');head.setAttribute('aria-label','Move '+label+' window. Use left, right or down arrow keys.');head.title='Drag to move, or use arrow keys';
-  head.addEventListener('keydown',e=>{if(app.clientWidth<700){const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-2,ArrowDown:2}[e.key];if(delta){e.preventDefault();const from=canvasOrder.indexOf(id),to=Math.max(0,Math.min(canvasOrder.length-1,from+delta));[canvasOrder[from],canvasOrder[to]]=[canvasOrder[to],canvasOrder[from]];layoutCanvasWindow()}return}const dock={ArrowLeft:'left',ArrowRight:'right',ArrowDown:'bottom'}[e.key];if(dock){e.preventDefault();canvasPanels[id].dock=dock;layoutCanvasWindow()}});
+  head.addEventListener('keydown',e=>{if(app.clientWidth<700){const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-2,ArrowDown:2}[e.key];if(delta){e.preventDefault();const from=canvasOrder.indexOf(id),to=Math.max(0,Math.min(canvasOrder.length-1,from+delta));[canvasOrder[from],canvasOrder[to]]=[canvasOrder[to],canvasOrder[from]];layoutCanvasWindow()}return}const dock={ArrowLeft:'left',ArrowRight:'right',ArrowDown:'bottom'}[e.key];if(dock){e.preventDefault();canvasPanels[id].dock=dock;layoutCanvasWindow();rememberPanels()}});
   head.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();head.setPointerCapture(e.pointerId);const r=p.getBoundingClientRect(),ar=app.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;let moved=false;
    const move=ev=>{moved=true;const xx=ev.clientX-ar.left,yy=ev.clientY-ar.top;if(ar.width<700){let nearest=null,dist=Infinity;for(const other of canvasWindows){if(other===id)continue;const q=by(other).getBoundingClientRect(),d=Math.hypot(ev.clientX-(q.left+q.width/2),ev.clientY-(q.top+q.height/2));if(d<dist&&ev.clientX>=q.left&&ev.clientX<=q.right&&ev.clientY>=q.top&&ev.clientY<=q.bottom){nearest=other;dist=d}}if(nearest){const a=canvasOrder.indexOf(id),b=canvasOrder.indexOf(nearest);[canvasOrder[a],canvasOrder[b]]=[canvasOrder[b],canvasOrder[a]]}}else canvasPanels[id].dock=yy>ar.height*.68&&xx>ar.width*.25&&xx<ar.width*.75?'bottom':xx<ar.width/2?'left':'right';layoutCanvasWindow()};
-   const done=ev=>{head.removeEventListener('pointermove',move);head.removeEventListener('pointerup',done);head.removeEventListener('pointercancel',done);layoutCanvasWindow()};
+   const done=ev=>{head.removeEventListener('pointermove',move);head.removeEventListener('pointerup',done);head.removeEventListener('pointercancel',done);layoutCanvasWindow();rememberPanels()};
    head.addEventListener('pointermove',move);head.addEventListener('pointerup',done);head.addEventListener('pointercancel',done)
   });
   resize.title='Drag to resize; use arrow keys for precise sizing';resize.setAttribute('aria-label','Resize '+label+' window');
-  resize.addEventListener('keydown',e=>{const d={ArrowLeft:[-16,0],ArrowRight:[16,0],ArrowUp:[0,-16],ArrowDown:[0,16]}[e.key];if(d){e.preventDefault();const r=p.getBoundingClientRect();resizeCanvasPanel(id,r.width+d[0],canvasPanels[id].h+d[1])}});
+  resize.addEventListener('keydown',e=>{const d={ArrowLeft:[-16,0],ArrowRight:[16,0],ArrowUp:[0,-16],ArrowDown:[0,16]}[e.key];if(d){e.preventDefault();const r=p.getBoundingClientRect();resizeCanvasPanel(id,r.width+d[0],canvasPanels[id].h+d[1]);rememberPanels()}});
   resize.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();resize.setPointerCapture(e.pointerId);const sx=e.clientX,sy=e.clientY,rect=p.getBoundingClientRect(),w=rect.width,h=rect.height;canvasPanels[id].resized=true;
    const move=ev=>resizeCanvasPanel(id,w+ev.clientX-sx,h+ev.clientY-sy);
-   const done=()=>{resize.removeEventListener('pointermove',move);resize.removeEventListener('pointerup',done);resize.removeEventListener('pointercancel',done)};
+   const done=()=>{resize.removeEventListener('pointermove',move);resize.removeEventListener('pointerup',done);resize.removeEventListener('pointercancel',done);rememberPanels()};
    resize.addEventListener('pointermove',move);resize.addEventListener('pointerup',done);resize.addEventListener('pointercancel',done)
   });
   closeButton.title='Close '+label;closeButton.setAttribute('aria-label','Close '+label);p.prepend(head,resize,closeButton)
@@ -300,6 +381,7 @@ function installCreativeTools(){
  const vary=icon('Explore effect variations','<rect x="3" y="3" width="14" height="14" rx="2"/><circle cx="7" cy="7" r="1"/><circle cx="13" cy="13" r="1"/><circle cx="10" cy="10" r="1"/>',()=>variations());
  const before=icon('Compare selected effect','<rect x="3" y="3" width="14" height="14"/><path d="M10 3v14"/>',()=>{const L=current();if(!L||S.ltype!=='effect')return;const d=modal('Before / after','Selected effect, with the layers below it. Preview only.');const grid=node('div','suite-compare');const t=TL.head||0,sz=220,[a,b]=RATIOS[EX.ratio],w=Math.max(2,Math.round(sz*a/Math.max(a,b))),h=Math.max(2,Math.round(sz*b/Math.max(a,b)));const mk=()=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};const ls=lyStates(t),i=ls.findIndex(q=>q.L===L);if(i<0){d.append(node('p','','The selected effect is hidden.'));return}for(const [label,stack] of [['Before',ls.slice(0,i)],['After',ls.slice(0,i+1)]]){const c=mk();lyComposeS(c,c.getContext('2d'),w,h,t,stack);const item=node('div');item.append(node('p','',label),c);grid.append(item)}d.append(grid,btn('Close',close))});
  const motion=node('section','suite-motion-tools');motion.append(node('h3','','Motion presets'));by('animpage').prepend(motion);
+ const motionTitle=motion.querySelector('h3');
  const meta=node('p','note'),form=node('div','suite-motion-fields'),grid=node('div','suite-motion-grid');
  const field=(title,input)=>{const l=node('label');l.append(node('span','',title),input);form.append(l);return input};
  const dur=node('input');dur.type='number';dur.min='.1';dur.step='.1';dur.max='60';dur.value='1';field('Duration (s)',dur);
@@ -309,7 +391,7 @@ function installCreativeTools(){
  motion.append(meta,form,grid);
  const presets=[['Slide in','slide'],['Orbit','orbit'],['Float','float'],['Pulse','pulse'],['Spin','spin'],['Swing','swing'],['Pop in','pop'],['Type wave','typewave'],['Effect phase','phase'],['Effect strength','strength']];
  const modeHas=(key)=>S.fx==='fx2'?FX2.modeHas(S.fx2.kind,key):S.fx==='fx3'?FX3.modeHas(S.fx3.kind,key):false;
- const compatible=k=>!LY.proj&&(k==='phase'?S.ltype==='effect'&&modeHas('phase'):k==='strength'?S.ltype==='effect'&&modeHas('amount'):S.ltype==='element'&&(k!=='typewave'||S.elk==='text'));
+ const compatible=k=>!LY.proj&&(active!=='type'||(typeMode==='animate'&&S.elk==='text'))&&(k==='phase'?S.ltype==='effect'&&modeHas('phase'):k==='strength'?S.ltype==='effect'&&modeHas('amount'):S.ltype==='element'&&(k!=='typewave'||S.elk==='text'));
  const buttons=[];
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  for(const [label,k] of presets){const b=btn(label,()=>{const L=current();if(!L||L.locked||!compatible(k)||busy||rec)return;
@@ -329,6 +411,8 @@ function installCreativeTools(){
   }
   TL.kf=keys;TL.head=at;TL.sel=0;TL.live=true;TL.dirty=true;TL.pending=false;applyPose(keys[0].pose);renderTL();renderCurve();refresh();histCommit('Motion: '+label);say(label+' applied · '+D.toFixed(2)+' s')
  });grid.append(b);buttons.push([k,b])}
+ const syncAnimationLibrary=()=>{const show=timelineMode();motionTitle.textContent=active==='type'?'Text animation presets':'Animation presets';if(show)libtools.append(motion);else by('animpage').prepend(motion);motion.hidden=!show};
+ animationLibrary=syncAnimationLibrary;
  regs.push({sync(){const L=current(),n=buttons.filter(([k,b])=>{b.hidden=!compatible(k);b.disabled=!L||L.locked;return !b.hidden}).length;form.hidden=!n;grid.hidden=!n;const msg=n?'Applies to the selected layer. Existing keyframes require confirmation.':'Use the timeline keyframe controls to animate this effect.';if(meta.textContent!==msg)meta.textContent=msg}});
  function variations(){
  const L=current(),id=S.fx;if(!L||L.locked||S.ltype!=='effect'||!['fx2','fx3'].includes(id)||TL.kf.length){say('Select an unlocked CPU effect without keyframes.',1);return}
@@ -375,12 +459,27 @@ function installInspectorPolish(){
  const applyAll=all.onclick;all.onclick=e=>{if(!TL.kf.length)return;histCommit();applyAll.call(all,e);TL.dirty=true;refresh();histCommit('Apply easing to all keyframes')};
  const previousChanged=changed;changed=function(key){if((key==='fx2.kind'||key==='fx3.kind')&&S.fx===key.split('.')[0])S.look=S.fx+'-'+S[S.fx].kind;previousChanged(key)};
  const fields=by('elpanel');const secs=[...fields.querySelectorAll(':scope > .sec')];for(const sec of secs){const h=sec.querySelector('h3');if(!h)continue;if(h.textContent==='Position and size')h.textContent='Transform';if(['Letterform transform','Expressive type'].includes(h.textContent)){const d=node('details','suite-design-detail'),summary=node('summary','',h.textContent);d.append(summary);for(const child of [...sec.children])if(child!==h)d.append(child);h.remove();sec.append(d)}}
- const textSec=secs.find(s=>s.querySelector('h3')?.textContent==='Text');if(textSec)fields.prepend(textSec);
+ const textSec=secs.find(s=>s.querySelector('h3')?.textContent==='Text');
+ const typeSec=secs.find(s=>s.querySelector('h3')?.textContent==='Typeface & spacing');
+ if(textSec)fields.prepend(textSec);
+ if(textSec?.children.length===4&&typeSec?.children.length===6){
+  const [heading,font,align,direction,tracking,leading]=typeSec.children;
+  const [,content,fill,bold]=textSec.children;
+  const paragraph=node('div','sec');
+  const appearance=node('div','sec');
+  heading.textContent='Character';
+  typeSec.replaceChildren(heading,font,bold,tracking);
+  paragraph.append(node('h3','','Paragraph'),align,direction,leading);
+  appearance.append(node('h3','','Appearance'),fill);
+  textSec.replaceChildren(node('h3','','Text'),content);
+  textSec.after(typeSec,paragraph,appearance);
+  regs.push({sync(){paragraph.hidden=appearance.hidden=S.elk!=='text'}});
+ }
  const fxPages=by('pages');
  // Remove empty sections and hide the legacy duplicate whole-catalog controls without modifying original engine tabs.
  const inspect=()=>{if(!active)return;const L=LY.proj?null:LY.list[LY.sel],effect=L&&S.ltype==='effect',label=LY.proj?'Project':L?.name||'No selection',desc=LY.proj?'Canvas & output':effect?'Effect layer':S.elk==='text'?'Text layer':S.elk==='shape'?'Shape layer':'Media layer';
  if(title.textContent!==label)title.textContent=label;if(sub.textContent!==desc)sub.textContent=desc;
- const s=TL.kf.length?TL.kf.length+' keyframe'+(TL.kf.length===1?'':'s')+' · '+TL.head.toFixed(2)+' s':'No keyframes · add one at the playhead';if(hint.textContent!==s)hint.textContent=s;prev.disabled=!L||!TL.kf.some(k=>k.t<TL.head-.001);next.disabled=!L||!TL.kf.some(k=>k.t>TL.head+.001);add.disabled=!L||!!L.locked;remove.disabled=!L||TL.sel<0;clear.disabled=!L||!TL.kf.length;
+ const s=TL.kf.length?TL.kf.length+' keyframe'+(TL.kf.length===1?'':'s')+' · '+TL.head.toFixed(2)+' s':'No keyframes. Add one at the playhead.';if(hint.textContent!==s)hint.textContent=s;prev.disabled=!L||!TL.kf.some(k=>k.t<TL.head-.001);next.disabled=!L||!TL.kf.some(k=>k.t>TL.head+.001);add.disabled=!L||!!L.locked;remove.disabled=!L||TL.sel<0;clear.disabled=!L||!TL.kf.length;
  for(const sec of fxPages.querySelectorAll('.page.on > .sec')){const host=sec.querySelector('details')||sec,content=[...host.children].filter(x=>!['H3','SUMMARY'].includes(x.tagName));sec.classList.toggle('suite-empty-section',content.length>0&&content.every(x=>x.hidden))}
  const mask=fxPages.querySelector('.page.on');if(mask&&mask.dataset.t==='mask')mask.classList.remove('suite-empty-section');
  };
