@@ -655,3 +655,5 @@ body[data-gv3d=on] #gv3d-root .gv-toolbar [hidden] {display:none!important}
 .suite-pattern-preview {width:100%;min-height:170px;margin:10px 0;border:1px solid var(--line)}
 
 .suite-path-canvas{display:block;width:min(100%,320px);height:auto;border:1px solid var(--line);cursor:crosshair}
+
+.suite-category-off{display:none!important}

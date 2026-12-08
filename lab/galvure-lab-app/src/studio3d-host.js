@@ -120,8 +120,8 @@ const oldThumb = thumbNow; thumbNow = function () { if (nativeOn() && app?.engin
 
 /* Header actions go to the 3D workspace while it is in front. */
 document.addEventListener('click', (e) => {
-  if (!app || !nativeOn()) return; const t = e.target.closest && e.target.closest('#imp,#exp,#undo,#redo'); if (!t) return;
-  e.stopImmediatePropagation(); e.preventDefault(); if (t.id === 'imp') app.pickFiles(); else if (t.id === 'exp') app.exportDialog(); else if (t.id === 'undo') app.undo(); else app.redo();
+  if (!app || !nativeOn()) return; const t = e.target.closest && e.target.closest('#imp,#undo,#redo'); if (!t) return;
+  e.stopImmediatePropagation(); e.preventDefault(); if (t.id === 'imp') app.pickFiles(); else if (t.id === 'undo') app.undo(); else app.redo();
 }, true);
 document.addEventListener('keydown', (e) => {
   if (!app || !nativeOn() || !(e.ctrlKey || e.metaKey)) return; const k = e.key.toLowerCase(); const inField = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName); if (inField) return;

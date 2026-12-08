@@ -400,9 +400,26 @@ function openPatternEditor(){
  update();
 }
 let animationLibrary;
+function installDesignLibraryNav(){
+ const sections=[...by('libbody').querySelectorAll('section')].filter(section=>section.querySelector('.libh'));
+ if(!sections.length)return;
+ const saved=store.get('suite.design.category','');
+ const pick=node('select');pick.setAttribute('aria-label','Browse graphics categories');
+ const all=node('option','','All graphics and effects');all.value='';pick.append(all);
+ for(const section of sections){
+  const label=section.querySelector('.libh').textContent.trim();
+  const option=node('option','',label);option.value=label;pick.append(option);
+ }
+ if([...pick.options].some(option=>option.value===saved))pick.value=saved;
+ function apply(){
+  for(const section of sections)section.classList.toggle('suite-category-off',!!pick.value&&section.querySelector('.libh').textContent.trim()!==pick.value);
+ }
+ pick.onchange=()=>{store.set('suite.design.category',pick.value);apply()};
+ libtools.append(pick);apply();
+}
 function refreshTools(){
  libtools.replaceChildren();libtools.hidden=active==='3d';
- if(active==='design')libtools.append(btn('Create pattern',openPatternEditor),btn('Edit vector path',openPathEditor),btn('Save artwork to Shared assets',safe(saveArtworkAsset)));
+ if(active==='design'){installDesignLibraryNav();libtools.append(btn('Create pattern',openPatternEditor),btn('Edit vector path',openPathEditor),btn('Save artwork to Shared assets',safe(saveArtworkAsset)));}
  const iconAction=(label,svg,fn)=>{const b=btn('',fn,'suite-tool-icon');b.title=label;b.setAttribute('aria-label',label);b.innerHTML='<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+svg+'</svg>';return b};
  if(active==='type'){
  const strip=node('div','suite-quick-tools');strip.setAttribute('role','group');strip.setAttribute('aria-label','Typography quick tools');
@@ -461,7 +478,31 @@ function applyStudio(k,initial=false){if(!STUDIO[k]||(!initial&&k===active))retu
  by('tlpanel').setAttribute('aria-label',k==='motion'?'Motion timeline':'Layers');if(k==='type')body.dataset.typeMode=typeMode;refreshTools();restorePanels();syncInspector();sizes();if(!LY.proj&&S.ltype==='effect')by('suite-effect-tab').click();
  if(!initial){try{history.replaceState(null,'',url(k,PRJ.id))}catch(e){}autosave(true)}
 }
-function setupEditor(){suiteHead.setAttribute('role','group');suiteHead.setAttribute('aria-label','Switch workspace');for(const k of ['design','type','motion','3d']){const b=btn('',safe(()=>enter(k)),'suite-icon');b.innerHTML='<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+studioIcons[k]+'</svg>';b.title=STUDIO[k].name;b.setAttribute('aria-label',STUDIO[k].name);studioButtons[k]=b;suiteHead.append(b)}by('histgrp').after(suiteHead);
+async function exportCurrentProject(){
+ await saveCurrent();
+ const record=await IDB.get('projects',currentRoot());
+ if(!record)throw Error('Save this project before exporting a backup.');
+ await exportProject(record);
+}
+function installExportMenu(){
+ const build=exMenuBuild;
+ exMenuBuild=function(){
+  build();
+  const menu=by('exmenu');
+  const backup=btn('Download project backup',safe(async()=>{menu.hidden=true;await exportCurrentProject()}),'exi');
+  backup.setAttribute('role','menuitem');backup.append(node('em','','All studio documents and supported assets'));
+  if(active==='3d'&&window.__lab?.studio3d?.active){
+   const native=btn('Scene and render options',()=>{menu.hidden=true;window.__lab.studio3d.app?.exportDialog()},'exi');
+   native.setAttribute('role','menuitem');native.append(node('em','','3D models, presets and renders'));
+   menu.replaceChildren(backup,native);
+  }else menu.lastElementChild?.before(backup);
+ };
+ const toggle=exMenuToggle;
+ exMenuToggle=function(){if(by('exmenu').hidden)exMenuBuild();toggle()};
+ by('exp').onclick=exMenuToggle;
+ exMenuBuild();
+}
+function setupEditor(){suiteHead.setAttribute('role','group');suiteHead.setAttribute('aria-label','Switch workspace');for(const k of ['design','type','motion','3d']){const b=btn('',safe(()=>enter(k)),'suite-icon');b.innerHTML='<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+studioIcons[k]+'</svg>';b.title=STUDIO[k].name;b.setAttribute('aria-label',STUDIO[k].name);studioButtons[k]=b;suiteHead.append(b)}by('histgrp').after(suiteHead);installExportMenu();
  by('back').title='Back to GALVURE Lab';by('back').setAttribute('aria-label','Back to GALVURE Lab');by('back').onclick=safe(()=>go(null));
  libtools=node('div','suite-library-head');const libhead=node('div','suite-library-bar');by('libtitle').before(libhead);libhead.append(by('libtitle'));const assetIcons=node('div','suite-asset-icons');for(const [label,draw,fn] of [['Shared assets','<rect x="3" y="6" width="14" height="11" rx="1"/><path d="M5 6V3h5l2 3"/>',()=>assetsDialog()],['Save asset','<path d="M10 3v9m-4-4 4 4 4-4M3 13v4h14v-4"/>',()=>transferDialog('library')]]){const b=btn('',fn,'suite-icon');b.title=label;b.setAttribute('aria-label',label);b.innerHTML='<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+draw+'</svg>';assetIcons.append(b)}libhead.append(assetIcons);libhead.after(libtools);
  fxBrowser=node('div','suite-fx-browser');by('libbody').before(fxBrowser);fxBrowser.append(by('libbody'));
@@ -485,8 +526,10 @@ const canvasWindows=new Set(),canvasOrder=['lib','panel','tlpanel'];
 const defaultPanels=()=>({lib:{dock:null,w:280,h:490},panel:{dock:null,w:300,h:520},tlpanel:{dock:null,w:300,h:220}});
 let canvasPanels=defaultPanels();
 const panelKey=()=> 'suite.panels.'+active+(active==='type'?'.'+typeMode:'');
+function panelScrollRegions(){return ['libbody','layers','pages','elpanel','animpage','projpanel'].map(by).filter(Boolean)}
 function rememberPanels(){
- store.set(panelKey(),{panels:canvasPanels,open:[...canvasWindows],order:[...canvasOrder]});
+ const scroll=Object.fromEntries(panelScrollRegions().map(element=>[element.id,element.scrollTop]));
+ store.set(panelKey(),{panels:canvasPanels,open:[...canvasWindows],order:[...canvasOrder],scroll});
 }
 function restorePanels(){
  const saved=store.get(panelKey(),null);
@@ -499,6 +542,7 @@ function restorePanels(){
  else canvasOrder.splice(0,canvasOrder.length,'lib','panel','tlpanel');
  canvasWindow=[...canvasWindows].at(-1)||'';
  syncCanvasWindows();
+ if(saved?.scroll)requestAnimationFrame(()=>{for(const element of panelScrollRegions())element.scrollTop=saved.scroll[element.id]||0});
 }
 function syncCanvasWindows(){
  body.dataset.canvasWindows=[...canvasWindows].join(' ');
@@ -1071,7 +1115,7 @@ async function boot(){
   if(active==='type'&&['compose','lettering','animate'].includes(lastView?.typeMode))typeMode=lastView.typeMode;
   setupEditor();applyStudio(active,true);restoreDocumentView();
   if(active==='type'&&typeMode==='animate')by('ptabs').querySelector('[data-p=anim]').click();
-  window.addEventListener('pagehide',rememberDocumentView);
+  window.addEventListener('pagehide',()=>{rememberDocumentView();rememberPanels()});
   window.dispatchEvent(new Event('galvure-editor-mounted'));
   try{history.replaceState(null,'',url(active,PRJ.id))}catch(e){}
 
