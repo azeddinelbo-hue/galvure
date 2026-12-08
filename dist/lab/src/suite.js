@@ -6,7 +6,8 @@ if(typeof TOOL==='undefined'||TOOL.id!=='galvure-lab-app')return;
 const STUDIO={
  design:{name:'Design Studio',mode:'static',desc:'Create static visuals, effects and brand assets.',library:'Effects & graphics'},
  motion:{name:'Motion Studio',mode:'motion',desc:'Animate artwork, type and visual systems.',library:'Animation presets'},
- '3d':{name:'3D Studio',mode:'3d',desc:'Build dimensional objects, materials and mockups.',library:'Objects & materials'},
+ '3d':{name:'3D Scene Studio',mode:'3d',desc:'Build and render dimensional scenes and objects.',library:'Objects & materials'},
+ mockup:{name:'3D Studio',mode:'3d',desc:'Create mockups and apply foil and chrome effects.',library:'3D effects & mockups'},
  type:{name:'Typography Studio',mode:'static',desc:'Compose and manipulate typographic assets.',library:'Typography'}
 };
 const params=new URLSearchParams(location.search),route=params.get('studio'),bentoRoute=route==='bento',colorRoute=route==='color';let active=Object.hasOwn(STUDIO,route)?route:null;
@@ -18,7 +19,7 @@ const url=(studio,id,extra)=>{const u=new URL(location.href);u.search='';u.hash=
 let typeMode='compose';
 const timelineMode=()=>active==='motion'||(active==='type'&&typeMode==='animate');
 const mode=()=>timelineMode()?'motion':active?STUDIO[active].mode:'static';
-const typeOf=r=>{if(r.studio&&STUDIO[r.studio])return r.studio;if(r.data?.scene3d)return '3d';const ls=r.data?.layers?.list||[];if(ls.some(x=>['foil','lc','ci','ms'].includes(x.s?.fx)&&x.s?.ltype==='effect'))return '3d';if(ls.some(x=>x.kf?.length)||r.data?.tl?.kf?.length)return 'motion';if(ls.some(x=>x.s?.elk==='text')&&ls.every(x=>x.s?.elk==='text'||x.s?.ltype==='effect'))return 'type';return 'design'};
+const typeOf=r=>{if(r.studio&&STUDIO[r.studio])return r.studio;if(r.data?.scene3d)return '3d';const ls=r.data?.layers?.list||[];if(ls.some(x=>['foil','lc','ci','ms'].includes(x.s?.fx)&&x.s?.ltype==='effect'))return 'mockup';if(ls.some(x=>x.kf?.length)||r.data?.tl?.kf?.length)return 'motion';if(ls.some(x=>x.s?.elk==='text')&&ls.every(x=>x.s?.elk==='text'||x.s?.ltype==='effect'))return 'type';return 'design'};
 let archivedOnly=false;
 function projectItem(record){
  const card=node('article','suite-project-item');
@@ -135,6 +136,7 @@ const paths={
  '3d':'<defs><linearGradient id="metal" x2=".7" y2="1"><stop stop-color="#161619"/><stop offset=".2" stop-color="#f9fafb"/><stop offset=".39" stop-color="#69696d"/><stop offset=".58" stop-color="#17171b"/><stop offset=".77" stop-color="#e0e0e3"/><stop offset="1" stop-color="#3d0c0a"/></linearGradient></defs><rect width="320" height="190" fill="#151518"/><path d="M21 147C3 102 58 47 100 67C150 89 139 10 190 22C233 32 206 104 264 70C322 35 343 126 293 158C245 190 207 144 158 157C105 171 61 198 21 147Z" fill="url(#metal)" stroke="#a9a9ac" stroke-width=".7"/><path d="M45 145C112 103 102 79 145 79S213 153 292 101" fill="none" stroke="#ed7068" stroke-width="3" opacity=".8"/>',
  type:'<defs><linearGradient id="t" x2=".3" y2="1"><stop stop-color="#f9f9f9"/><stop offset=".55" stop-color="#9b9b9d"/><stop offset="1" stop-color="#da342a"/></linearGradient></defs><rect width="320" height="190" fill="#161618"/>'+Array.from({length:8},(_,i)=>'<text x="'+(55+i*6)+'" y="'+(154+i*2)+'" font-family="Arial, sans-serif" font-weight="900" font-size="173" fill="none" stroke="#ba3029" stroke-opacity=".45">A</text>').join('')+'<text x="55" y="154" font-family="Arial, sans-serif" font-weight="900" font-size="173" fill="url(#t)">A</text>'
 };
+paths.mockup=paths['3d'];
 function art(k){const a=node('div','suite-art');a.setAttribute('aria-hidden','true');a.innerHTML='<svg viewBox="0 0 320 190" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">'+paths[k]+'</svg>';return a}
 function projectCard(r,action,caption){const b=btn('',safe(action),'suite-project');if(r.thumb||r.preview){const im=node('img');im.alt='';im.loading='lazy';im.src=r.thumb||r.preview;b.append(im)}else b.append(node('div','suite-empty-thumb'));b.append(node('strong','',r.name||'Untitled'),node('small','',caption||STUDIO[typeOf(r)].name+' · '+fmt(r)));return b}
 function setView(v){hubView=v;query='';renderHub()}
@@ -149,7 +151,7 @@ async function renderHub(){const e=++hubEpoch;Object.entries(navBtns).forEach(([
  main.replaceChildren();const top=node('div','suite-top'),search=node('input');search.id='suite-search';search.type='search';search.placeholder='Search projects, assets, templates…';search.setAttribute('aria-label','Search');search.value=query;search.oninput=()=>{query=search.value;renderHub()};top.append(btn('New project',()=>chooseStudio('new'),'suite-btn suite-primary'),search);main.append(top);
  if(hubView==='studios'){
    const title=node('h1');title.append('GALVURE ',node('span','','LAB'));main.append(title);
-   const cards=node('div','suite-cards');for(const k of ['design','type','motion','3d','bento','color']){const v=k==='color'?{name:'Color Lab',desc:'Build palettes and present color systems in motion.'}:k==='bento'?{name:'Bento Maker',desc:'Build modular layouts, add media, animate cards and export for design or web.'}:STUDIO[k],b=btn('',safe(()=>k==='bento'||k==='color'?go(k):enter(k)),'suite-card');b.setAttribute('aria-label','Open '+v.name);const cp=node('div','suite-card-copy');cp.append(node('strong','',v.name),node('span','desc',v.desc),node('span','open','Open studio →'));b.append(art(k),cp);cards.append(b)}
+   const cards=node('div','suite-cards');for(const k of ['design','type','motion','mockup','3d','bento','color']){const v=k==='color'?{name:'Color Lab',desc:'Build palettes and present color systems in motion.'}:k==='bento'?{name:'Bento Maker',desc:'Build modular layouts, add media, animate cards and export for design or web.'}:STUDIO[k],b=btn('',safe(()=>k==='bento'||k==='color'?go(k):enter(k)),'suite-card');b.setAttribute('aria-label','Open '+v.name);const cp=node('div','suite-card-copy');cp.append(node('strong','',v.name),node('span','desc',v.desc),node('span','open','Open studio →'));b.append(art(k),cp);cards.append(b)}
    const lower=node('div','suite-lower'),recent=node('section','suite-section');recent.append(node('h2','','Recent projects'));const grid=node('div','suite-grid');rows.filter(r=>!r.parentId&&!r.archived&&match(r)).slice(0,4).forEach(r=>grid.append(projectCard(r,()=>go(typeOf(r),r.id))));if(!grid.children.length)recent.append(node('p','suite-note','No saved projects yet. Open a studio to begin.'));else recent.append(grid);lower.append(recent);
    const quick=node('section','suite-section suite-actions');quick.append(node('h2','','Quick actions'),btn('Import project',()=>by('suite-file').click()),btn('Shared assets',()=>setView('assets')),btn('Browse templates',()=>setView('templates')));lower.append(quick);main.append(lower,cards)
  }else{
@@ -298,6 +300,7 @@ window.addEventListener('galvure-scene-preview',safe(async event=>{
  say('3D preview saved to this project’s Shared assets.');
 }));
 const studioIcons={design:'<rect x="3" y="3" width="14" height="14" rx="2"/><path d="M5 14l4-5 3 3 2-2 3 4"/>',motion:'<rect x="3" y="4" width="14" height="12" rx="2"/><path d="m8 7 5 3-5 3z"/>','3d':'<path d="m10 2 7 4v8l-7 4-7-4V6zM3 6l7 4 7-4M10 10v8"/>',type:'<path d="M4 5h12M10 5v12M7 17h6"/>'};
+studioIcons.mockup='<rect x="3" y="4" width="14" height="12" rx="2"/><path d="m5 13 3-3 3 2 3-5"/>';
 const studioButtons={};
 let libtools,fxInspector,fxHint,fxBrowser,fxTabs,fxSettings,designTitle,resizeHandles=[];
 const layout=()=>store.get('suite.layout.'+active,{left:300,right:320,layers:260,timeline:220,effects:270});
@@ -420,7 +423,7 @@ function installDesignLibraryNav(){
  libtools.append(pick);apply();
 }
 function refreshTools(){
- libtools.replaceChildren();libtools.hidden=active==='3d';
+ libtools.replaceChildren();libtools.hidden=active==='3d'||active==='mockup';
  if(active==='design'){installDesignLibraryNav();libtools.append(btn('Create pattern',openPatternEditor),btn('Edit vector path',openPathEditor),btn('Save artwork to Shared assets',safe(saveArtworkAsset)));}
  const iconAction=(label,svg,fn)=>{const b=btn('',fn,'suite-tool-icon');b.title=label;b.setAttribute('aria-label',label);b.innerHTML='<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+svg+'</svg>';return b};
  if(active==='type'){
@@ -530,7 +533,7 @@ function installExportMenu(){
  by('exp').onclick=exMenuToggle;
  exMenuBuild();
 }
-function setupEditor(){suiteHead.setAttribute('role','group');suiteHead.setAttribute('aria-label','Switch workspace');for(const k of ['design','type','motion','3d']){const b=btn('',safe(()=>enter(k)),'suite-icon');b.innerHTML='<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+studioIcons[k]+'</svg>';b.title=STUDIO[k].name;b.setAttribute('aria-label',STUDIO[k].name);studioButtons[k]=b;suiteHead.append(b)}by('histgrp').after(suiteHead);installExportMenu();
+function setupEditor(){suiteHead.setAttribute('role','group');suiteHead.setAttribute('aria-label','Switch workspace');for(const k of ['design','type','motion','mockup','3d']){const b=btn('',safe(()=>enter(k)),'suite-icon');b.innerHTML='<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+studioIcons[k]+'</svg>';b.title=STUDIO[k].name;b.setAttribute('aria-label',STUDIO[k].name);studioButtons[k]=b;suiteHead.append(b)}by('histgrp').after(suiteHead);installExportMenu();
  const previousCommands=cmdItems;
  cmdItems=function(){
   const commands=previousCommands();
@@ -1211,7 +1214,7 @@ async function assetsDialog(){
  d.append(search,category,grid,btn('Close',close));paint();
 }
 function blankLayer(kind){return {name:kind==='text'?'Text':'Background',auto:false,vis:kind==='text',op:1,bl:'source-over',a:0,b:null,s:elState(kind,kind==='text'?{eltext:'TYPE'}:{elshape:'rect'}),kf:[],m:null}}
-async function newProject(){await startProject(null,parentProject?.name||'Untitled '+STUDIO[active].name.replace(' Studio',''));if(parentProject)PRJ.id=parentProject.id+'--'+active;if(active==='type'||active==='3d'){await lyUnpack({sel:0,list:[blankLayer(active==='type'?'text':'shape')]});histReset()}await autosave(true)}
+async function newProject(){await startProject(null,parentProject?.name||'Untitled '+STUDIO[active].name.replace(' Studio',''));if(parentProject)PRJ.id=parentProject.id+'--'+active;if(active==='type'||active==='3d'||active==='mockup'){await lyUnpack({sel:0,list:[blankLayer(active==='type'?'text':'shape')]});histReset()}await autosave(true)}
 async function openBentoStudio(){
   HOME.open=true;body.classList.add('inhome');body.dataset.studio='bento';by('home').hidden=true;hub.style.display='none';stopPlay();paused=true;
   document.title='Bento Maker — GALVURE Lab';

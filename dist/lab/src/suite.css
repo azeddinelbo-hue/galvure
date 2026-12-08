@@ -67,7 +67,7 @@ body[data-suite]:not(:is([data-studio=motion],[data-type-mode=animate])) #tlpane
 body[data-suite]:not(:is([data-studio=motion],[data-type-mode=animate])) #tlpanel .lyhd .lyl {padding-left:8px}
 body[data-suite]:not(:is([data-studio=motion],[data-type-mode=animate])) #tlpanel .lyhd .ib {width:25px}
 body[data-suite]:not(:is([data-studio=motion],[data-type-mode=animate])) #tlpanel .lyhd .lyl em {font-size:10px;letter-spacing:0}
-body[data-suite][data-studio=type] #ftool [data-k=cam],body[data-suite][data-studio=type] #ftool [data-k=ellipse],body[data-suite][data-studio=3d] #ftool [data-k=cam],body[data-suite][data-studio=3d] #ftool [data-k=rect],body[data-suite][data-studio=3d] #ftool [data-k=ellipse] {display:none}
+body[data-suite][data-studio=type] #ftool [data-k=cam],body[data-suite][data-studio=type] #ftool [data-k=ellipse],body[data-suite]:is([data-studio=3d],[data-studio=mockup]) #ftool [data-k=cam],body[data-suite]:is([data-studio=3d],[data-studio=mockup]) #ftool [data-k=rect],body[data-suite]:is([data-studio=3d],[data-studio=mockup]) #ftool [data-k=ellipse] {display:none}
 body[data-suite]:not(:is([data-studio=motion],[data-type-mode=animate])) #projpanel .suite-time {display:none}
 @media(min-width:901px){
  body[data-suite].studio[data-lib=closed] #lib {display:flex}
@@ -77,11 +77,11 @@ body[data-suite]:not(:is([data-studio=motion],[data-type-mode=animate])) #projpa
  body[data-suite].studio[data-studio=design] #stage {grid-column:2;grid-row:1/3}
  body[data-suite].studio[data-studio=design] #panel {grid-column:3;grid-row:1}
  body[data-suite].studio[data-studio=design] #tlpanel {grid-column:3;grid-row:2;height:100%;max-height:none;border-left:1px solid var(--line)}
- body[data-suite].studio[data-studio=3d] .app {grid-template-columns:275px minmax(0,1fr) 340px;grid-template-rows:minmax(180px,37dvh) minmax(0,1fr)}
- body[data-suite].studio[data-studio=3d] #tlpanel {grid-column:1;grid-row:1;height:100%;max-height:none;border-top:0;border-right:1px solid var(--line)}
- body[data-suite].studio[data-studio=3d] #lib {grid-column:1;grid-row:2;border-top:1px solid var(--line)}
- body[data-suite].studio[data-studio=3d] #stage {grid-column:2;grid-row:1/3}
- body[data-suite].studio[data-studio=3d] #panel {grid-column:3;grid-row:1/3}
+ body[data-suite].studio:is([data-studio=3d],[data-studio=mockup]) .app {grid-template-columns:275px minmax(0,1fr) 340px;grid-template-rows:minmax(180px,37dvh) minmax(0,1fr)}
+ body[data-suite].studio:is([data-studio=3d],[data-studio=mockup]) #tlpanel {grid-column:1;grid-row:1;height:100%;max-height:none;border-top:0;border-right:1px solid var(--line)}
+ body[data-suite].studio:is([data-studio=3d],[data-studio=mockup]) #lib {grid-column:1;grid-row:2;border-top:1px solid var(--line)}
+ body[data-suite].studio:is([data-studio=3d],[data-studio=mockup]) #stage {grid-column:2;grid-row:1/3}
+ body[data-suite].studio:is([data-studio=3d],[data-studio=mockup]) #panel {grid-column:3;grid-row:1/3}
  body[data-suite].studio[data-studio=type] .app {grid-template-columns:245px minmax(0,1fr) 330px;grid-template-rows:minmax(180px,34dvh) minmax(0,1fr)}
  body[data-suite].studio[data-studio=type] #tlpanel {grid-column:1;grid-row:1;height:100%;max-height:none;border-top:0;border-right:1px solid var(--line)}
  body[data-suite].studio[data-studio=type] #lib {grid-column:1;grid-row:2;border-top:1px solid var(--line)}
@@ -98,7 +98,7 @@ body[data-suite]:not(:is([data-studio=motion],[data-type-mode=animate])) #projpa
 @media(min-width:901px){
  body[data-suite].studio #left{display:contents}
  body[data-suite].studio[data-lib=closed] .app:not(.nolib){grid-template-columns:270px minmax(0,1fr) 320px}
- body[data-suite].studio[data-studio='3d'][data-lib=closed] .app:not(.nolib){grid-template-columns:275px minmax(0,1fr) 340px}
+ body[data-suite].studio:is([data-studio=3d],[data-studio=mockup])[data-lib=closed] .app:not(.nolib){grid-template-columns:275px minmax(0,1fr) 340px}
  body[data-suite].studio[data-studio=type][data-lib=closed] .app:not(.nolib){grid-template-columns:245px minmax(0,1fr) 330px}
  body[data-suite].studio:not(:is([data-studio=motion],[data-type-mode=animate])) #tlpanel .lyarea{display:flex;flex:1;flex-direction:column;min-height:0;overflow:hidden}
  body[data-suite].studio:not(:is([data-studio=motion],[data-type-mode=animate])) #tlpanel .layers{width:100%;flex:1;min-height:0;overflow:auto}
