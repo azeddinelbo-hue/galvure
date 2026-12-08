@@ -35,6 +35,8 @@ jobs:
               await page.waitForSelector('.suite-float-nav button',{state:'attached',timeout:60000});
               await page.waitForFunction(()=>document.body.dataset.studio==='mockup' && window.__lab && window.__lab.studio3d && !window.__lab.studio3d.active);
               if (!await page.locator('#lib').isVisible()) throw Error('3D effects library is hidden');
+              const library = await page.locator('#lib').innerText();
+              for (const term of ['foil', 'chrome', 'mockup']) if (!library.toLowerCase().includes(term)) throw Error('Missing '+term+' in 3D effects library: '+library.slice(0,500));
               await page.goto('http://127.0.0.1:8765/lab/galvure-lab-app/galvure-lab-app.html');
               await page.getByRole('button',{name:'Open 3D Scene Studio',exact:true}).click({timeout:60000});
               await page.waitForURL(/studio=3d/);
