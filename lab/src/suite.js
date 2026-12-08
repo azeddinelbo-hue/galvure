@@ -447,6 +447,7 @@ function refreshTools(){
   showEffects.setAttribute('aria-controls','libbody');
   libtools.append(showEffects);
  }
+ if(active==='design'||active==='motion')libtools.append(btn('Bento Maker',safe(async()=>{if(!window.GalvureBentoMaker)await loadScript('src/bento-maker.js');modal('Bento Maker');window.GalvureBentoMaker.open({dialog,download:dl,insert:lyAddFile,load:loadScript,pdfWriter:typeof pdfScene==='function'?pdfScene:null,projectId:PRJ.id||'unsaved'})})));
  animationLibrary?.();
 }
 function setTypeMode(next){
