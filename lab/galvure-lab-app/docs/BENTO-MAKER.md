@@ -12,3 +12,6 @@ Open the fifth studio card on the Lab home screen, or use `?studio=bento`. This 
 
 ## Verification
 JavaScript syntax and 2,592 deterministic grid/JSON round-trip cases passed, plus collision, bounds, canvas size, media scheme and motion state guards. Source and deployment modules are mirrored. No live browser tests or export decoding were performed.
+
+## Canvas-first UI revision
+One resizable settings sidebar with Layout and Tile tabs, collapsible groups, visual layout choices, paired sliders/numeric inputs, global palette and stroke controls, drag/drop image/video and swatches, tile move/resize ghost, zoom/fit/pan, compact export selector and keyboard shortcuts. Layout regeneration reuses existing tile content by order; fewer tiles require confirmation when content would be removed. Four grid algorithms: Bento, Uniform, Hero and Strips. Browser UX verification remains necessary.
