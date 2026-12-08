@@ -15,3 +15,6 @@ JavaScript syntax and 2,592 deterministic grid/JSON round-trip cases passed, plu
 
 ## Canvas-first UI revision
 One resizable settings sidebar with Layout and Tile tabs, collapsible groups, visual layout choices, paired sliders/numeric inputs, global palette and stroke controls, drag/drop image/video and swatches, tile move/resize ghost, zoom/fit/pan, compact export selector and keyboard shortcuts. Layout regeneration reuses existing tile content by order; fewer tiles require confirmation when content would be removed. Four grid algorithms: Bento, Uniform, Hero and Strips. Browser UX verification remains necessary.
+
+## Reference-parity generation
+Independent implementations of eleven public reference grid styles, complexity, directional bias, span bounds, individual margins, aspect/row-column locks, local saved size/palette/layout presets, export shortcuts. Algorithm outputs are not identical to the reference. No reference code or assets copied.
