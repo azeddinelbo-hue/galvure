@@ -1,0 +1,46 @@
+name: Separate 3D studios
+on:
+  push:
+    branches: [galvure-lab-studios]
+    paths:
+      - 'lab/galvure-lab-app/src/suite.js'
+      - 'lab/galvure-lab-app/src/suite.css'
+      - '.github/workflows/lab-3d-separation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: node --check lab/galvure-lab-app/src/suite.js
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Verify separate studios
+        run: |
+          python3 -m http.server 8765 >/tmp/lab-3d-split.log 2>&1 &
+          node <<'NODE'
+          const {chromium}=require('playwright');
+          (async()=>{
+            const browser=await chromium.launch({headless:true});
+            const page=await browser.newPage();
+            try {
+              await page.goto('http://127.0.0.1:8765/lab/galvure-lab-app/galvure-lab-app.html');
+              await page.getByRole('button',{name:'Open 3D Studio',exact:true}).click({timeout:60000});
+              await page.waitForURL(/studio=mockup/);
+              await page.waitForSelector('.suite-float-nav button',{state:'attached',timeout:60000});
+              await page.waitForFunction(()=>document.body.dataset.studio==='mockup' && window.__lab && window.__lab.studio3d && !window.__lab.studio3d.active);
+              if (!await page.locator('#lib').isVisible()) throw Error('3D effects library is hidden');
+              await page.goto('http://127.0.0.1:8765/lab/galvure-lab-app/galvure-lab-app.html');
+              await page.getByRole('button',{name:'Open 3D Scene Studio',exact:true}).click({timeout:60000});
+              await page.waitForURL(/studio=3d/);
+              await page.waitForFunction(()=>window.__lab?.studio3d?.active && window.__lab?.studio3d?.app,null,{timeout:60000});
+              await page.locator('#gv3d-root').waitFor({state:'visible'});
+              console.log('PASS: separate classic effects and 3D scene workspaces');
+            } finally {await browser.close()}
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          NODE
