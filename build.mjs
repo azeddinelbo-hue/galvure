@@ -4,7 +4,7 @@ import path from 'node:path';
 const out = path.resolve('dist');
 const labSource = path.resolve('lab/galvure-lab-app');
 const labOutput = path.join(out, 'lab');
-const labFiles = ["fonts","lib","sample","src/suite.js","src/suite.css","src/studio3d-host.js","src/font-workshop.js","galvure-lab-app.html","LICENCES.md"];
+const labFiles = ["fonts","lib","sample","src/suite.js","src/suite.css","src/studio3d-host.js","src/font-workshop.js","src/bento-maker.js","galvure-lab-app.html","LICENCES.md"];
 async function buildLab() {
   await fs.mkdir(labOutput, { recursive: true });
   for (const file of labFiles) {
