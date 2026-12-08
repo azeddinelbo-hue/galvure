@@ -484,6 +484,28 @@ async function exportCurrentProject(){
  if(!record)throw Error('Save this project before exporting a backup.');
  await exportProject(record);
 }
+function openExportPresets(){
+ const key='suite.export.presets.'+active;
+ const saved=store.get(key,[]),d=modal('Export presets','Save or reuse the current format, frame size and background settings.');
+ const name=node('input');name.setAttribute('aria-label','Preset name');name.placeholder='Preset name';
+ d.append(name,btn('Save current settings',()=>{
+  const label=name.value.trim();if(!label){name.focus();return}
+  const preset={name:label,fmt:EX.fmt,bg:EX.bg,ratio:EX.ratio,size:EX.size,fps:TL.fps};
+  store.set(key,[...saved.filter(item=>item.name!==label),preset]);openExportPresets();
+ }));
+ for(const preset of saved){
+  const row=node('div','suite-keyframe-row');
+  row.append(btn(preset.name,()=>{
+   if(!FMT[preset.fmt]||!RATIOS[preset.ratio]||(preset.fmt==='mp4'&&!mp4OK)||(preset.fmt==='webm'&&!webmOK)){
+    say('This preset uses a format unavailable in this browser.',1);return;
+   }
+   Object.assign(EX,{fmt:preset.fmt,bg:preset.bg,ratio:preset.ratio,size:preset.size});
+   TL.fps=preset.fps;close();exOpen();
+  }),btn('Remove '+preset.name,()=>{store.set(key,saved.filter(item=>item.name!==preset.name));openExportPresets()}));
+  d.append(row);
+ }
+ d.append(btn('Close',close));
+}
 function installExportMenu(){
  const build=exMenuBuild;
  exMenuBuild=function(){
@@ -495,7 +517,11 @@ function installExportMenu(){
    const native=btn('Scene and render options',()=>{menu.hidden=true;window.__lab.studio3d.app?.exportDialog()},'exi');
    native.setAttribute('role','menuitem');native.append(node('em','','3D models, presets and renders'));
    menu.replaceChildren(backup,native);
-  }else menu.lastElementChild?.before(backup);
+  }else {
+   const presets=btn('Export presets',()=>{menu.hidden=true;openExportPresets()},'exi');
+   presets.setAttribute('role','menuitem');
+   menu.lastElementChild?.before(backup,presets);
+  }
  };
  const toggle=exMenuToggle;
  exMenuToggle=function(){if(by('exmenu').hidden)exMenuBuild();toggle()};
@@ -647,6 +673,25 @@ function installStartingLooks(){
   });
  }
 }
+function openLayerSearch(){
+ const d=modal('Find a layer','Search by name or layer type, then select it in the canvas.');
+ const search=node('input');search.type='search';search.placeholder='Find a layer';search.setAttribute('aria-label','Find a layer');
+ const results=node('div','suite-keyframe-row');
+ function paint(){
+  const query=search.value.trim().toLowerCase();
+  results.replaceChildren();
+  for(let index=LY.list.length-1;index>=0;index--){
+   const layer=LY.list[index],state=index===LY.sel?S:layer.s;
+   const kind=state?.ltype==='effect'?'Effect':({text:'Text',shape:'Shape',media:'Media'}[state?.elk]||'Layer');
+   if(![layer.name,kind].join(' ').toLowerCase().includes(query))continue;
+   const animated=(index===LY.sel?TL.kf:layer.kf)?.length||Object.keys(state?.gvTracks||{}).length;
+   const label=(layer.name||'Layer')+' · '+kind+(layer.locked?' · Locked':'')+(animated?' · Animated':'');
+   results.append(btn(label,()=>{lySelect(index);close()}));
+  }
+  if(!results.children.length)results.append(node('p','note','No matching layers.'));
+ }
+ search.oninput=paint;d.append(search,results,btn('Close',close));paint();search.focus();
+}
 function installLayerDrag(){const list=by('layers');let drag=null;
  const clear=()=>{list.querySelectorAll('.suite-drop-before,.suite-drop-after,.suite-dragging').forEach(r=>r.classList.remove('suite-drop-before','suite-drop-after','suite-dragging'))};
  const rowAt=e=>{const row=document.elementFromPoint(e.clientX,e.clientY)?.closest('.lyrow');return row&&list.contains(row)&&+row.dataset.i>=0?row:null};
@@ -664,6 +709,7 @@ function installEditing(){
  const handles={};for(const k of ['nw','ne','sw','se','rotate']){const h=node('button','suite-handle suite-handle-'+k);h.type='button';h.dataset.handle=k;h.title=k==='rotate'?'Rotate selection':'Resize selection';h.setAttribute('aria-label',h.title);box.append(h);handles[k]=h}
  const controls=node('div','suite-layer-actions');by('tlpanel').prepend(controls);
  const actions={};const icon=(key,label,svg,fn)=>{const b=btn('',fn,'suite-tool-icon');b.title=label;b.setAttribute('aria-label',label);b.innerHTML='<svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+svg+'</svg>';controls.append(b);actions[key]=b;return b};
+ icon('find','Find layer','<circle cx="8" cy="8" r="4"/><path d="m11 11 5 5"/>',openLayerSearch);
  const state=i=>i===LY.sel?S:LY.list[i].s;
  const selected=()=>LY.list.map((L,i)=>({L,i,st:state(i)})).filter(x=>selectedIds.has(x.L.id)||(!selectedIds.size&&x.i===LY.sel&&!LY.proj));
  const elements=()=>selected().filter(x=>x.L.vis&&!x.L.locked&&x.st?.ltype==='element'&&!(x.i===LY.sel?TL.kf:x.L.kf).length);
