@@ -19,6 +19,7 @@ let typeMode='compose';
 const timelineMode=()=>active==='motion'||(active==='type'&&typeMode==='animate');
 const mode=()=>timelineMode()?'motion':active?STUDIO[active].mode:'static';
 const typeOf=r=>{if(r.studio&&STUDIO[r.studio])return r.studio;const ls=r.data?.layers?.list||[];if(ls.some(x=>['foil','lc','ci','ms'].includes(x.s?.fx)&&x.s?.ltype==='effect'))return '3d';if(ls.some(x=>x.kf?.length)||r.data?.tl?.kf?.length)return 'motion';if(ls.some(x=>x.s?.elk==='text')&&ls.every(x=>x.s?.elk==='text'||x.s?.ltype==='effect'))return 'type';return 'design'};
+let archivedOnly=false;
 function projectItem(record){
  const card=node('article','suite-project-item');
  card.append(projectCard(record,()=>go(typeOf(record),record.id)));
@@ -40,7 +41,15 @@ function projectItem(record){
   await write('projects',{...latest,id:newId(),name:(latest.name||'Untitled')+' copy',updated:Date.now()});
   await renderHub();
  }));
- actions.append(trigger,rename,duplicate);card.append(actions);return card;
+ const archive=btn(record.archived?'Restore':'Archive',safe(async()=>{
+  const latest=await IDB.get('projects',record.id);if(!latest)throw Error('Project no longer exists.');
+  await write('projects',{...latest,archived:!latest.archived});await renderHub();
+ }));
+ const remove=btn('Delete',safe(async()=>{
+  if(!confirm('Delete '+(record.name||'this project')+' from this browser?'))return;
+  await IDB.del('projects',record.id);await renderHub();
+ }));
+ actions.append(trigger,rename,duplicate,archive,remove);card.append(actions);return card;
 }
 const fmt=r=>r.updated?new Date(r.updated).toLocaleDateString(undefined,{month:'short',day:'numeric'}):'Template';
 const savedProjects=async()=>{const rows=await IDB.all('projects');return rows.sort((a,b)=>(b.updated||0)-(a.updated||0))};
@@ -63,8 +72,23 @@ function modal(title,desc){dialog.replaceChildren(node('h2','',title));if(desc)d
 function message(error){const text=error instanceof Error?error.message:String(error);if(HOME.open){modal('Could not complete the action',text).append(btn('Close',close))}else say(text,1)}
 const safe=fn=>async(...args)=>{try{return await fn(...args)}catch(e){message(e)}};
 async function saveCurrent(){if(HOME.open||!PRJ.id)return;if(busy||rec)throw Error('Finish or cancel the current export first.');histCommit();await autosave(true);if(SAVE.st==='failed')throw Error('Your project could not be saved. Export an editable GLV file before leaving.');if(!(await IDB.get('projects',PRJ.id)))throw Error('Project storage is unavailable. Export a GLV file before leaving.')}
-async function go(studio,id,extra){await saveCurrent();location.href=url(studio,id,extra)}
-async function enter(studio){if(studio===active)return;const p=(await savedProjects()).find(r=>typeOf(r)===studio);await go(studio,p?.id,{ ...(p?{}:{new:'1'}) })}
+function rememberDocumentView(){
+ if(!active||!PRJ.id||HOME.open)return;
+ store.set('suite.view.'+PRJ.id,{x:VIEW.x,y:VIEW.y,z:VIEW.z,head:TL.head,typeMode,project:LY.proj});
+}
+function restoreDocumentView(){
+ const view=store.get('suite.view.'+PRJ.id,null);
+ if(!view)return;
+ if([view.x,view.y,view.z].every(Number.isFinite)&&view.z>0){
+  Object.assign(VIEW,{x:view.x,y:view.y,z:view.z});applyView();
+ }
+ if(view.project)lyProject();
+ if(timelineMode()&&Number.isFinite(view.head)){
+  TL.head=Math.max(0,Math.min(TL.dur,view.head));renderTL();refresh();
+ }
+}
+async function go(studio,id,extra){await saveCurrent();rememberDocumentView();location.href=url(studio,id,extra)}
+async function enter(studio){if(studio===active)return;const p=(await savedProjects()).find(r=>!r.archived&&typeOf(r)===studio);await go(studio,p?.id,{ ...(p?{}:{new:'1'}) })}
 const paths={
  design:'<defs><linearGradient id="d" x2="1" y2="1"><stop stop-color="#fafafa"/><stop offset=".55" stop-color="#777"/><stop offset="1" stop-color="#171719"/></linearGradient><linearGradient id="r"><stop stop-color="#680300"/><stop offset=".7" stop-color="#fd3d32"/><stop offset="1" stop-color="#a10700"/></linearGradient></defs><rect width="320" height="190" fill="#17171a"/><ellipse cx="27" cy="17" rx="176" ry="171" fill="url(#d)"/><path d="M38 190Q146 61 320 42V112Q159 119 38 190" fill="url(#r)"/><path d="M38 190Q146 61 320 42" fill="none" stroke="#ff9b94" opacity=".5"/>',
  motion:'<defs><linearGradient id="m"><stop stop-color="#201b1e"/><stop offset="1" stop-color="#c71d16"/></linearGradient></defs><rect width="320" height="190" fill="#151518"/>'+Array.from({length:10},(_,i)=>'<rect x="'+(27+i*19)+'" y="'+(46-i*2)+'" width="84" height="115" rx="7" fill="url(#m)" fill-opacity="'+(.1+i*.055)+'" stroke="#ed7068" stroke-opacity="'+(.12+i*.07)+'"/>').join(''),
@@ -86,11 +110,19 @@ async function renderHub(){const e=++hubEpoch;Object.entries(navBtns).forEach(([
  if(hubView==='studios'){
    const title=node('h1');title.append('GALVURE ',node('span','','LAB'));main.append(title);
    const cards=node('div','suite-cards');for(const k of ['design','type','motion','3d']){const v=STUDIO[k],b=btn('',safe(()=>enter(k)),'suite-card');b.setAttribute('aria-label','Open '+v.name);const cp=node('div','suite-card-copy');cp.append(node('strong','',v.name),node('span','desc',v.desc),node('span','open','Open studio →'));b.append(art(k),cp);cards.append(b)}
-   const lower=node('div','suite-lower'),recent=node('section','suite-section');recent.append(node('h2','','Recent projects'));const grid=node('div','suite-grid');rows.filter(match).slice(0,4).forEach(r=>grid.append(projectCard(r,()=>go(typeOf(r),r.id))));if(!grid.children.length)recent.append(node('p','suite-note','No saved projects yet. Open a studio to begin.'));else recent.append(grid);lower.append(recent);
+   const lower=node('div','suite-lower'),recent=node('section','suite-section');recent.append(node('h2','','Recent projects'));const grid=node('div','suite-grid');rows.filter(r=>!r.archived&&match(r)).slice(0,4).forEach(r=>grid.append(projectCard(r,()=>go(typeOf(r),r.id))));if(!grid.children.length)recent.append(node('p','suite-note','No saved projects yet. Open a studio to begin.'));else recent.append(grid);lower.append(recent);
    const quick=node('section','suite-section suite-actions');quick.append(node('h2','','Quick actions'),btn('Import project',()=>by('suite-file').click()),btn('Shared assets',()=>setView('assets')),btn('Browse templates',()=>setView('templates')));lower.append(quick);main.append(lower,cards)
  }else{
    main.append(node('h1','',viewNames[hubView]));const grid=node('div','suite-grid');
-   if(hubView==='projects'){rows.filter(match).forEach(r=>grid.append(projectItem(r)))}
+   if(hubView==='projects'){
+    const groups=node('div','suite-type-modes');groups.setAttribute('role','group');groups.setAttribute('aria-label','Project status');
+    for(const [flag,label] of [[false,'Active'],[true,'Archived']]){
+      const filter=btn(label,()=>{archivedOnly=flag;renderHub()});
+      filter.setAttribute('aria-pressed',String(archivedOnly===flag));groups.append(filter);
+    }
+    main.append(groups);
+    rows.filter(r=>Boolean(r.archived)===archivedOnly&&match(r)).forEach(r=>grid.append(projectItem(r)));
+   }
    if(hubView==='assets'){main.append(node('p','','Reusable layer bundles saved from any studio. Open a copy in the studio you choose.'));assets.filter(match).forEach(r=>grid.append(projectCard(r,()=>chooseStudio('asset',r.id),'Shared asset · '+fmt(r))))}
    if(hubView==='templates'){main.append(node('p','','Existing GALVURE starter projects.'));tplAll().filter(r=>!r.suiteAsset&&match(r)).forEach((r)=>grid.append(projectCard(r,()=>openTemplate(r),r.category||'Template')))}
    const sec=node('section','suite-section');if(grid.children.length)sec.append(grid);else sec.append(node('p','suite-note','Nothing to show yet.'));main.append(sec)
@@ -103,7 +135,7 @@ const input=node('input');input.id='suite-file';input.type='file';input.accept='
 input.onchange=safe(async()=>{const f=input.files[0];input.value='';if(!f)return;if(/\.(glv|galvure|json)$/i.test(f.name)){const data=JSON.parse(await f.text());if(data._tool&&data._tool!==TOOL.id)throw Error('This project belongs to a different tool.');const id=newId(),k=typeOf({data});await write('projects',{id,name:f.name.replace(/\.[^.]+$/,''),studio:k,data,updated:Date.now()});await go(k,id)}else{const id=newId(),b=await f.arrayBuffer();await write('templates',{id,suiteImport:true,category:'Pending import',name:f.name,bytes:b,mime:f.type});await go('design',null,{import:id})}});
 /* Hub remains separate from the working editor, and never shares its navigation tabs. */
 homeRender=async function(){if(!active)await renderHub()};
-homeOpen=async function(){if(!suiteReady)return;if(!active){HOME.open=true;body.classList.add('inhome');by('home').hidden=true;await renderHub();return}await saveCurrent();location.href=url(null)};
+homeOpen=async function(){if(!suiteReady)return;if(!active){HOME.open=true;body.classList.add('inhome');by('home').hidden=true;await renderHub();return}await go(null)};
 const suiteHead=node('div','suite-head');
 const studioIcons={design:'<rect x="3" y="3" width="14" height="14" rx="2"/><path d="M5 14l4-5 3 3 2-2 3 4"/>',motion:'<rect x="3" y="4" width="14" height="12" rx="2"/><path d="m8 7 5 3-5 3z"/>','3d':'<path d="m10 2 7 4v8l-7 4-7-4V6zM3 6l7 4 7-4M10 10v8"/>',type:'<path d="M4 5h12M10 5v12M7 17h6"/>'};
 const studioButtons={};
@@ -665,7 +697,12 @@ async function boot(){
   else if(asset){const r=await IDB.get('templates',asset);if(!r?.suiteAsset)throw Error('Shared asset not found.');await startProject(clone(r.data),r.name);await autosave(true)}
   else if(imp){const r=await IDB.get('templates',imp);if(!r?.suiteImport)throw Error('Import file not found.');await newProject();await lyAddFile(new File([r.bytes],r.name,{type:r.mime}));await autosave(true);await IDB.del('templates',imp)}
   else await newProject();
-  setupEditor();applyStudio(active,true);try{history.replaceState(null,'',url(active,PRJ.id))}catch(e){}
+  const lastView=store.get('suite.view.'+PRJ.id,null);
+  if(active==='type'&&['compose','lettering','animate'].includes(lastView?.typeMode))typeMode=lastView.typeMode;
+  setupEditor();applyStudio(active,true);restoreDocumentView();
+  if(active==='type'&&typeMode==='animate')by('ptabs').querySelector('[data-p=anim]').click();
+  window.addEventListener('pagehide',rememberDocumentView);
+  try{history.replaceState(null,'',url(active,PRJ.id))}catch(e){}
 
 }
 window.addEventListener('galvure-suite-ready',()=>{suiteReady=true;boot().catch(e=>{body.dataset.suiteError='true';modal('Studio could not open',e.message||String(e)).append(btn('Return to studios',()=>{location.href=url(null)}),btn('Retry',()=>location.reload()))})},{once:true});
