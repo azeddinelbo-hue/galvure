@@ -268,14 +268,30 @@ async function part2(browser) {
     const id = window.__lab.PRJ.id; const rec = await window.__lab.IDB.get('projects', id); window.__lab.studio3d.release(); await window.__lab.projOpen(rec.data); await window.__lab.studio3d.ensure(); await new Promise((r) => setTimeout(r, 400)); const S = window.__lab.studio3d.app; const mats = Object.values(S.doc.data.materials).map((m) => m.preset); return { nodes: Object.keys(S.doc.data.nodes).length, mats, renderer: !!S.engine.renderer };
   });
   log(reopened.nodes === 2 && reopened.mats.includes('gold') && reopened.renderer, 'reopening a project restores the 3D scene', JSON.stringify(reopened));
-  const classic = await page.evaluate(async () => { const L = window.__lab.studio3d; L.setClassic(true); await new Promise((r) => setTimeout(r, 100)); const hidden = document.getElementById('gv3d-root').hidden; const back = !document.getElementById('gv3d-back').hidden; const layerUI = !!document.getElementById('layers'); L.setClassic(false); return { hidden, back, layerUI, shown: !document.getElementById('gv3d-root').hidden }; });
-  log(classic.hidden && classic.back && classic.layerUI && classic.shown, 'classic 3D layers remain reachable through the Classic layers switch', JSON.stringify(classic));
-  const sw = await page.evaluate(async () => {
-    const L = window.__lab.studio3d; const n = Object.keys(L.app.doc.data.nodes).length; const gl = L.app.engine.renderer.getContext();
-    const sb = [...document.querySelectorAll('[aria-label="Switch workspace"] button')]; sb[3].click(); await new Promise((r) => setTimeout(r, 400)); const away = { gv: document.body.dataset.gv3d, root: !!document.getElementById('gv3d-root'), lost: gl.isContextLost() };
-    sb[1].click(); await new Promise((r) => setTimeout(r, 400)); await L.ensure(); await new Promise((r) => setTimeout(r, 500)); return { n, away, back: Object.keys(window.__lab.studio3d.app.doc.data.nodes).length, on: window.__lab.studio3d.active };
-  });
-  log(sw.away.gv === 'off' && !sw.away.root && sw.away.lost && sw.back === sw.n && sw.on, 'switching workspaces releases the GPU and returns to the same scene', JSON.stringify(sw));
+  const exclusive = await page.evaluate(() => ({
+    classic: !!document.getElementById('gv3d-back'),
+    library: document.getElementById('lib').getClientRects().length,
+    inspector: document.getElementById('panel').getClientRects().length,
+    scene: document.getElementById('gv3d-root').getClientRects().length
+  }));
+  log(!exclusive.classic && !exclusive.library && !exclusive.inspector && exclusive.scene, 'native 3D is the only visible editor', JSON.stringify(exclusive));
+  const parent = new URL(page.url()).searchParams.get('project');
+  const workspace = page.getByRole('group', { name: 'Switch workspace' });
+  await Promise.all([
+    page.waitForURL(url => url.searchParams.get('studio') === 'design'),
+    workspace.getByRole('button', { name: 'Design Studio' }).click()
+  ]);
+  await page.waitForFunction(() => !!document.querySelector('.suite-head'));
+  const child = await page.evaluate(async () => ({
+    parent: (await window.__lab.IDB.get('projects', window.__lab.PRJ.id)).parentId,
+    scene: !!document.getElementById('gv3d-root')
+  }));
+  await Promise.all([
+    page.waitForURL(url => url.searchParams.get('studio') === '3d' && url.searchParams.get('project') === parent),
+    workspace.getByRole('button', { name: '3D Studio' }).click()
+  ]);
+  await page.waitForFunction(() => window.__lab?.studio3d?.active && window.__lab.studio3d.app?.doc.data.nodes && Object.keys(window.__lab.studio3d.app.doc.data.nodes).length === 2);
+  log(child.parent === parent && !child.scene, 'switching studios preserves the parent project and restores the same 3D scene', JSON.stringify(child));
   log(errors.length === 0, 'no console or page errors during the app session', errors.slice(0, 3).join(' | '));
   await ctx.close(); srv.close();
 }
