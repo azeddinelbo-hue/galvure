@@ -61,15 +61,36 @@ async function ensure() {
   return mounting;
 }
 function release() {
-  if (!app) return; pending = app.doc.toJSON(); app.dispose(); app = null; root?.remove(); root = null; body.dataset.gv3d = 'off'; classic = false;
+  if (!app) return; pending = app.doc.toJSON(); app.dispose(); app = null; root?.remove(); root = null; classic = false; restoreInactiveRegions(); body.dataset.gv3d = 'off';
 }
+const inactiveRegions = new Map();
 function applyMode() {
   const on = nativeOn();
   if (root) root.hidden = !on;
   app?.setActive?.(on);
   body.dataset.gv3d = on ? 'on' : 'off';
   const editor = document.querySelector('.app');
-  for (const region of editor.children) if (region !== root) region.inert = on;
+  const regions = new Set([...editor.children, ...['stage','lib','panel','tlpanel','ftool','mtabs'].map($).filter(Boolean)]);
+  if (on) {
+    for (const region of regions) {
+      if (region === root || region.contains(root) || inactiveRegions.has(region)) continue;
+      inactiveRegions.set(region, {
+        inert: region.inert,
+        display: region.style.getPropertyValue('display'),
+        priority: region.style.getPropertyPriority('display')
+      });
+      region.inert = true;
+      region.style.setProperty('display', 'none', 'important');
+    }
+  } else restoreInactiveRegions();
+}
+function restoreInactiveRegions() {
+  for (const [region, previous] of inactiveRegions) {
+    region.inert = previous.inert;
+    if (previous.display) region.style.setProperty('display', previous.display, previous.priority);
+    else region.style.removeProperty('display');
+  }
+  inactiveRegions.clear();
 }
 const frame2d = frame;
 frame = function renderWorkspace(now) {
