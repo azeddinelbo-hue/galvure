@@ -1,0 +1,47 @@
+name: Color Lab integration
+on:
+  push:
+    branches: [galvure-lab-studios]
+    paths:
+      - 'lab/galvure-lab-app/src/color-lab-studio.html'
+      - 'lab/galvure-lab-app/src/suite.js'
+      - 'lab/galvure-lab-app/src/suite.css'
+      - 'build.mjs'
+      - '.github/workflows/lab-color-studio.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  color-lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node build.mjs --lab-only
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Check launcher, palette controls and return navigation
+        run: |
+          python3 -m http.server 8765 --directory dist >/tmp/color-lab-server.log 2>&1 &
+          node <<'NODE'
+          const { chromium } = require('playwright');
+          (async () => {
+            const browser = await chromium.launch({headless: true});
+            const page = await browser.newPage();
+            try {
+              await page.goto('http://127.0.0.1:8765/lab/');
+              await page.getByRole('button', {name: 'Open Color Lab'}).click({timeout: 60000});
+              await page.waitForURL(/studio=color/);
+              const frame = page.frameLocator('iframe[title="Color Lab studio"]');
+              await frame.locator('#top-bar').waitFor({timeout: 60000});
+              await frame.getByRole('button', {name: /Manage Palette/}).click();
+              await frame.locator('#palette-manager-modal:not(.hidden)').waitFor();
+              await page.getByRole('button', {name: '← Lab'}).click();
+              await page.getByRole('button', {name: 'Open Color Lab'}).waitFor({timeout: 60000});
+              console.log('Color Lab launcher, palette manager and return navigation passed.');
+            } finally { await browser.close(); }
+          })().catch(error => { console.error(error); process.exitCode = 1; });
+          NODE
