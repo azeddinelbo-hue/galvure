@@ -18,7 +18,7 @@ const url=(studio,id,extra)=>{const u=new URL(location.href);u.search='';u.hash=
 let typeMode='compose';
 const timelineMode=()=>active==='motion'||(active==='type'&&typeMode==='animate');
 const mode=()=>timelineMode()?'motion':active?STUDIO[active].mode:'static';
-const typeOf=r=>{if(r.studio&&STUDIO[r.studio])return r.studio;const ls=r.data?.layers?.list||[];if(ls.some(x=>['foil','lc','ci','ms'].includes(x.s?.fx)&&x.s?.ltype==='effect'))return '3d';if(ls.some(x=>x.kf?.length)||r.data?.tl?.kf?.length)return 'motion';if(ls.some(x=>x.s?.elk==='text')&&ls.every(x=>x.s?.elk==='text'||x.s?.ltype==='effect'))return 'type';return 'design'};
+const typeOf=r=>{if(r.studio&&STUDIO[r.studio])return r.studio;if(r.data?.scene3d)return '3d';const ls=r.data?.layers?.list||[];if(ls.some(x=>['foil','lc','ci','ms'].includes(x.s?.fx)&&x.s?.ltype==='effect'))return '3d';if(ls.some(x=>x.kf?.length)||r.data?.tl?.kf?.length)return 'motion';if(ls.some(x=>x.s?.elk==='text')&&ls.every(x=>x.s?.elk==='text'||x.s?.ltype==='effect'))return 'type';return 'design'};
 let archivedOnly=false;
 function projectItem(record){
  const card=node('article','suite-project-item');
@@ -189,7 +189,10 @@ function setTypeMode(next){
  alignTimelineActions();
  by('ptabs').querySelector(next==='animate'?'[data-p=anim]':'[data-p=design]').click();
  if(next!=='animate'&&!canvasWindows.has('panel'))openCanvasWindow('panel');
- if(next==='animate'&&!canvasWindows.has('tlpanel'))openCanvasWindow('tlpanel');
+ if(next==='animate'){
+  if(!canvasWindows.has('lib'))openCanvasWindow('lib');
+  if(!canvasWindows.has('tlpanel'))openCanvasWindow('tlpanel');
+ }
  renderTL();refresh();syncInspector();
  libtools.querySelector('[aria-pressed="true"]')?.focus();
 }
