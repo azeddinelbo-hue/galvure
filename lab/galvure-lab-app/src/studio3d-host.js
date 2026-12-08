@@ -50,7 +50,12 @@ async function ensure() {
       const preview = app.engine.thumbnail(720);
       if (preview) window.dispatchEvent(new CustomEvent('galvure-scene-preview', { detail: preview.toDataURL('image/png') }));
     };
-    app.toolbar.append(share);
+    const images = document.createElement('button');
+    images.type = 'button';
+    images.className = 'gv-btn';
+    images.textContent = 'Project images';
+    images.onclick = () => window.dispatchEvent(new CustomEvent('galvure-pick-scene-image', { detail: file => app.importFiles([file]) }));
+    app.toolbar.append(images, share);
     await app.loadDoc(pending || blank()); pending = null; applyMode(); syncHeader(); return app;
   })().catch((e) => { mounting = null; if (root) { root.remove(); root = null; } app = null; classic = true; applyMode(); if (typeof say === 'function') say('The 3D Studio could not load: ' + (e.message || e), 1); throw e; }).then((a) => { mounting = null; return a; });
   return mounting;

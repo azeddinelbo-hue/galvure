@@ -233,6 +233,22 @@ input.onchange=safe(async()=>{const f=input.files[0];input.value='';if(!f)return
 homeRender=async function(){if(!active)await renderHub()};
 homeOpen=async function(){if(!suiteReady)return;if(!active){HOME.open=true;body.classList.add('inhome');by('home').hidden=true;await renderHub();return}await go(null)};
 const suiteHead=node('div','suite-head');
+window.addEventListener('galvure-pick-scene-image',safe(async event=>{
+ const root=currentRoot(),assets=(await assetRows()).filter(asset=>!asset.parentId||asset.parentId===root);
+ const images=assets.flatMap(asset=>(asset.data?.layers?.list||[]).flatMap(layer=>{
+  const url=layer.m?.url;
+  return /^data:image\/(png|jpeg|webp|svg\+xml)[;,]/i.test(url||'')?[{name:layer.m.name||asset.name,url}]:[];
+ }));
+ const d=modal('Project images','Import an image as a scene texture, or extrude an SVG logo.');
+ if(!images.length)d.append(node('p','suite-note','Save artwork or a picture layer to Shared assets in this project.'));
+ for(const image of images)d.append(btn(image.name,safe(async()=>{
+  const response=await fetch(image.url),blob=await response.blob();
+  const ext={'image/svg+xml':'svg','image/jpeg':'jpg','image/webp':'webp'}[blob.type]||'png';
+  await event.detail(new File([blob],image.name.replace(/\.[^.]+$/,'')+'.'+ext,{type:blob.type}));
+  close();
+ })));
+ d.append(btn('Close',close));
+}));
 window.addEventListener('galvure-scene-preview',safe(async event=>{
  if(active!=='3d'||!PRJ.id)return;
  const preview=event.detail;
@@ -250,6 +266,17 @@ const layout=()=>store.get('suite.layout.'+active,{left:300,right:320,layers:260
 function sizes(){const app=document.querySelector('.app'),w=app.clientWidth,h=app.clientHeight,p=layout(),center=Math.max(280,Math.round(w*.32));const l=Math.max(180,Math.min(p.left,w-center-180)),r=Math.max(180,Math.min(p.right,w-l-center));app.style.setProperty('--suite-left',l+'px');app.style.setProperty('--suite-right',r+'px');app.style.setProperty('--suite-layers',Math.max(115,Math.min(p.layers,h-180))+'px');app.style.setProperty('--suite-timeline',Math.max(120,Math.min(p.timeline,h-180))+'px');app.style.setProperty('--suite-effects',Math.max(100,Math.min(p.effects,h-150))+'px');requestAnimationFrame(fitView)}
 function resizeGrip(key,orientation,sign,host){const grip=node('div','suite-grip suite-grip-'+key);grip.tabIndex=0;grip.setAttribute('role','separator');grip.setAttribute('aria-orientation',orientation);grip.setAttribute('aria-label','Resize '+key+' panel');const move=d=>{const p=layout();p[key]=Math.max(100,Math.min(2000,p[key]+d*sign));store.set('suite.layout.'+active,p);sizes()};grip.addEventListener('keydown',e=>{const d=orientation==='vertical'?{ArrowLeft:-12,ArrowRight:12}[e.key]:{ArrowUp:-12,ArrowDown:12}[e.key];if(d){e.preventDefault();move(d)}});grip.addEventListener('pointerdown',e=>{if(!matchMedia('(min-width:901px)').matches)return;e.preventDefault();grip.setPointerCapture(e.pointerId);let last=orientation==='vertical'?e.clientX:e.clientY;const drag=e=>{const n=orientation==='vertical'?e.clientX:e.clientY;move(n-last);last=n};const done=()=>{grip.removeEventListener('pointermove',drag);grip.removeEventListener('pointerup',done);grip.removeEventListener('pointercancel',done)};grip.addEventListener('pointermove',drag);grip.addEventListener('pointerup',done);grip.addEventListener('pointercancel',done)});host.append(grip);return grip}
 function syncInspector(){if(!active||!fxInspector)return;const panel=by('panel'),selected=!LY.proj&&S.ltype==='effect',effectTab=by('suite-effect-tab');panel.dataset.suiteEffect=selected?'1':'0';effectTab.disabled=!selected;if(!selected&&panel.dataset.pt==='effect')by('ptabs').querySelector('[data-p=design]').click();fxInspector.hidden=panel.dataset.pt!=='effect'||!selected;fxHint.hidden=!selected||panel.dataset.pt!=='design';if(designTitle)designTitle.textContent=active==='type'?'Typography':active==='3d'?'Scene':'Properties';}
+async function saveArtworkAsset(){
+ if(busy||rec)return;
+ const [a,b]=RATIOS[EX.ratio],scale=720/Math.max(a,b),canvas=node('canvas');
+ canvas.width=Math.max(1,Math.round(a*scale));canvas.height=Math.max(1,Math.round(b*scale));
+ drawTo(canvas,canvas.width,canvas.height,TL.head||0);
+ const name=(PRJ.name||'Design')+' — artwork',preview=canvas.toDataURL('image/png');
+ const layer=blankLayer('shape');
+ Object.assign(layer,{name,vis:true,s:elState('media'),m:{t:'img',url:preview,name}});
+ await write('templates',{id:newId(),name,parentId:currentRoot(),category:'Shared assets',suiteAsset:true,studio:'design',data:{layers:{sel:0,list:[layer]}},thumb:preview,updated:Date.now()});
+ say('Artwork saved to this project’s Shared assets.');
+}
 function openPatternEditor(){
  const d=modal('Create pattern','Edit a repeating tile, then save it as SVG or insert it into this composition.');
  const controls=node('div','suite-pattern-fields'),preview=node('div','suite-pattern-preview');
@@ -298,7 +325,7 @@ function openPatternEditor(){
 let animationLibrary;
 function refreshTools(){
  libtools.replaceChildren();libtools.hidden=active==='3d';
- if(active==='design')libtools.append(btn('Create pattern',openPatternEditor));
+ if(active==='design')libtools.append(btn('Create pattern',openPatternEditor),btn('Save artwork to Shared assets',safe(saveArtworkAsset)));
  const iconAction=(label,svg,fn)=>{const b=btn('',fn,'suite-tool-icon');b.title=label;b.setAttribute('aria-label',label);b.innerHTML='<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+svg+'</svg>';return b};
  if(active==='type'){
  const strip=node('div','suite-quick-tools');strip.setAttribute('role','group');strip.setAttribute('aria-label','Typography quick tools');
