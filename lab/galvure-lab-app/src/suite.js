@@ -511,7 +511,7 @@ function installExportMenu(){
  exMenuBuild=function(){
   build();
   const menu=by('exmenu');
-  const backup=btn('Download project backup',safe(async()=>{menu.hidden=true;await exportCurrentProject()}),'exi');
+  const backup=btn('Download backup',safe(async()=>{menu.hidden=true;await exportCurrentProject()}),'exi');
   backup.setAttribute('role','menuitem');backup.append(node('em','','All studio documents and supported assets'));
   if(active==='3d'&&window.__lab?.studio3d?.active){
    const native=btn('Scene and render options',()=>{menu.hidden=true;window.__lab.studio3d.app?.exportDialog()},'exi');
@@ -729,9 +729,18 @@ function installEditing(){
  list.addEventListener('click',e=>{const lock=e.target.closest('.suite-layer-lock');if(!lock)return;const L=LY.list[+lock.closest('.lyrow').dataset.i];if(!L)return;histCommit();L.locked=!L.locked;renderLayers();refresh();histCommit(L.locked?'Lock layer':'Unlock layer');editRefresh()});
  const bounds=(L,st,r)=>{if(!st||st.ltype!=='element')return null;const m=Math.min(r.width,r.height),size=st.els||1;let w=m*.4*size,h=w;if(st.elk==='text'){const fs=m*.12*size,lines=String(st.eltext||'').split('\n');const ctx=cv.getContext('2d');ctx.save();ctx.font=(st.elbold?'700 ':'400 ')+fs+'px '+(projectFonts.get(st.elfont)||{Archivo:'Archivo, Arial',Sans:'Arial',Serif:'Georgia',Mono:'monospace',System:'system-ui'}[st.elfont]||'Archivo, Arial');w=Math.max(fs,...lines.map(t=>ctx.measureText(t).width+Math.max(0,t.length-1)*fs*(st.eltrack||0)))*(st.elwide||1);h=fs*(1+Math.max(0,lines.length-1)*(st.ellead||1.15))*(st.eltall||1);ctx.restore()}else if(st.elk==='media'){const mw=L.media?.w,mh=L.media?.h;if(!mw||!mh)return null;const f=(st.elfit==='cover'?Math.max(r.width/mw,r.height/mh):Math.min(r.width/mw,r.height/mh))*size;w=mw*f;h=mh*f}const a=(st.elr||0)*Math.PI/180,c=Math.abs(Math.cos(a)),s=Math.abs(Math.sin(a));return {x:r.left+r.width*st.elx,y:r.top+r.height*st.ely,w:w*c+h*s,h:w*s+h*c}};
  const extent=(a,r)=>{const b=a.map(x=>bounds(x.L,x.st,r)).filter(Boolean);if(!b.length)return null;const l=Math.min(...b.map(x=>x.x-x.w/2)),t=Math.min(...b.map(x=>x.y-x.h/2)),rr=Math.max(...b.map(x=>x.x+x.w/2)),bb=Math.max(...b.map(x=>x.y+x.h/2));return{l,t,w:rr-l,h:bb-t}};
+ const fitSelection=icon('fit-selection','Zoom to selection','<path d="M3 7V3h4m6 0h4v4m0 6v4h-4m-6 0H3v-4"/><rect x="7" y="7" width="6" height="6"/>',()=>{
+  const surface=stage.getBoundingClientRect(),canvas=cv.getBoundingClientRect(),selection=extent(elements(),canvas);
+  if(!selection||!selection.w||!selection.h)return;
+  const old=VIEW.z,zoom=Math.max(VMIN,Math.min(VMAX,old*Math.min((surface.width-48)/selection.w,(surface.height-48)/selection.h)));
+  const mul=zoom/old,centerX=canvas.left+canvas.width/2,centerY=canvas.top+canvas.height/2;
+  VIEW.x+=surface.left+surface.width/2-centerX-(selection.l+selection.w/2-centerX)*mul;
+  VIEW.y+=surface.top+surface.height/2-centerY-(selection.t+selection.h/2-centerY)*mul;
+  VIEW.z=zoom;viewClamp();applyView();
+ });
  let scheduled=0,lastSelection=LY.list[LY.sel]?.id;
  const update=()=>{scheduled=0;const live=new Set(LY.list.map(L=>L.id));selectedIds=new Set([...selectedIds].filter(id=>live.has(id)));if(LY.proj)selectedIds.clear();else if(lastSelection!==LY.list[LY.sel]?.id&&!selectedIds.has(LY.list[LY.sel]?.id))selectedIds.clear();lastSelection=LY.list[LY.sel]?.id;
- const a=selected(),es=elements(),r=cv.getBoundingClientRect(),st=stage.getBoundingClientRect();const b=extent(es,r);box.hidden=!b||HOME.open||active==='motion'||maskTabOn()||busy||rec;if(!box.hidden){box.style.left=(b.l-st.left)+'px';box.style.top=(b.t-st.top)+'px';box.style.width=b.w+'px';box.style.height=b.h+'px'}
+ const a=selected(),es=elements(),r=cv.getBoundingClientRect(),st=stage.getBoundingClientRect();const b=extent(es,r);fitSelection.disabled=!b;box.hidden=!b||HOME.open||active==='motion'||maskTabOn()||busy||rec;if(!box.hidden){box.style.left=(b.l-st.left)+'px';box.style.top=(b.t-st.top)+'px';box.style.width=b.w+'px';box.style.height=b.h+'px'}
  list.querySelectorAll('.lyrow[data-i]').forEach(row=>{const L=LY.list[+row.dataset.i];row.classList.toggle('suite-multi',!!L&&a.some(x=>x.L===L));row.classList.toggle('suite-grouped',!!L?.group)});
  const locked=!LY.proj&&!!LY.list[LY.sel]?.locked;for(const id of ['laybar','elpanel','tabs','pages','animpage']){const n=by(id);if(n)n.inert=locked}by('panel').dataset.locked=locked?'1':'0';
  actions.group.disabled=a.filter(x=>!x.L.locked).length<2;actions.ungroup.disabled=!a.some(x=>x.L.group&&!x.L.locked);actions.alignX.disabled=actions.alignY.disabled=!es.length;actions.distX.disabled=actions.distY.disabled=es.length<3;
