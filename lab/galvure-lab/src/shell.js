@@ -216,7 +216,10 @@ const LY={on:!!(ST&&LYO),list:[],sel:0,uid:0,solo:false};
 const clone=o=>JSON.parse(JSON.stringify(o));
 const SHAREDK=new Set(['bg','bgc'].concat(LYO&&LYO.shared||[]));
 const pickL=()=>{const o={};for(const k of Object.keys(S))if(!SHAREDK.has(k)&&k[0]!=='_')o[k]=S[k];return o};
-const hasKF=()=>TL.kf.length>0||(LY.on&&LY.list.some((L,i)=>i!==LY.sel&&L.kf.length>0));
+const hasKF=()=>TL.kf.length>0||(LY.on&&LY.list.some((L,i)=>{
+  const state=i===LY.sel?S:L.s;
+  return (i!==LY.sel&&L.kf.length>0)||Object.keys(state?.gvTracks||{}).length>0;
+}));
 function mkLayer(s,kf,name){const n=++LY.uid;return{id:n,name:name||'Layer '+n,auto:true,vis:true,locked:false,group:null,op:1,bl:'source-over',a:0,b:null,s,kf:kf||[]}}
 if(LY.on)LY.list=[mkLayer(null,TL.kf)];
 /* the layers to draw at time t, bottom first: {L, st} where st is the state the tool renders with */
@@ -224,6 +227,18 @@ function lyStates(t){const out=[];let first=true;
   LY.list.forEach((L,i)=>{if(!L.vis)return;if(t<L.a-1e-6||(L.b!=null&&t>L.b+1e-6))return;let st;
     if(i===LY.sel)st=Object.assign({},S);
     else{st=Object.assign({},S,L.s);if(L.kf.length){st=clone(st);const p=evalKFof(L.kf,t);if(p)for(const k of POSE)if(Number.isFinite(p[k]))setp(st,k,p[k])}}
+    if(st.gvTracks&&Object.keys(st.gvTracks).length){
+      st=clone(st);
+      for(const [property,keys] of Object.entries(st.gvTracks)){
+        if(!POSE.includes(property)||!Array.isArray(keys)||!keys.length)continue;
+        const next=keys.findIndex(key=>key.t>t);
+        const left=next<0?keys.at(-1):keys[Math.max(0,next-1)],right=next<0?left:keys[next];
+        if(!Number.isFinite(left.v)||!Number.isFinite(right.v))continue;
+        const fraction=left===right||t<=left.t?0:(t-left.t)/(right.t-left.t);
+        const blend=left.ease==='hold'?0:easeFn(left.ease||'linear',fraction);
+        setp(st,property,left.v+(right.v-left.v)*blend);
+      }
+    }
     st._ly=i;st._top=ELON?false:!first;first=false;out.push({L,st})});
   return out}
 const lySave=L=>{L.s=pickL();L.kf=TL.kf};
@@ -448,7 +463,7 @@ function studioMount(){if(!ST)return;
 
 /* ---------- element layers (TOOL.studio.elements): picture, video, GIF, text, shape, webcam. Effect layers act on everything below them. ---------- */
 const ELON=!!(LY.on&&ST.elements);
-const ELDEF={ltype:'effect',elk:'none',elx:.5,ely:.5,els:1,elr:0,elflip:false,elfit:'contain',eltext:'Your text',elcol:'#FFFFFF',elbold:true,elshape:'rect',elfont:'Archivo',elstyle:'plain',elwide:1,eltall:1,eltrack:0,ellead:1.15,elskew:0,elstroke:.035,elaccent:'#A10700',elcopies:6,elspread:.18,elangle:45,elwave:.25,elphase:0,elalign:'center',eldirection:'inherit',elradius:2,elglyphscale:.5,elglyphturn:45,elsides:5,elround:.15,elinner:.45};
+const ELDEF={gvTracks:{},ltype:'effect',elk:'none',elx:.5,ely:.5,els:1,elr:0,elflip:false,elfit:'contain',eltext:'Your text',elcol:'#FFFFFF',elbold:true,elshape:'rect',elfont:'Archivo',elstyle:'plain',elwide:1,eltall:1,eltrack:0,ellead:1.15,elskew:0,elstroke:.035,elaccent:'#A10700',elcopies:6,elspread:.18,elangle:45,elwave:.25,elphase:0,elalign:'center',eldirection:'inherit',elradius:2,elglyphscale:.5,elglyphturn:45,elsides:5,elround:.15,elinner:.45};
 if(ELON){Object.assign(S,ELDEF);Object.assign(DEFAULTS,clone(ELDEF));['elx','ely','els','elr',...(TOOL.id==='galvure-lab-app'?['elwide','eltall','eltrack','ellead','elskew','elstroke','elspread','elangle','elwave','elphase','elradius','elglyphscale','elglyphturn','elround','elinner']:[])].forEach(k=>{if(!POSE.includes(k))POSE.push(k)})}
 const TYPE_KEYS=['elfont','elstyle','elwide','eltall','eltrack','ellead','elskew','elstroke','elaccent','elcopies','elspread','elangle','elwave','elphase','elalign','eldirection','elradius','elglyphscale','elglyphturn','elsides','elround','elinner'];
 const typeDefaults=st=>{const q={};for(const k of TYPE_KEYS)q[k]=st[k]??ELDEF[k];return q};
