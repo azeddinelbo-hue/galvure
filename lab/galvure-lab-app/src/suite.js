@@ -987,7 +987,7 @@ function installWorkflowRefinement(){
 }
 
 function installPropertyTracks(){
- const section=node('section','suite-frame-timing');
+ const section=node('section','suite-property-tracks');
  const fields=node('div','suite-precise-grid'),actions=node('div','suite-keyframe-row'),keys=node('div','suite-keyframe-row');
  const property=node('select'),value=node('input'),easing=node('select');
  value.type='number';

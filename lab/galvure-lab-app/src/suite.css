@@ -383,10 +383,10 @@ body[data-suite] #panel .suite-precise-keyframe button[aria-pressed=true]{border
 @media(max-width:900px){body[data-suite] #panel .suite-precise-field :is(input,select){min-height:40px}}
 
 /* Frame-accurate timing controls */
-body[data-suite] #panel .suite-frame-timing{padding:10px 0;border-bottom:1px solid var(--line)}
-body[data-suite] #panel .suite-frame-timing h3{font-size:12px;margin:0 0 7px}
-body[data-suite] #panel .suite-frame-timing[hidden]{display:none!important}
-body[data-suite] #panel .suite-frame-timing .suite-keyframe-row{margin-top:8px}
+body[data-suite] #panel :is(.suite-frame-timing,.suite-property-tracks){padding:10px 0;border-bottom:1px solid var(--line)}
+body[data-suite] #panel :is(.suite-frame-timing,.suite-property-tracks) h3{font-size:12px;margin:0 0 7px}
+body[data-suite] #panel :is(.suite-frame-timing,.suite-property-tracks)[hidden]{display:none!important}
+body[data-suite] #panel :is(.suite-frame-timing,.suite-property-tracks) .suite-keyframe-row{margin-top:8px}
 
 
 /* Working inspector refinements: compact, explicit units and responsive form controls. */
@@ -552,7 +552,7 @@ body[data-suite].studio:is([data-studio=motion],[data-type-mode=animate]) #tlpan
 body[data-suite].studio:is([data-studio=motion],[data-type-mode=animate]) #tlpanel .track .hd::after{font-size:9px;padding:1px 5px;margin-bottom:1px}
 body[data-suite].studio:is([data-studio=motion],[data-type-mode=animate]) #tlpanel .ticks{position:absolute;top:50px;left:var(--tlw);right:14px;height:13px;margin:0;border:0;font-size:9px;pointer-events:none}
 body[data-suite] #panel .suite-keyframe-row button,body[data-suite] #panel .suite-motion-grid button{min-height:26px;padding:3px 5px;font-size:10px}
-body[data-suite] #panel .suite-keyframe-tools,body[data-suite] #panel .suite-frame-timing,body[data-suite] #panel .suite-parameter-motion{padding:6px 0}
+body[data-suite] #panel .suite-keyframe-tools,body[data-suite] #panel :is(.suite-frame-timing,.suite-property-tracks),body[data-suite] #panel .suite-parameter-motion{padding:6px 0}
 body[data-suite] #panel .suite-precise-field{gap:2px;font-size:10px}
 @media(max-width:700px){body[data-suite].studio:is([data-studio=motion],[data-type-mode=animate]) #tlpanel .tlhead :is(.ib,.chip){width:36px!important;min-width:36px!important;height:32px!important;min-height:32px!important}body[data-suite] #panel .suite-keyframe-row button,body[data-suite] #panel .suite-motion-grid button{min-height:36px}}
 
