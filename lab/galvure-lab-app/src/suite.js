@@ -1085,7 +1085,59 @@ function transferDialog(only){const d=modal('Save shared asset','Save an editabl
  if(s.value==='library'){await write('templates',{id,name,category:'Shared assets',suiteAsset:true,parentId:currentRoot(),studio:active,data,thumb,updated:Date.now()});close();say('Saved to shared assets.')}
  else{await write('projects',{id,name:name+' — '+STUDIO[s.value].name,studio:s.value,data,thumb,updated:Date.now()});close();location.href=url(s.value,id)}
  }finally{send.disabled=false}}),'suite-btn suite-primary');foot.append(btn('Cancel',close),send);d.append(foot)}
-async function assetsDialog(){const d=modal('Shared assets','Import a reusable layer bundle into this project.');const rows=(await assetRows()).filter(r=>!r.parentId||r.parentId===currentRoot()),g=node('div','suite-grid');for(const r of rows)g.append(projectCard(r,async()=>{assertTransferable(r.data);const now=clone(projPack()),incoming=clone(r.data.layers?.list||[]);if(!incoming.length)throw Error('This asset contains no transferable layers.');const old=now.layers.list;await lyUnpack({sel:old.length+incoming.length-1,list:old.concat(incoming)});histCommit('Import shared asset');close();say('Added '+r.name+'.')},'Layer bundle · '+fmt(r)));if(!g.children.length)d.append(node('p','suite-note','Use Save asset in Effects & graphics to save your first asset.'));else d.append(g);d.append(btn('Close',close))}
+function assetKind(asset){
+ const layers=asset.data?.layers?.list||[];
+ if(!layers.length)return 'Layer bundle';
+ if(layers.some(layer=>layer.kf?.length||Object.keys(layer.s?.gvTracks||{}).length))return 'Motion';
+ if(layers.every(layer=>layer.s?.elk==='text'))return 'Typography';
+ if(layers.every(layer=>layer.s?.elk==='media'))return 'Images';
+ if(layers.every(layer=>layer.s?.ltype==='effect'))return 'Effects';
+ return 'Graphics';
+}
+async function assetsDialog(){
+ const root=currentRoot(),rows=(await assetRows()).filter(asset=>!asset.parentId||asset.parentId===root);
+ const d=modal('Shared assets','Add reusable artwork, type, effects or motion to this document.');
+ const search=node('input');search.type='search';search.placeholder='Search assets';search.setAttribute('aria-label','Search shared assets');
+ const category=node('select');category.setAttribute('aria-label','Asset category');
+ category.append(node('option','','All assets'));
+ for(const kind of [...new Set(rows.map(assetKind))].sort())category.append(node('option','',kind));
+ const grid=node('div','suite-grid');
+ function paint(){
+  grid.replaceChildren();
+  const matches=rows.filter(asset=>(category.selectedIndex===0||assetKind(asset)===category.value)&&
+   String(asset.name||'').toLowerCase().includes(search.value.trim().toLowerCase()));
+  for(const asset of matches){
+   const item=node('article','suite-project-item');
+   const add=projectCard(asset,async()=>{
+    if(busy||rec)return;
+    assertTransferable(asset.data);
+    const current=lyPack();assertTransferable({layers:current});
+    const incoming=clone(asset.data.layers?.list||[]).map(layer=>{delete layer.id;return layer});
+    if(!incoming.length)throw Error('This asset contains no transferable layers.');
+    histCommit();
+    await lyUnpack({sel:current.list.length+incoming.length-1,list:current.list.concat(incoming)});
+    histCommit('Import shared asset');close();say('Added '+asset.name+'.');
+   },assetKind(asset)+' · '+fmt(asset));
+   const options=node('div','suite-keyframe-row');
+   options.append(btn('Rename',()=>{
+    const name=node('input');name.value=asset.name||'';name.setAttribute('aria-label','Asset name');
+    const form=modal('Rename shared asset');
+    form.append(name,btn('Save name',safe(async()=>{
+     if(!name.value.trim())return;
+     const latest=await IDB.get('templates',asset.id);
+     if(!latest)throw Error('This asset is no longer available.');
+     await write('templates',{...latest,name:name.value.trim(),updated:Date.now()});await assetsDialog();
+    })),btn('Cancel',safe(assetsDialog)));name.focus();
+   }),btn('Duplicate',safe(async()=>{
+    await write('templates',{...asset,id:newId(),parentId:root,name:(asset.name||'Asset')+' copy',updated:Date.now()});await assetsDialog();
+   })));
+   item.append(add,options);grid.append(item);
+  }
+  if(!matches.length)grid.append(node('p','suite-note',rows.length?'No assets match your search.':'Save a layer or artwork to start this project library.'));
+ }
+ search.oninput=category.onchange=paint;
+ d.append(search,category,grid,btn('Close',close));paint();
+}
 function blankLayer(kind){return {name:kind==='text'?'Text':'Background',auto:false,vis:kind==='text',op:1,bl:'source-over',a:0,b:null,s:elState(kind,kind==='text'?{eltext:'TYPE'}:{elshape:'rect'}),kf:[],m:null}}
 async function newProject(){await startProject(null,parentProject?.name||'Untitled '+STUDIO[active].name.replace(' Studio',''));if(parentProject)PRJ.id=parentProject.id+'--'+active;if(active==='type'||active==='3d'){await lyUnpack({sel:0,list:[blankLayer(active==='type'?'text':'shape')]});histReset()}await autosave(true)}
 async function boot(){
