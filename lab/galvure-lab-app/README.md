@@ -31,6 +31,9 @@ From this folder, run `python -I build.py` to assemble the ten engines and shell
 See [licences and outstanding redistribution checks](LICENCES.md).
 
 
+## Logo 3D (separate studio, draft)
+A separate member of the studios family: open **Logo 3D** on the Studios home or `galvure-lab-app.html?studio=logo3d`. It turns any SVG/PNG logo into Liquid chrome, Foil or real 3D visuals using the Lab's own engines and libraries (chrome, foil, gradients, patterns, 134 finishes), each with its own settings, and exports stills, loops, GLB and a web embed. Lives in `logo-3d/`, keeps its own settings and look files, and shares `lib/studio3d*.js` and `fonts/`. See `logo-3d/README.md`.
+
 ## Studio suite (draft)
 Open `galvure-lab-app.html` to access the new hub. Design, Motion, 3D and Typography use separate URL routes and independently saved project copies. The creative engines and GLV format are unchanged. The **Studios** action resumes the latest project in the chosen studio; **Send to…** transfers an editable project or a selected layer bundle (including lower dependencies for effects). Shared assets are stored locally using the existing template database. The new project entry in the hub starts a fresh project.
 

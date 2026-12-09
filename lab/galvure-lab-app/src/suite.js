@@ -10,8 +10,8 @@ const STUDIO={
  mockup:{name:'3D Studio',mode:'3d',desc:'Create mockups and apply foil and chrome effects.',library:'3D effects & mockups'},
  type:{name:'Typography Studio',mode:'static',desc:'Compose and manipulate typographic assets.',library:'Typography'}
 };
-const params=new URLSearchParams(location.search),route=params.get('studio'),bentoRoute=route==='bento',colorRoute=route==='color';let active=Object.hasOwn(STUDIO,route)?route:null;
-const body=document.body;body.dataset.suite='1';body.dataset.studio=colorRoute?'color':bentoRoute?'bento':active||'home';
+const params=new URLSearchParams(location.search),route=params.get('studio'),bentoRoute=route==='bento',colorRoute=route==='color',logoRoute=route==='logo3d';let active=Object.hasOwn(STUDIO,route)?route:null;
+const body=document.body;body.dataset.suite='1';body.dataset.studio=colorRoute?'color':bentoRoute?'bento':logoRoute?'logo3d':active||'home';
 const by=id=>document.getElementById(id);
 const node=(tag,cl,txt)=>{const n=document.createElement(tag);if(cl)n.className=cl;if(txt!==undefined)n.textContent=txt;return n};
 const btn=(txt,fn,cl='suite-btn')=>{const b=node('button',cl,txt);b.type='button';b.onclick=fn;return b};
@@ -137,6 +137,7 @@ const paths={
  type:'<defs><linearGradient id="t" x2=".3" y2="1"><stop stop-color="#f9f9f9"/><stop offset=".55" stop-color="#9b9b9d"/><stop offset="1" stop-color="#da342a"/></linearGradient></defs><rect width="320" height="190" fill="#161618"/>'+Array.from({length:8},(_,i)=>'<text x="'+(55+i*6)+'" y="'+(154+i*2)+'" font-family="Arial, sans-serif" font-weight="900" font-size="173" fill="none" stroke="#ba3029" stroke-opacity=".45">A</text>').join('')+'<text x="55" y="154" font-family="Arial, sans-serif" font-weight="900" font-size="173" fill="url(#t)">A</text>'
 };
 paths.mockup=paths['3d'];
+paths.logo3d='<defs><linearGradient id="lg3" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#eef3ff"/><stop offset=".46" stop-color="#7aa7ff"/><stop offset=".5" stop-color="#140f14"/><stop offset=".56" stop-color="#5a2a1c"/><stop offset="1" stop-color="#f4c9a8"/></linearGradient><radialGradient id="lgg" cx=".5" cy=".5" r=".5"><stop stop-color="#7aa7ff" stop-opacity=".45"/><stop offset="1" stop-color="#7aa7ff" stop-opacity="0"/></radialGradient></defs><rect width="320" height="190" fill="#0b0d10"/><circle cx="160" cy="95" r="92" fill="url(#lgg)"/><path d="M160 18C170 72 184 86 238 95C184 104 170 118 160 172C150 118 136 104 82 95C136 86 150 72 160 18Z" fill="url(#lg3)" stroke="#fff" stroke-opacity=".7" stroke-width="1.5"/>';
 function art(k){const a=node('div','suite-art');a.setAttribute('aria-hidden','true');a.innerHTML='<svg viewBox="0 0 320 190" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">'+paths[k]+'</svg>';return a}
 function projectCard(r,action,caption){const b=btn('',safe(action),'suite-project');if(r.thumb||r.preview){const im=node('img');im.alt='';im.loading='lazy';im.src=r.thumb||r.preview;b.append(im)}else b.append(node('div','suite-empty-thumb'));b.append(node('strong','',r.name||'Untitled'),node('small','',caption||STUDIO[typeOf(r)].name+' · '+fmt(r)));return b}
 function setView(v){hubView=v;query='';renderHub()}
@@ -151,7 +152,7 @@ async function renderHub(){const e=++hubEpoch;Object.entries(navBtns).forEach(([
  main.replaceChildren();const top=node('div','suite-top'),search=node('input');search.id='suite-search';search.type='search';search.placeholder='Search projects, assets, templates…';search.setAttribute('aria-label','Search');search.value=query;search.oninput=()=>{query=search.value;renderHub()};top.append(btn('New project',()=>chooseStudio('new'),'suite-btn suite-primary'),search);main.append(top);
  if(hubView==='studios'){
    const title=node('h1');title.append('GALVURE ',node('span','','LAB'));main.append(title);
-   const cards=node('div','suite-cards');for(const k of ['design','type','motion','mockup','3d','bento','color']){const v=k==='color'?{name:'Color Lab',desc:'Build palettes and present color systems in motion.'}:k==='bento'?{name:'Bento Maker',desc:'Build modular layouts, add media, animate cards and export for design or web.'}:STUDIO[k],b=btn('',safe(()=>k==='bento'||k==='color'?go(k):enter(k)),'suite-card');b.setAttribute('aria-label','Open '+v.name);const cp=node('div','suite-card-copy');cp.append(node('strong','',v.name),node('span','desc',v.desc),node('span','open','Open studio →'));b.append(art(k),cp);cards.append(b)}
+   const cards=node('div','suite-cards');for(const k of ['design','type','motion','mockup','3d','logo3d','bento','color']){const v=k==='color'?{name:'Color Lab',desc:'Build palettes and present color systems in motion.'}:k==='logo3d'?{name:'Logo 3D',desc:'Turn any logo into chrome, glass, foil or 3D visuals: stills, loops, 3D models and web embeds.'}:k==='bento'?{name:'Bento Maker',desc:'Build modular layouts, add media, animate cards and export for design or web.'}:STUDIO[k],b=btn('',safe(()=>k==='bento'||k==='color'||k==='logo3d'?go(k):enter(k)),'suite-card');b.setAttribute('aria-label','Open '+v.name);const cp=node('div','suite-card-copy');cp.append(node('strong','',v.name),node('span','desc',v.desc),node('span','open','Open studio →'));b.append(art(k),cp);cards.append(b)}
    const lower=node('div','suite-lower'),recent=node('section','suite-section');recent.append(node('h2','','Recent projects'));const grid=node('div','suite-grid');rows.filter(r=>!r.parentId&&!r.archived&&match(r)).slice(0,4).forEach(r=>grid.append(projectCard(r,()=>go(typeOf(r),r.id))));if(!grid.children.length)recent.append(node('p','suite-note','No saved projects yet. Open a studio to begin.'));else recent.append(grid);lower.append(recent);
    const quick=node('section','suite-section suite-actions');quick.append(node('h2','','Quick actions'),btn('Import project',()=>by('suite-file').click()),btn('Shared assets',()=>setView('assets')),btn('Browse templates',()=>setView('templates')));lower.append(quick);main.append(lower,cards)
  }else{
@@ -1235,6 +1236,14 @@ async function openBentoStudio(){
   window.GalvureBentoMaker.open({dialog:host,download:dl,load:loadScript,pdfWriter:typeof pdfScene==='function'?pdfScene:null,projectId:'bento-standalone',standalone:true,initialDoc:initial,onPersist:persist});
   if(initial)saved.textContent='Local draft restored';else if(!failed)saved.textContent='Local draft · edits autosave';
 }
+function openLogoStudio(){
+  HOME.open=true;body.classList.add('inhome');body.dataset.studio='logo3d';by('home').hidden=true;hub.style.display='none';stopPlay();paused=true;
+  document.title='Logo 3D — GALVURE Lab';
+  const host=node('main','color-studio-host');host.setAttribute('aria-label','Logo 3D studio');
+  const top=node('div','color-studio-header');top.append(btn('← Lab',()=>{location.href=url(null)},'suite-btn'),node('h1','','Logo 3D'));
+  const frame=node('iframe','color-studio-frame');frame.title='Logo 3D studio';frame.src='logo-3d/logo-3d.html';frame.allow='clipboard-read; clipboard-write; fullscreen';
+  host.append(top,frame);body.append(host);
+}
 function openColorStudio(){
   HOME.open=true;body.classList.add('inhome');body.dataset.studio='color';by('home').hidden=true;hub.style.display='none';stopPlay();paused=true;
   document.title='Color Lab — GALVURE Lab';
@@ -1246,6 +1255,7 @@ function openColorStudio(){
 async function boot(){
   /* Keep the original runtime's initialization, but replace its home and mode switch. */
   if(colorRoute){openColorStudio();return}
+  if(logoRoute){openLogoStudio();return}
   if(bentoRoute){await openBentoStudio();return}
   if(!active){HOME.open=true;body.classList.add('inhome');by('home').hidden=true;stopPlay();paused=true;await renderHub();loadScript('lib/templates.js').then(()=>{if(HOME.open&&hubView==='templates')renderHub()}).catch(()=>{});return}
   HOME.open=false;body.classList.remove('inhome');by('home').hidden=true;wsSet(mode(),true);
@@ -1279,5 +1289,5 @@ async function boot(){
 }
 window.addEventListener('galvure-suite-ready',()=>{suiteReady=true;boot().catch(e=>{body.dataset.suiteError='true';modal('Studio could not open',e.message||String(e)).append(btn('Return to studios',()=>{location.href=url(null)}),btn('Retry',()=>location.reload()))})},{once:true});
 /* Display the hub before engine initialization completes. No old Files screen flash. */
-if(!active){HOME.open=true;body.classList.add('inhome');by('home').hidden=true;paused=true;if(bentoRoute||colorRoute)hub.style.display='none';else renderHub().catch(e=>message(e))}
+if(!active){HOME.open=true;body.classList.add('inhome');by('home').hidden=true;paused=true;if(bentoRoute||colorRoute||logoRoute)hub.style.display='none';else renderHub().catch(e=>message(e))}
 })();

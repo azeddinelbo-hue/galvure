@@ -86,6 +86,15 @@ function asciiAtlas() {
   atlasTex = new THREE.CanvasTexture(c); atlasTex.minFilter = atlasTex.magFilter = THREE.LinearFilter; return atlasTex;
 }
 
+/* Linear HDR -> display: tone mapping (none, linear, Reinhard, ACES filmic, neutral) and sRGB encoding, premultiplied alpha kept. */
+const RESOLVE_FRAG = `uniform sampler2D tDiffuse; uniform int uTM; uniform float uExp; varying vec2 vUv;
+vec3 gvFit(vec3 v){ vec3 a=v*(v+0.0245786)-0.000090537; vec3 b=v*(0.983729*v+0.4329510)+0.238081; return a/b; }
+vec3 gvACES(vec3 c){ const mat3 I=mat3(vec3(0.59719,0.07600,0.02840),vec3(0.35458,0.90834,0.13383),vec3(0.04823,0.01566,0.83777)); const mat3 O=mat3(vec3(1.60475,-0.10208,-0.00327),vec3(-0.53108,1.10813,-0.07276),vec3(-0.07367,-0.00605,1.07602)); c*=uExp/0.6; c=I*c; c=gvFit(c); c=O*c; return clamp(c,0.,1.); }
+vec3 gvNeutral(vec3 c){ c*=uExp; float x=min(c.r,min(c.g,c.b)); float o=x<0.08?x-6.25*x*x:0.04; c-=o; float p=max(c.r,max(c.g,c.b)); if(p<0.76) return c; float d=0.24; float np=1.-d*d/(p+d-0.76); c*=np/p; float g=1.-1./(0.15*(p-np)+1.); return mix(c,vec3(np),g); }
+vec3 gvTone(vec3 c){ if(uTM==1) return clamp(c*uExp,0.,1.); if(uTM==2){ c*=uExp; return clamp(c/(vec3(1.)+c),0.,1.); } if(uTM==4) return gvACES(c); if(uTM==7) return gvNeutral(c); return c; }
+vec3 gvSRGB(vec3 v){ return mix(pow(max(v,vec3(0.)),vec3(0.41666))*1.055-vec3(0.055),v*12.92,vec3(lessThanEqual(v,vec3(0.0031308)))); }
+void main(){ vec4 c=texture2D(tDiffuse,vUv); if(c.a>.0001) c.rgb/=c.a; gl_FragColor=vec4(gvSRGB(gvTone(c.rgb))*c.a,c.a); }`;
+
 export class PostPipeline {
   constructor(renderer) {
     this.r = renderer; this.w = 2; this.h = 2; this.programs = new Map(); this.rts = []; this.samples = 0;
@@ -113,8 +122,11 @@ export class PostPipeline {
   }
   _resolveMat() {
     if (this._res) return this._res;
-    this._res = new THREE.ShaderMaterial({ uniforms: { tDiffuse: { value: null } }, vertexShader: VERT, toneMapped: true, depthTest: false, depthWrite: false,
-      fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv;\n#include <tonemapping_pars_fragment>\n#include <colorspace_pars_fragment>\nvoid main(){ vec4 c=texture2D(tDiffuse,vUv); if(c.a>.0001) c.rgb/=c.a; gl_FragColor=vec4(c.rgb,1.); #include <tonemapping_fragment>\n#include <colorspace_fragment>\n gl_FragColor=vec4(gl_FragColor.rgb*c.a,c.a); }' });
+    /* Tone mapping and the sRGB output transform are written out here: three.js turns both off when drawing into a render target,
+       and its colour chunks are already in every ShaderMaterial prefix (including them again does not compile). Same result as the no-effects path. */
+    const u = { tDiffuse: { value: null }, uTM: { value: THREE.ACESFilmicToneMapping }, uExp: { value: 1 } };
+    this._res = new THREE.ShaderMaterial({ uniforms: u, vertexShader: VERT, toneMapped: false, depthTest: false, depthWrite: false, fragmentShader: RESOLVE_FRAG });
+    this._res.onBeforeRender = (r) => { u.uTM.value = r.toneMapping; u.uExp.value = r.toneMappingExposure; };
     return this._res;
   }
   _copyMat() { return this._cp || (this._cp = new THREE.ShaderMaterial({ uniforms: { tDiffuse: { value: null } }, vertexShader: VERT, fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ gl_FragColor=texture2D(tDiffuse,vUv); }', depthTest: false, depthWrite: false, toneMapped: false })); }
@@ -126,7 +138,7 @@ export class PostPipeline {
     // 1. scene -> linear HDR target
     let cur = this._rt(0); r.setRenderTarget(cur); r.clear(); r.render(scene, camera);
     // 2. tone map + output transform into display space
-    let a = this._rt(1); this._pass(this._resolveMat(), cur, a); cur = a; let ping = 2; // rts 1 and 2 alternate
+    let a = this._rt(1); this._pass(this._resolveMat(), cur, a); cur = a; let ping = 1; // rts 1 and 2 alternate; the next pass writes into 2 while it reads 1
     const alt = () => { ping = ping === 1 ? 2 : 1; return this._rt(ping); };
     for (let i = 0; i < passes.length; i++) {
       const s = passes[i]; const d = POST_EFFECTS[s.type]; const dst = alt();
